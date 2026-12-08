@@ -83,6 +83,63 @@ This creates an optimized production build in the `.next` folder.
    sudo certbot certbot --nginx -d your-domain.com
    ```
 
+### HTTPS Setup for Dynu Dynamic DNS (percent.mywire.org)
+
+For testing with Dynu-hosted domains:
+
+```bash
+# 1. Install Certbot with Dynu plugin
+sudo apt-get install certbot python3-certbot-nginx
+
+# 2. Get SSL certificate for your Dynu domain
+sudo certbot certonly --nginx -d percent.mywire.org
+
+# 3. Configure nginx with SSL
+sudo nano /etc/nginx/sites-available/boat-rental
+```
+
+Add this nginx config:
+```nginx
+server {
+    listen 80;
+    server_name percent.mywire.org;
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name percent.mywire.org;
+
+    ssl_certificate /etc/letsencrypt/live/percent.mywire.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/percent.mywire.org/privkey.pem;
+    
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+```
+
+Then:
+```bash
+# 4. Enable the site
+sudo ln -s /etc/nginx/sites-available/boat-rental /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl restart nginx
+
+# 5. Auto-renew certificates
+sudo certbot renew --dry-run
+```
+
+**Result**: https://percent.mywire.org will be live with SSL ✅
+
 ### Option 2: Using PM2 Process Manager (Recommended)
 
 1. **Install PM2**
