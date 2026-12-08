@@ -1,0 +1,43 @@
+{
+  "boats": [
+    {
+      "id": 1,
+      "name": "Azzura Pearl",
+      "category": "Luxury Yacht",
+      "price": "$2,500/day",
+      "capacity": "12 guests",
+      "length": "45m",
+      "year": 2022,
+      "description": "An exquisite Benetti yacht featuring world-class amenities, multiple decks, and state-of-the-art entertainment systems.",
+      "image": "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&h=600&fit=crop",
+      "features": ["Master Suite", "Spa", "Cinema", "Helipad", "Water Sports Equipment"],
+      "tour3d": ""
+    },
+    {
+      "id": 2,
+      "name": "Stella Maris",
+      "category": "Modern Motor Yacht",
+      "price": "$1,800/day",
+      "capacity": "8 guests",
+      "length": "36m",
+      "year": 2023,
+      "description": "Contemporary Italian-designed yacht with open-plan living spaces, expansive deck areas, and Mediterranean elegance.",
+      "image": "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800&h=600&fit=crop",
+      "features": ["Sky Lounge", "Infinity Pool", "Chef's Kitchen", "Gym", "Tender Boat"],
+      "tour3d": ""
+    },
+    {
+      "id": 3,
+      "name": "Serenity",
+      "category": "Sailing Superyacht",
+      "price": "$1,500/day",
+      "capacity": "10 guests",
+      "length": "40m",
+      "year": 2021,
+      "description": "Classic sailing superyacht combining traditional elegance with modern comforts. Perfect for those seeking wind and waves.",
+      "image": "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&h=600&fit=crop",
+      "features": ["Full Sail Suite", "Library", "Wine Cellar", "Jacuzzi", "Stabilizers"],
+      "tour3d": ""
+    }
+  ]
+}
