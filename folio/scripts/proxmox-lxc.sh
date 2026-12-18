@@ -11,6 +11,10 @@
 #   CT_ID=150 CT_IP=192.168.1.x/24 CT_GW=192.168.1.1 bash proxmox-lxc.sh
 set -euo pipefail
 
+# Settings given on the command line are applied to an existing container too.
+given_net=${CT_BRIDGE:+1}${CT_IP:+1}${CT_GW:+1}
+given_size=${CT_CORES:+1}${CT_MEMORY:+1}${CT_SWAP:+1}
+
 CT_ID=${CT_ID:-}                 # empty: the next free id
 CT_HOSTNAME=${CT_HOSTNAME:-folio-test}
 CT_CORES=${CT_CORES:-2}
@@ -34,14 +38,35 @@ for c in pct pveam pvesm pvesh; do
   command -v "$c" >/dev/null || die "$c not found. This script runs on a Proxmox VE host, not inside a VM or container."
 done
 
-# Is there a container with this hostname already?
-existing=$(pct list | awk -v h="$CT_HOSTNAME" 'NR > 1 && $NF == h { print $1; exit }')
+net="name=eth0,bridge=$CT_BRIDGE,ip=$CT_IP"
+[ -z "$CT_GW" ] || net="$net,gw=$CT_GW"
+
+# Is there a container with this hostname already, on any node of the cluster?
+found=$(pvesh get /cluster/resources --type vm --output-format json | perl -MJSON::PP -e '
+  my $h = shift; local $/; my $l = decode_json(<STDIN>);
+  for (@$l) { if (($_->{type} // "") eq "lxc" && ($_->{name} // "") eq $h) { print "$_->{vmid} $_->{node}\n"; last } }
+' "$CT_HOSTNAME")
 CT_PASSWORD=""
 
-if [ -n "$existing" ]; then
-  CT_ID=$existing
+if [ -n "$found" ]; then
+  read -r CT_ID found_node <<<"$found"
+  [ "$found_node" = "$(uname -n)" ] \
+    || die "container $CT_ID ($CT_HOSTNAME) is on node $found_node. Run this script in that node's shell."
   say "Container $CT_ID ($CT_HOSTNAME) exists; updating it"
-  grep -q running <<<"$(pct status "$CT_ID")" || pct start "$CT_ID"
+  lock=$(pct config "$CT_ID" | awk '/^lock:/ { print $2 }')
+  running=$(grep -c running <<<"$(pct status "$CT_ID")" || true)
+  if [ -n "$lock" ] && [ "$running" = 0 ]; then
+    die "container $CT_ID is locked ($lock). Wait for the backup, snapshot or migration to finish, or clear a stale lock with: pct unlock $CT_ID"
+  fi
+  changed=""
+  if [ -n "$given_net" ]; then pct set "$CT_ID" --net0 "$net"; changed=1; fi
+  if [ -n "$given_size" ]; then pct set "$CT_ID" --cores "$CT_CORES" --memory "$CT_MEMORY" --swap "$CT_SWAP"; changed=1; fi
+  if [ "$running" = 0 ]; then
+    pct start "$CT_ID"
+  elif [ -n "$changed" ]; then
+    say "Restarting container $CT_ID so the new settings apply"
+    pct reboot "$CT_ID"
+  fi
 else
   [ -n "$CT_ID" ] || CT_ID=$(pvesh get /cluster/nextid)
   if pct status "$CT_ID" >/dev/null 2>&1 || qm status "$CT_ID" >/dev/null 2>&1; then
@@ -64,8 +89,6 @@ else
   fi
 
   CT_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 20 || true)
-  net="name=eth0,bridge=$CT_BRIDGE,ip=$CT_IP"
-  [ -z "$CT_GW" ] || net="$net,gw=$CT_GW"
   # shellcheck disable=SC2054  # the commas belong to the pct values, not to the array
   args=(
     --hostname "$CT_HOSTNAME" --ostype debian --unprivileged 1
@@ -84,6 +107,7 @@ else
 
   say "Creating container $CT_ID ($CT_HOSTNAME) on $CT_STORAGE: $CT_CORES cores, $CT_MEMORY MB, $CT_DISK GB"
   pct create "$CT_ID" "$TPL_STORAGE:vztmpl/$TPL" "${args[@]}"
+  echo "Root password for container $CT_ID: $CT_PASSWORD   (shown only now; change it with: pct exec $CT_ID -- passwd)"
   pct start "$CT_ID"
 fi
 
@@ -93,7 +117,8 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 pct exec "$CT_ID" -- getent hosts deb.debian.org >/dev/null 2>&1 \
-  || die "container $CT_ID has no working DNS or network after 2 minutes. Check CT_BRIDGE, CT_IP and CT_GW."
+  || die "container $CT_ID has no working DNS or network after 2 minutes. Run the script again with the right
+CT_BRIDGE, CT_IP and CT_GW (it changes the existing container), or remove it with: pct destroy $CT_ID --purge"
 
 # The setup that runs inside the container. Values from the host come first.
 inner=$(mktemp)
@@ -102,7 +127,7 @@ trap 'rm -f "$inner"' EXIT
   printf 'REPO_URL=%q\nREPO_BRANCH=%q\n' "$REPO_URL" "$REPO_BRANCH"
   cat <<'INNER'
 set -euo pipefail
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive GIT_TERMINAL_PROMPT=0
 
 echo "== Updating Debian"
 apt-get update -q
@@ -131,9 +156,7 @@ systemctl enable --now docker >/dev/null
 echo "== Checking that Docker can run a container"
 if ! out=$(docker run --rm hello-world 2>&1); then
   echo "$out" >&2
-  if grep -q ip_unprivileged_port_start <<<"$out"; then
-    echo "DOCKER_APPARMOR_BUG" >&2
-  fi
+  grep -q ip_unprivileged_port_start <<<"$out" && exit 5
   exit 3
 fi
 
@@ -157,6 +180,7 @@ cat >/usr/local/bin/folio-test <<'CMD'
 #   folio-test down   stop and remove the container (the data volume stays)
 #   folio-test reset  remove the container and its data volume
 set -euo pipefail
+export GIT_TERMINAL_PROMPT=0
 REPO=/opt/amplitude
 BRANCH=$(cat /etc/folio-test/branch)
 NAME=folio-test
@@ -167,7 +191,7 @@ ip=$(hostname -I | awk '{ print $1 }')
 setup_code() {
   local code
   code=$(docker exec "$NAME" folio setup-code 2>/dev/null) \
-    || code=$(docker logs "$NAME" 2>&1 | grep -i 'setup code' | tail -n 1)
+    || code=$(docker logs "$NAME" 2>&1 | { grep -i 'setup code' || true; } | tail -n 1)
   echo "${code:-No setup code found. The site may already be installed.}"
 }
 
@@ -227,28 +251,25 @@ INNER
 } >"$inner"
 
 pct push "$CT_ID" "$inner" /root/folio-setup.sh --perms 0700
-set +e
-pct exec "$CT_ID" -- bash /root/folio-setup.sh 2> >(tee /tmp/folio-lxc-$$.err >&2)
-rc=$?
-set -e
-sleep 1
+rc=0
+pct exec "$CT_ID" -- bash /root/folio-setup.sh || rc=$?
 
-if [ "$rc" -eq 3 ] && grep -q DOCKER_APPARMOR_BUG "/tmp/folio-lxc-$$.err" 2>/dev/null; then
-  rm -f "/tmp/folio-lxc-$$.err"
+if [ "$rc" -eq 5 ]; then
   die "Docker cannot start containers in this LXC (the AppArmor and runc bug around ip_unprivileged_port_start).
 Update the Proxmox host first: apt update && apt full-upgrade, then run this script again.
 If it still fails, the workaround (it turns AppArmor off for this one container) is:
   echo 'lxc.apparmor.profile: unconfined' >> /etc/pve/lxc/$CT_ID.conf && pct reboot $CT_ID
 and then run this script again."
 fi
-rm -f "/tmp/folio-lxc-$$.err"
 [ "$rc" -eq 0 ] || [ "$rc" -eq 4 ] || die "the setup inside container $CT_ID failed (exit $rc). The output above says where."
 
 ip=$(pct exec "$CT_ID" -- hostname -I | awk '{ print $1 }')
 say "Done"
 echo "Container:  $CT_ID ($CT_HOSTNAME), address $ip"
 if [ -n "$CT_PASSWORD" ]; then
-  echo "Root login: root / $CT_PASSWORD   (shown once; change it with: pct exec $CT_ID -- passwd)"
+  echo "Root login: root / $CT_PASSWORD   (change it with: pct exec $CT_ID -- passwd)"
+else
+  echo "Root login: the password from the first run, or set a new one with: pct exec $CT_ID -- passwd"
 fi
 echo "Shell:      pct enter $CT_ID"
 echo "Folio:      http://$ip:8070/   (in the container: folio-test, folio-test code, folio-test logs, folio-test reset)"
