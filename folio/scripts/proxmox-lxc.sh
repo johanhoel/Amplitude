@@ -127,12 +127,27 @@ trap 'rm -f "$inner"' EXIT
   printf 'REPO_URL=%q\nREPO_BRANCH=%q\n' "$REPO_URL" "$REPO_BRANCH"
   cat <<'INNER'
 set -euo pipefail
-export DEBIAN_FRONTEND=noninteractive GIT_TERMINAL_PROMPT=0
+# pct enter and pct exec give a PATH without /usr/local/bin, and pass the host's LANG,
+# which the container may not have.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+host_lang=${LANG:-}
+export LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive GIT_TERMINAL_PROMPT=0
 
 echo "== Updating Debian"
 apt-get update -q
 apt-get -y -q -o Dpkg::Options::=--force-confold full-upgrade
-apt-get install -y -q ca-certificates curl git
+apt-get install -y -q ca-certificates curl git locales
+
+# Make the host's locale exist in the container, so programs stop warning about it.
+case "$host_lang" in
+  [a-z][a-z]_[A-Z][A-Z].UTF-8|[a-z][a-z]_[A-Z][A-Z].utf8)
+    loc="${host_lang%%.*}.UTF-8"
+    if ! grep -q "^$loc UTF-8" /etc/locale.gen; then
+      echo "$loc UTF-8" >>/etc/locale.gen
+      locale-gen >/dev/null
+    fi
+    ;;
+esac
 
 if ! command -v docker >/dev/null; then
   echo "== Installing Docker from download.docker.com"
@@ -241,9 +256,11 @@ case "${1:-up}" in
 esac
 CMD
 chmod 0755 /usr/local/bin/folio-test
+# A link in /usr/bin as well, because pct enter's PATH has no /usr/local/bin.
+ln -sf /usr/local/bin/folio-test /usr/bin/folio-test
 
 if [ -f /opt/amplitude/folio/Dockerfile ]; then
-  folio-test up || exit 4
+  /usr/local/bin/folio-test up || exit 4
 else
   echo "== Folio is not on the branch yet. Run folio-test in the container after the next push."
 fi
