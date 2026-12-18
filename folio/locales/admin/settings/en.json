@@ -1,0 +1,11 @@
+{
+  "settings.section.general": "General",
+  "settings.section.writing": "Writing",
+  "settings.section.reading": "Reading",
+  "settings.section.discussion": "Discussion",
+  "settings.section.media": "Media",
+  "settings.section.permalinks": "Permalinks",
+  "settings.section.privacy": "Privacy",
+  "settings.section.languages": "Languages",
+  "settings.section.updates": "Updates"
+}

@@ -1,0 +1,83 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 32px;
+  min-width: var(--fo-target-min);
+  padding: 0 0.9em;
+  border: 1px solid var(--fo-primary);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  color: var(--fo-primary);
+  font: inherit;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--fo-primary-hover);
+  color: var(--fo-primary-hover);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.primary {
+  background: var(--fo-primary);
+  color: var(--fo-on-primary);
+}
+
+.primary:hover {
+  background: var(--fo-primary-hover);
+  color: var(--fo-on-primary);
+}
+
+.tertiary {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+}
+
+.tertiary:hover {
+  border-color: transparent;
+}
+
+.danger {
+  border-color: var(--fo-danger);
+  background: var(--fo-danger);
+  color: var(--fo-on-danger);
+}
+
+.danger:hover {
+  border-color: var(--fo-danger);
+  color: var(--fo-on-danger);
+}
+
+.small {
+  min-height: var(--fo-target-min);
+  padding: 0 0.6em;
+}
+
+/* At least 24x24 CSS px (WCAG 2.5.8), whatever the icon size. */
+.icon {
+  min-width: var(--fo-target-min);
+  min-height: var(--fo-target-min);
+  padding: 4px;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+}
+
+.icon:hover {
+  border-color: var(--fo-border);
+  color: inherit;
+}
+
+.icon svg {
+  flex: none;
+}

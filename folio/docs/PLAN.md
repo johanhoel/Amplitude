@@ -319,11 +319,11 @@ folio/
   package-lock.json         one lockfile, regenerated so it records every platform's optional packages
   tsconfig.base.json        strict, target ES2023, module and moduleResolution NodeNext, composite
   tsconfig.json             project references to every package and plugin
-  vitest.config.ts          test.projects: packages/shared, packages/server, packages/admin, plugins/*
+  vitest.config.ts          test.projects: packages/shared, packages/plugin-api, packages/server, packages/admin, plugins/*
   playwright.config.ts      @playwright/test 1.63.0 (exact); no webServer: the worker fixture in
                             e2e/helpers/server.ts starts one e2e-server.mjs per worker on port 0 (16.3)
   Dockerfile  .dockerignore  docker-compose.yml  docker-compose.staging.yml  .env.example
-  README.md  CHANGELOG.md  AGENTS.md
+  README.md  CHANGELOG.md  AGENTS.md  THIRD_PARTY.md (licences and attribution of files shipped from elsewhere)
   docs/
     PLAN.md                 this file
     plugins.md              one spec per bundled plugin (written from this file)
@@ -345,12 +345,16 @@ folio/
       src/i18n/             createTranslator, plural rules, interpolation, formatDate, formatNumber
       src/lang/             languages.ts (built-in language list), slugify per language, hreflang helpers
       src/templates/        TemplateFile, StarterFile, marker resolver ($t, $media, $link, $fallback)
-      src/hooks/            FilterMap and ActionMap types (names and value shapes, no runtime)
+      src/hooks/            FilterMap and ActionMap types (names and value shapes, no runtime) and the shapes
+                            they carry, including the REST shapes of 7.3 (User, Post, PostSummary, PostInput,
+                            Term, Media, MediaQuery, Language)
       src/icons/            IconKey list, public SVG strings (social services, icon-list set)
-      src/util/             csv (RFC 4180 + formula guard), uuid, hash (sha256 via WebCrypto), dates, net
+      src/util/             url (checkUrl, isAllowedUrl, cleanUrl, parseInternalLink: the link check of 4.6),
+                            csv (RFC 4180 + formula guard), uuid, hash (sha256 via WebCrypto), dates, net
                             (IP and CIDR parsing and matching)
       css/blocks.css        layout CSS for core blocks (grid, columns, spacing vars, container queries)
-    plugin-api/             @folio/plugin-api: types for plugin authors, definePlugin(), testing kit
+    plugin-api/             @folio/plugin-api: types for plugin authors, the manifest schema, HttpError and
+                            ValidationError, definePlugin(), testing kit
       src/index.ts          PluginApi, PluginManifest, all option and context types (section 9)
       src/testing.ts        createTestApi(), createTestApp() (wrap server internals for plugin tests)
     server/                 @folio/server: Express 5, better-sqlite3, nunjucks, sharp, multer
@@ -359,8 +363,9 @@ folio/
                             reset-password.ts cache.ts safe-mode.ts export.ts import-wxr.ts backup.ts
                             restore.ts migrate.ts plugins.ts; cli.ts only parses argv and dispatches
       src/db/               open.ts (pragmas), migrate.ts, migrations/0001_init.ts, checksums.json, schema.sql
-      src/auth/             passwords.ts sessions.ts csrf.ts throttle.ts challenges.ts setup-code.ts reset.ts
-                            (reset and invite tokens) invites.ts app-passwords.ts (14.11) basic.ts (7.1)
+      src/auth/             passwords.ts common-passwords.txt (14.3) sessions.ts csrf.ts throttle.ts challenges.ts
+                            setup-code.ts reset.ts (reset and invite tokens) invites.ts app-passwords.ts (14.11)
+                            basic.ts (7.1)
       src/security/         headers.ts csp.ts paths.ts (within()), sniff.ts, ratelimit.ts, sanitize.ts
       src/api/              index.ts (mounts every module) + one module per area: posts.ts, revisions.ts,
                             terms.ts, media.ts, comments.ts, users.ts, menus.ts, settings.ts, themes.ts,
@@ -539,9 +544,9 @@ line in this table in the same pull request.
 |---|---|
 | root | devDependencies: `typescript ~5.9.3`, `vitest ^3.2`, `@vitest/coverage-v8`, `@playwright/test 1.63.0` (exact), `supertest ^7`, `@axe-core/playwright ^4.14`, `jsdom`, `@testing-library/react ^16`, `eslint ^9`, `typescript-eslint ^8`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@types/*` |
 | `@folio/shared` | `zod ^4`, `diff ^9` (jsdiff: word diff for revision compare; ESM, types bundled, no dependencies) |
-| `@folio/server` | `@folio/shared`, `express ^5.1`, `better-sqlite3 ^12`, `sharp ^0.34`, `nunjucks ^3.2.4`, `sanitize-html ^2.17`, `htmlparser2 ^10`, `zod ^4`, `multer ^2`, `yauzl ^3`, `yazl ^3` (privacy export and site export zips), `semver ^7` |
+| `@folio/server` | `@folio/shared`, `@folio/plugin-api` (the manifest schema and error classes the extension loader uses, and the `PluginApi` types it implements), `express ^5.1`, `better-sqlite3 ^12`, `sharp ^0.34`, `nunjucks ^3.2.4`, `sanitize-html ^2.17`, `htmlparser2 ^10`, `zod ^4`, `multer ^2`, `yauzl ^3`, `yazl ^3` (privacy export and site export zips), `semver ^7` |
 | `@folio/admin` (all devDependencies) | `@folio/shared`, `react ^19`, `react-dom ^19`, `vite ^7`, `@vitejs/plugin-react`, `@tiptap/react ^3`, `@tiptap/pm ^3`, `@tiptap/starter-kit ^3`, `@tiptap/extensions ^3` (Placeholder), `@tiptap/suggestion ^3`, `@tiptap/extension-subscript ^3`, `@tiptap/extension-superscript ^3`, `@dnd-kit/core ^6.3`, `@dnd-kit/sortable ^10`, `@dnd-kit/utilities ^3`, `zustand ^5`, `immer ^10`, `@floating-ui/react-dom ^2`, `@tanstack/react-query ^5`, `react-router ^7`, `lucide-react` |
-| `@folio/plugin-api` | types only; depends on `@folio/shared` |
+| `@folio/plugin-api` | `@folio/shared`, `zod ^4`; mostly types, with a small runtime: the manifest schema (`parsePluginManifest`), `HttpError`, `ValidationError` and `definePlugin` |
 | plugins | pure-JS packages only (no native code): backup `yazl ^3`, `yauzl ^3`; smtp `nodemailer ^7`; security `qrcode ^1.5`; ai-assistant `@anthropic-ai/sdk ^1.22.0` (the official SDK; pure JS, so the no-native rule holds); activity-log and the others none |
 
 No other native module. better-sqlite3 and sharp ship glibc prebuilds for linux-x64 and linux-arm64.
@@ -549,9 +554,11 @@ No other native module. better-sqlite3 and sharp ship glibc prebuilds for linux-
 ### 3.5 Server module interfaces between workstreams
 
 Server workstreams call each other only through these exports. Phase 0 writes each file with these signatures and
-a stub body (a stub that cannot work yet throws `not implemented` or, where noted, returns a safe default), so
-callers compile and test against the final shape from the start. `AppDeps` is what `app.ts` passes to every
-`register(router, deps)` in `api/` and to the site router.
+a stub body (a stub that cannot work yet throws `not implemented`, which the API answers as 501 `not_implemented`
+(7.2), or, where noted, returns a safe default), so callers compile and test against the final shape from the
+start. `AppDeps` is what `app.ts` passes to every `register(router, deps)` in `api/` and to the site router.
+The page renderer of P1 (8.3) calls `pageAssets`, `consentState` and `commentsView` on every page before W7 and
+W10 build them, so those three stubs return safe defaults.
 
 ```ts
 // server/src/app.ts (W3)
@@ -562,6 +569,7 @@ interface Logger { debug(msg: string, data?: object): void; info(...): void; war
 
 // server/src/runtime/ (W3)
 hooks.ts:  addFilter(name, fn, {priority?, owner?}); addAction(...); applyFilters<N>(name, value, ctx): Promise<FilterMap[N]>;
+           applyFiltersOwned<N>(name, value, ctx): Promise<{value; owner: string | null}>  // owner of the last change
            doAction<N>(name, payload): Promise<void>; removeOwner(owner)          // names and shapes: 9.7
 tasks.ts:  registerTask(def: TaskDef & {owner}); runDueTasks(now); unregisterOwner(owner)   // 13.10
 jobs.ts:   registerJobKind(kind, handler: JobHandler, owner?);
@@ -618,10 +626,13 @@ loader.ts:      activeTheme(): MergedTheme; themeTokens(): ThemeTokens
 create.ts: createComment(input: CommentInput, ctx: {user: User | null; ip: string; userAgent: string; lang: string}):
              Promise<{id: number; status: 'approved' | 'pending' | 'spam'}>
 view.ts:   commentsView(post: Post, req): CommentsView                      // 8.4
+           // phase 0 stub: an empty, closed view ({list: [], count: 0, open: false, form: '', notice: null})
 
 // server/src/extensions/ (W10)
 assets.ts:     pageAssets(ctx: RenderContext, area: 'site' | 'admin'): {head: HeadItem[]; footer: HeadItem[]}
+               // phase 0 stub returns {head: [], footer: []}
 consent.ts:    consentState(req): {statistics: boolean; marketing: boolean}
+               // phase 0 stub returns {statistics: false, marketing: false}
 middleware.ts: runMiddleware(phase: 'early' | 'after_session', req, res, next)   // phase 0 stub calls next()
 text-actions.ts: registerTextAction(def: TextActionDef & {owner}); textActionsFor(user): TextActionInfo[];
                  startTextAction(id, input, user): string /* jobId; sets input.userId = user.id */  // 12.15, 9.6
@@ -809,6 +820,7 @@ export class BlockRegistry {
   unregister(type: BlockType): void;
   unregisterOwner(owner: string): void;
   get(type: BlockType): BlockDef | undefined;
+  ownerOf(type: BlockType): string | undefined;    // plugin id that registered it; undefined for core and unknown
   all(): BlockDef[];
   canInsert(parent: BlockType | 'root', child: BlockType, depth: number): boolean;
 }
@@ -930,9 +942,12 @@ Every link value (link marks, `button.href`, `image.href`, menu custom URLs) is 
 - `folio:media/<media_id>`: the original file
 
 The editor's link picker inserts internal links, so a translated page links to the translated page without
-editing. `safeUrl(href, ctx)` strips whitespace and control characters, checks the scheme, resolves `folio:`
-through `ctx.resolveLink` and returns `#` for anything else. Save rejects a disallowed link with a 422 and its
-path.
+editing. `safeUrl(href, ctx)` (`@folio/shared/render`) strips whitespace and control characters, checks the
+scheme, resolves `folio:` through `ctx.resolveLink` (without a `ctx`, a `folio:` link gives `#`) and returns `#`
+for anything else. Save rejects a disallowed link with a 422 and its path. Both use the link check in
+`@folio/shared/util`, so a link the save accepts is a link the renderer writes: `checkUrl(href)` gives
+`{kind, url}` or null, `isAllowedUrl(href)` is its boolean form, `cleanUrl(href)` removes control characters and
+trims, and `parseInternalLink(href)` splits a `folio:` link into its kind, id or group, and fragment.
 
 ### 4.7 Renderer contract (`@folio/shared/render`)
 
@@ -950,7 +965,7 @@ export function html(strings: TemplateStringsArray, ...values: Interp[]): SafeHt
 export function escapeHtml(s: string): string;                  // & < > " ' 
 export function attrs(a: Record<string, string | number | boolean | null | undefined>): SafeHtml;
 export function blockAttrs(def: BlockDef, attrs: StyleAttrs, extra?: { class?: string[]; style?: Record<string, string> }): SafeHtml;
-export function safeUrl(href: string, ctx: RenderContext): string;
+export function safeUrl(href: string, ctx?: Pick<RenderContext, 'resolveLink'> | null): string;   // 4.6
 export function trustedHtml(s: string, why: 'trusted-html-block' | 'sanitized' | 'core-template'): SafeHtml;
 export const EMPTY: SafeHtml;
 
@@ -967,6 +982,7 @@ export interface RenderContext {
                                              // the site page being rendered, also inside its template parts;
                                              // null in the editor, feeds and email
   tokens: ThemeTokens;                       // palette, spacing, fontSizes, widths of the active theme
+  registry: BlockRegistry;                   // the block definitions renderDocument looks types up in
   media(id: number): MediaInfo | undefined;
   imageSources(m: MediaInfo, size: ImageSizeName, sizesAttr?: string): ImageSources;
   resolveLink(href: string): string;
@@ -995,6 +1011,12 @@ export interface RenderHooks {
   blocks?(blocks: Block[], ctx: RenderContext): Promise<Block[]>;               // filter content.blocks
   block?(html: SafeHtml, block: Block, ctx: RenderContext): Promise<SafeHtml>;  // filter block.render
   timeoutMs?: number;                                                           // plugin renders, default 2000
+  onError?(e: RenderError): void;                                               // a block an error left EMPTY (steps 2, 4)
+}
+export interface RenderError {               // why renderDocument left a block out
+  blockId: string; type: string;
+  kind: 'invalid' | 'failed' | 'timeout';    // migration or attribute check failed; render threw; past timeoutMs
+  error: unknown;
 }
 export interface MediaInfo {                 // what ctx.media() and the media.image_sources context carry
   id: number; url: string; mime: string; width: number | null; height: number | null; alt: string;
@@ -1008,12 +1030,15 @@ export function renderBlockStatic(block: Block, ctx: RenderContext): SafeHtml;  
 
 `renderDocument` for each block, in document order:
 
-1. Looks up the definition. An unknown type renders `EMPTY` on the site and a placeholder in the editor.
+1. Looks up the definition in `ctx.registry`. An unknown type renders `EMPTY` on the site and a placeholder in
+   the editor.
 2. Runs `migrations` when `block.v` is below `def.version`, then `def.attrs.safeParse`. A failure renders
-   `EMPTY` and logs a warning with the block id (site) or shows the error on the block (editor).
+   `EMPTY` (the editor shows the error on the block) and calls `hooks.onError` with kind `invalid`; the server's
+   handler logs a warning with the block id.
 3. Renders `inner` first for containers, then calls `render(block, ctx, inner)`.
-4. A result that is not `SafeHtml` (a plugin returned a string) is escaped. A plugin render that throws or runs
-   past `timeoutMs` renders `EMPTY` and writes a `plugin_errors` row.
+4. A result that is not `SafeHtml` (a plugin returned a string) is escaped. A render that throws or runs past
+   `timeoutMs` renders `EMPTY` and calls `hooks.onError` with kind `failed` or `timeout`; the server's handler
+   writes a `plugin_errors` row for `ctx.registry.ownerOf(type)` when a plugin owns the type.
 5. Applies the `block.render` filter, then joins siblings.
 
 Themes never override block markup (D36). Theme CSS styles it.
@@ -1739,6 +1764,7 @@ Application passwords (D61, 14.11):
 | 423 | `locked` (`details`: `lockedBy`, `since`) |
 | 429 | `rate_limited` (with `Retry-After`) |
 | 500 | `internal` (stack trace in the log only), `plugin_error` |
+| 501 | `not_implemented` (a route or module stub of a later phase; `vars`: `phase`, the phase that builds it, such as `P2`) |
 | 503 | `not_installed`, `maintenance` |
 | 507 | `insufficient_storage` |
 
@@ -1838,6 +1864,10 @@ interface Me {
   colorScheme: 'system' | 'light' | 'dark';             // user_meta admin_color_scheme (13.17)
 }
 ```
+
+`User`, `Post`, `PostSummary`, `PostInput`, `Term`, `Media`, `MediaQuery` and `Language` (the `ContentLanguage`
+of `@folio/shared/lang`) are types in `@folio/shared/hooks`, next to the payload shapes of the hooks (9.7), and
+`@folio/plugin-api` re-exports them. W4, W5 and W8 import them from there and do not define their own copies.
 
 ### 7.4 Routes
 
@@ -1979,7 +2009,7 @@ Templates and starters (`api/templates.ts`, `api/starters.ts`, W11):
 | POST | `/api/v1/templates/:id/thumbnail` | edit_templates | image -> `{thumbnailUrl}` (sharp, 640 px JPEG) |
 | GET | `/api/v1/templates/export` | edit_templates | `?ids` -> `TemplateFile` download |
 | POST | `/api/v1/templates/import` | edit_templates | `?mode=skip\|copy`, file -> `{imported, skipped, warnings}` |
-| GET | `/api/v1/patterns` | edit_posts | `?category&search&lang` -> `PatternSummary[]` (theme, plugin, unsynced, synced) |
+| GET | `/api/v1/patterns` | edit_posts | `?category&search&lang` -> `PatternSummary[]` (the `Pattern` of 10.3 with its `doc` in `lang`; theme, plugin, unsynced, synced) |
 | GET | `/api/v1/patterns/:group/usage` | edit_posts | -> `[{postId, title, lang}]` |
 | POST | `/api/v1/render/preview` | edit_posts | `{doc, lang, layout?, postId?}` -> `{html}` (full page through the theme, for gallery previews) |
 | GET | `/api/v1/starters` | manage_options | -> `[{slug, name, description, theme, screenshotUrl, requires}]` |
@@ -2121,13 +2151,13 @@ Unknown body keys are a 422.
 
 | What | Limit |
 |---|---|
-| Login | 10 failures per IP per 15 min locks the IP 15 min; 5 failures per login start a lock of 1, 2, 4 up to 15 min |
+| Login | 10 failures per IP per 15 min locks the IP 15 min; 5 failures per login start a lock of 1, 2, 4 up to 15 min. The lock is per account, whether its login or its email was typed. An attempt counts from its start, before scrypt, so parallel requests get no more tries than sequential ones |
 | Setup code | 5 tries per IP per hour |
 | Register, lost password | 5 per IP per hour |
 | Token lookup (`GET /api/v1/auth/token/:token`) | 10 per IP per minute; failures also count on the `ip:` login key |
 | Application passwords (HTTP Basic) | failures count on the same `login_throttle` keys `ip:` and `user:` as logins, with the same locks |
 | Invites (`POST /users/invite`, `/users/:id/invite`, `POST /users` without a password) | 30 per hour per admin |
-| 2FA challenge | 5 attempts per challenge, then the challenge is void |
+| 2FA challenge | 5 attempts per challenge, counted before the plugin checks the answer, then the challenge is void |
 | Public comment form | 1 per 15 s per IP |
 | Privacy pages under `/_folio/privacy/` | 10 per minute per IP |
 | `/api/v1/translate` | 30 per minute per user |
@@ -2154,7 +2184,9 @@ In this order:
    (blocks.css, theme.css, embed.js, install assets), `/admin/assets/*` (immutable), `/themes/:id/assets/*`,
    `/plugins/:id/assets/*`, `/plugins/:id/admin/*`.
 3. `GET /healthz`. Then the HTTPS rule (7.1, 14.3): with an https public URL, a plain-http request to `/admin`,
-   `/api/v1/auth/*` or `/install` gets a 308 to the public URL.
+   `/api/v1/auth/*` or `/install` gets a 308 to the public URL. The app and every router route by exact case
+   (`case sensitive routing`, `Router({caseSensitive: true})`), as area detection and this rule read the path, so
+   `/API/v1/...` or `/Admin` reach the site router, not the API or the admin.
 4. Area detection (`site`, `api`, `admin`, `install`, `preview`, `plugin-public`, `uploads`) and, for `site` and
    `plugin-public`, the language from the path prefix (`resolveLanguage`, 11.8). Early middleware and cache keys
    need both.
@@ -2247,7 +2279,8 @@ Every view receives these variables; `SafeString` values are already escaped HTM
 
 ```ts
 interface TemplateContext {
-  site: { title: string; tagline: string; url: string; homeUrl: string; lang: string; locale: string; dir: 'ltr';
+  site: { title: string; tagline: string; url: string; homeUrl: string; lang: string; locale: string;
+          dir: TextDirection;              // 'ltr' | 'rtl' (@folio/shared/lang), filled with languageDir(lang)
           logo: ImageView | null; iconUrl: string | null; languages: LanguageLinkView[] };
   request: { path: string; search: string | null; page: number; isPreview: boolean;
              user: { id: number; displayName: string; canEdit: boolean } | null };
@@ -2446,7 +2479,8 @@ when omitted).
 1. a `posts` row of type `part`, slug `T/<area>`, language L (published);
 2. the same in the default language;
 3. the same two lookups for slug `P/<area>`;
-4. the file `parts/<area>.json` (child, then parent) with `$t` markers resolved in L.
+4. the file `parts/<area>.json` (child, then parent) with `$t` markers resolved in L by `resolveTemplate` in
+   `part-default` mode (10.6).
 
 The result passes the `part.blocks` filter, renders through `renderDocument`, and is wrapped in
 `<{tag} class="fo-content fo-part fo-part-<area>">` (tag from `areas.<area>.tag`; `header` and `footer` by
@@ -2839,8 +2873,7 @@ interface MenuItemNode { id?: number; kind: 'custom' | 'home' | 'post' | 'term' 
                          children: MenuItemNode[] }                       // the menu_items row as a tree (5.1)
 interface AdminMenuItem { id: string; label: string; href: string; icon?: IconKey; badge?: number;
                           position: number; children: AdminMenuItem[] }   // label already translated
-interface PatternSummary { id: string; title: string; category: string; keywords: string[];
-                           source: TemplateSummary['source']; synced: boolean; previewDoc: FolioDoc }
+type PatternSummary = Pattern;     // 10.3; a row of GET /api/v1/patterns carries `doc`, which the inserter inserts
 type ThemeTokens = ThemeManifest['tokens'];                               // after the parent and child merge (8.6.3)
 type ImageSizeName = 'thumbnail' | 'medium' | 'large' | 'xlarge' | 'full' | string;   // D19 plus media.image_sizes
 interface ImageSources { src: string; srcset: string; sizes: string; width: number; height: number;
@@ -3576,6 +3609,8 @@ interface Pattern {
   title: string; category: string; keywords: string[]; source: TemplateSummary['source'];
   synced: boolean; doc: FolioDoc;         // resolved in the requested language
 }
+type PatternSummary = Pattern;            // a row of GET /api/v1/patterns (7.4); there is no single-pattern route,
+                                          // so the list carries `doc` and the inserter inserts from it
 ```
 
 - Unsynced: inserted with `cloneWithNewIds()`; user ones are `templates` rows with `scope = 'pattern'`.
@@ -3694,10 +3729,29 @@ interface TemplateBlock {                 // a Block (4.1) without `id`; any att
 interface PartFile { v: 1; blocks: TemplateBlock[] }   // themes/<id>/parts/<area>.json
 ```
 
-`resolveTemplate(blocks, {lang, domain, mode: 'insert' | 'part-default'})` gives `Block[]`. In `insert` mode (templates,
-patterns, starters) every block gets a new random id. In `part-default` mode (8.6.6 step 4) ids are
-`b_` + the first 10 hex characters of sha256(`<theme>/<area>/<path of the block in the tree>`), so every
-render of a theme's default part, and the row the site editor creates from it, has the same ids.
+The resolver (`shared/src/templates/resolve.ts`):
+
+```ts
+type ResolveMode = 'insert' | 'part-default';
+interface ResolveTemplateOptions {
+  lang: string;                           // the target language; `$t` resolves in it, English as fallback
+  domain: string;                         // `templates`, `theme.<id>` or `plugin.<id>`
+  mode: ResolveMode;
+  t: Translate;                           // t() for `domain` in `lang` (@folio/shared/i18n; server: translatorFor)
+  isRegistered(type: string): boolean;    // false: the block's `$fallback` is used
+  media(name: string): Promise<number>;   // `$media`: imports the art once (or finds it), gives its media id
+  link?(key: string): string;             // `$link` in starters; without it `home` gives '/', any other key '#'
+  timeZone: string;                       // the site timezone, for `$date`
+  now?: number;                           // insert or import time in ms; default Date.now()
+  part?: { theme: string; area: string }; // `part-default` mode: whose default part this is
+}
+function resolveTemplate(blocks: readonly TemplateBlock[], opts: ResolveTemplateOptions): Promise<Block[]>;
+```
+
+In `insert` mode (templates, patterns, starters) every block gets a new random id. In `part-default` mode (8.6.6
+step 4) ids are `b_` + the first 10 hex characters of sha256(`<theme>/<area>/<path of the block in the tree>`),
+taken from `opts.part`, so every render of a theme's default part, and the row the site editor creates from it,
+has the same ids.
 
 Core string keys: `common.*`, `art.*`, `tpl.<template-slug>.*`, `pattern.<slug>.*`, `starter.<slug>.*`, in
 `locales/templates/<group>/<lang>.json` with the groups `common` (keys `common.*` and `art.*`), `page-<slug>` (one
@@ -3786,7 +3840,10 @@ Swedish.
 keys, maps each file to its domain by path, and fails with `file:line missing key "x" in admin/editor/en.json`.
 Dynamic keys are declared in a comment: `// i18n-keys: content.status.draft content.status.published`. It also
 fails on a key defined twice, on a placeholder present in English but missing in a translation, and on a plural
-missing a category of `Intl.PluralRules(lang).resolvedOptions().pluralCategories`.
+missing a category of `Intl.PluralRules(lang).resolvedOptions().pluralCategories`. With `--complete` it also fails
+on an English file without its sv, nb, da and fi siblings. P0 and P1 check English only: a translation that
+exists is checked, a missing one is not an error. From P2 on, `npm run i18n:check` runs with `--complete`, so
+all five languages are required.
 
 Labels inside plugin definitions (fields, resources, pages, widgets, blocks, post types, notices, health checks)
 are object values a text scan cannot tell from other strings, so a runtime test checks them:
@@ -3916,7 +3973,8 @@ editor shows a banner with "Show changes" (`GET /posts/:id/source-changes` diffs
 
 About 45 entries of `{code, locale, name (native), englishName, dir}`, including every EU and EEA language plus
 `is`, `nn`, `fo`, `se` (Northern Sami), `kl` (Greenlandic), `uk`, `tr`, `ar`, `he`, `ja`, `zh`. RTL languages may
-be added as content languages; the public site sets `dir` from the list, the admin stays LTR in v1.
+be added as content languages; the public site sets `dir` from the list (`site.dir` of 8.4, from
+`languageDir(lang)`, which falls back to the base language and then `ltr`), the admin stays LTR in v1.
 
 ### 11.12 Security
 
@@ -4466,7 +4524,7 @@ Admin language and formats: `t()` everywhere, dates through `formatDate` in the 
 3. Site: title, tagline (optional), default content language (from the built-in list, preselected from the
    wizard language), timezone (from `TZ`, a searchable list), "Ask search engines not to index this site".
 4. Admin account: login, email, display name, password (at least 10 characters, checked against a list of 10,000
-   common passwords shipped in the image) with a strength meter.
+   common passwords shipped in the image, 14.3) with a strength meter.
 5. Starting point: "Blank site" or one of the 6 starter sites (screenshots), "Load demo posts", "Turn on daily
    backups" (ticked).
 6. Submit runs one transaction: options, the default language row, the admin user, "Uncategorized", a sample
@@ -4950,8 +5008,10 @@ below exist mostly to keep that from happening.
 - The admin never uses `dangerouslySetInnerHTML` except in `StaticInline` and site-block edit modules that render
   `@folio/shared` output (an ESLint rule `react/no-danger` with an allowlist of those files); server-rendered
   previews go in sandboxed iframes without `allow-scripts` (12.6).
-- URLs in attributes go through `safeUrl()` (`@folio/shared/util`): schemes `http https mailto tel`, relative
-  paths, `#anchors` and `folio:` internal links; everything else becomes `#`.
+- URLs in attributes go through `safeUrl()` (`@folio/shared/render`, 4.6): schemes `http https mailto tel`,
+  relative paths, `#anchors` and `folio:` internal links; everything else becomes `#`. The check under it is
+  `checkUrl()` in `@folio/shared/util`, which also exports `isAllowedUrl`, `cleanUrl` and `parseInternalLink`;
+  the save pipeline's link check (4.9) uses the same functions.
 - JSON in HTML (`<script type="application/json">`) is serialized with `<`, `>`, `&`, U+2028 and U+2029 escaped.
 - Every request body, query and param is parsed by zod; unknown keys are a 422 (7.5).
 - SQL is always parameterized (better-sqlite3 prepared statements). Sort columns and directions come from
@@ -4981,7 +5041,9 @@ below exist mostly to keep that from happening.
   the API answers 503 `not_installed` to everything but `/api/v1/install/status`.
 - Passwords: scrypt `N=32768, r=8, p=1`, 16-byte salt, 64-byte key, `maxmem: 64 * 1024 * 1024` (D17), stored as
   `scrypt$32768$8$1$<salt b64>$<hash b64>`; parameters are read from the stored string, so they can rise later
-  (rehash on login). Minimum 10 characters, maximum 1,000; the common-password list refuses the top 10,000.
+  (rehash on login). Minimum 10 characters, maximum 1,000; the common-password list refuses the top 10,000. The
+  list is SecLists `10k-most-common.txt` (MIT), shipped as `packages/server/src/auth/common-passwords.txt`, with
+  the attribution in `folio/THIRD_PARTY.md`.
 - Login: an unknown login still runs scrypt against a fixed dummy hash, so timing does not reveal accounts; the
   answer is always `login_failed` "Wrong login or password". Throttling per 7.6 and D51 in `login_throttle`.
   Disabled users fail the same way, and `auth.login_failed` fires with reason `disabled` (the activity-log plugin
@@ -5185,7 +5247,7 @@ The update helper (D60, 13.15, 15.8):
 | `npm run e2e` | `playwright test` against `e2e/e2e-server.mjs` (a fresh temp data dir, `FOLIO_DEMO=1`) |
 | `npm run screenshots` | `playwright test e2e/screenshots` (17) |
 | `npm run check` | `i18n:check`, `scripts/check-templates.mjs`, `check-migrations.mjs`, `check-plugins.mjs`, `check-screenshots.mjs`, `check-docs.mjs` (banned words and em dashes in `README.md`, `CHANGELOG.md`, `docs/*.md`) |
-| `npm run i18n:check` | 11.1 |
+| `npm run i18n:check` | 11.1; `node scripts/i18n-check.mjs` in P0 and P1 (English required), with `--complete` from P2 on (all five languages required) |
 
 TypeScript settings: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` off (zod output types
 clash with it), `module` and `moduleResolution` `NodeNext` for server-side packages, `Bundler` for the admin,
@@ -5243,7 +5305,12 @@ CMD ["node", "packages/server/dist/index.js"]
   the CLI (13.9). Its whole body is `#!/bin/sh` and `exec node /app/packages/server/dist/cli.js "$@"`; it writes
   nothing outside `/data`, so it works with `read_only: true`.
 - `.dockerignore`: `node_modules`, `**/dist`, `.data`, `e2e/test-results`, `docs/screenshots`, `.git`.
-- Image size goal under 350 MB; CI prints the size.
+- Image size goal: the layers above `node:22-trixie-slim` stay under 125 MB unpacked. A limit on the whole image
+  would mostly measure the base, which is about 257 MB unpacked on amd64 by itself. The figure is the sum of the
+  `docker history` layer sizes of the image minus that sum for the base, so it does not depend on the storage
+  driver (on a containerd image store `docker image ls` also counts the compressed layers and shows 344 MB for
+  the base). At the end of P0 it is 82 MB, 72.5 MB of it `node_modules`. The `image` job prints it for both
+  architectures.
 
 ### 15.3 Compose files
 
@@ -5379,7 +5446,8 @@ job's `AbortSignal` (the job is marked `failed` with "interrupted" if it does no
 - One JSON object per line on stdout: `{t, level, msg, reqId?, area?, plugin?, ...}`. `pretty` prints aligned
   text for development.
 - Request log at `info`: method, path (query removed), status, duration, request id, `servedBy` (`core`,
-  `cache`). `/healthz` and static files log at `debug`.
+  `cache`). `/healthz` and static files log at `debug`. A path that carries a token (`/api/v1/auth/token/:token`,
+  `/preview/:token`) is written with `:token` in its place, here and in `request.finished` and `site.not_found`.
 - Plugin errors log at `error` with the plugin id and land in `plugin_errors` (last 50 per plugin).
 - No secrets, no bodies, no cookies, no email addresses; IPs at `debug` only (14.9). This covers
   `ANTHROPIC_API_KEY`, application passwords, webhook secrets and every token; privacy requests are logged by id.
@@ -5553,7 +5621,7 @@ Triggers: `push` and `pull_request` with `paths: ["folio/**", "installers/**", "
 |---|---|---|
 | `check` | `ubuntu-24.04` | checkout; `actions/setup-node@v4` with Node 22 and npm cache; `npm ci`; `npm run build`; `npm run typecheck`; `npm run lint`; `npm run check`; `npm test -- --coverage` (coverage report uploaded, no threshold gate in v1); `python3 installers/tests/folio_update_test.py` |
 | `e2e` | `ubuntu-24.04`, needs `check` | `npm ci`; `npx playwright install --with-deps chromium firefox`; `npm run build`; `npm run e2e` (the `e2e/a11y/` specs included; an axe violation, a target under 24x24 px or a wrong focus order fails the job); upload the HTML report, the axe results as JSON and traces on failure |
-| `image` | matrix `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64), needs `check` | `docker build --build-arg FOLIO_COMMIT=${GITHUB_SHA::7} -t folio:ci folio`; `scripts/smoke-image.sh folio:ci`; `scripts/smoke-upgrade.sh folio:ci`; print the image size. On `main` only (job `permissions: packages: write`): `docker/login-action` to GHCR with `GITHUB_TOKEN`, `docker/build-push-action` with `outputs: type=image,name=ghcr.io/johanhoel/folio,push-by-digest=true,push=true` (the layers are cached from the build above), and the digest uploaded as an artifact `digest-<arch>` |
+| `image` | matrix `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64), needs `check` | `docker build --build-arg FOLIO_COMMIT=${GITHUB_SHA::7} -t folio:ci folio`; `scripts/smoke-image.sh folio:ci`; `scripts/smoke-upgrade.sh folio:ci`; print the size of the layers above the base (15.2). On `main` only (job `permissions: packages: write`): `docker/login-action` to GHCR with `GITHUB_TOKEN`, `docker/build-push-action` with `outputs: type=image,name=ghcr.io/johanhoel/folio,push-by-digest=true,push=true` (the layers are cached from the build above), and the digest uploaded as an artifact `digest-<arch>` |
 | `publish` | `ubuntu-24.04`, needs `e2e` and `image`, only on `main`, `permissions: packages: write` | download both digests; `docker/setup-buildx-action`; `docker/login-action`; `docker buildx imagetools create -t ghcr.io/johanhoel/folio:main -t ghcr.io/johanhoel/folio:sha-<short> <both digests>`; `docker buildx imagetools inspect` to check both platforms are there. Nothing is built twice and no arm64 build runs under QEMU |
 
 `smoke-image.sh`: runs the image read-only with a tmpfs `/tmp` and a temp volume, waits for `/healthz`, checks
@@ -5750,7 +5818,7 @@ agents build against those documents, and a pull request that changes the API up
 | Phase | Workstreams | Needs | Delivers |
 |---|---|---|---|
 | P0 Scaffold and contracts | W0, W1 (types only), W3 (skeleton and `runtime/`), W8 (shell skeleton), W12 (i18n core: `createTranslator`, catalogs, the bundle route, `i18n-check.mjs`), W14 | nothing | 18.3 |
-| P1 Blocks, editor and the first page | W1, W2, W3, W4, W5, W6 (base theme), W8, W9 | P0 | 18.4 |
+| P1 Blocks, editor and the first page | W1, W2, W3, W4, W5, W6 (base theme), W8, W9, W11 (the marker resolver only, `shared/src/templates/resolve.ts`: W6 needs `resolveTemplate` in `part-default` mode for the base theme's parts) | P0 | 18.4 |
 | P2 WordPress basics | W0 (the `folio` wrapper in the image), W1 (word diff), W2 (focal point attributes), W3 (users, invites, settings, site health, update API, core mails, CLI, privacy core, webhooks, application passwords, job lanes, HTTPS behind a proxy), W4, W5 (focal point, image edits, bulk), W6 (children, customize, menus), W7, W8 (Users, Profile, Settings, Tools screens, command palette, dark scheme), W9 (locks, revision compare), W11 (parts and site editor); every workstream writes sv, nb, da and fi for its own locale area | P1 | 18.5 |
 | P3 Extensions, templates and languages | W10, W11, W12, W4 with W5, W3 and W8 (WXR import), W9 with W5 (Assist), W6 with W14 (theme accessibility spec) | P2 (W10 needs only P1) | 18.6 |
 | P4 The 23 bundled plugins | W13 (groups below) | P3's W10 | 18.7 |
@@ -5793,6 +5861,9 @@ arm64 runners (wizard with setup code, login, logout); a second start of the ima
 - W5: upload pipeline, sizes, library screen, media picker.
 - W6: site router, permalinks, template hierarchy, nunjucks engine, `base` theme with layouts and parts defaults,
   theme tokens CSS.
+- W11: the marker resolver only, `resolveTemplate` in `shared/src/templates/resolve.ts` with both modes of 10.6,
+  so W6 renders the `base` theme's default parts in `part-default` mode (8.6.6 step 4). The rest of W11 starts in
+  P2 (parts and the site editor) and P3.
 - W8: admin shell, menu, UI kit, `SchemaForm`, `ListTable`.
 - W9: the editor (section 12) for posts and pages, with the editor rules of 13.11 from the start: the keyboard
   drag path and its announcements (12.7), block mover buttons and "Move to", 24x24 targets in the toolbar and list
@@ -5838,7 +5909,8 @@ Acceptance:
   - The admin rules of 13.11 on every screen as it is built (W8).
 - Child themes `journal`, `studio`, `harbor`, `fjord`; Customize with live preview; template parts and the site
   editor (10.4).
-- Admin strings complete in en, sv, nb, da and fi for every screen built so far (`i18n:check` clean).
+- Admin strings complete in en, sv, nb, da and fi for every screen built so far; `npm run i18n:check` gains
+  `--complete` here and stays clean (11.1).
 
 Acceptance: every row marked v1 in 2.1, 2.2, 2.5, 2.8, 2.9, 2.10, 2.11 and 2.12 works in a reviewer's
 walk-through on a Pi 4 (or the arm64 runner), except WXR import, Assist and the plugin-facing APIs, which are P3,

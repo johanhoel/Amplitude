@@ -1,0 +1,23 @@
+# Staging (PLAN 15.3): the same image with demo content on port 8071, where an upgrade is tried first.
+# .env.staging must set FOLIO_DEMO_PASSWORD, or the server refuses to start and says so in the log.
+# No ./update bind mount: the update helper watches production's folder only.
+name: folio-staging
+services:
+  folio:
+    image: ghcr.io/johanhoel/folio:${FOLIO_TAG:-main}
+    build: { context: ., args: { FOLIO_COMMIT: "${FOLIO_COMMIT:-unknown}" } }
+    restart: unless-stopped
+    init: true
+    env_file: [{ path: .env.staging, required: false }]   # compose 2.24+; a missing file is not an error
+    environment: { FOLIO_PORT: "8070", FOLIO_DATA_DIR: /data, FOLIO_DEMO: "1" }   # fixed inside the container
+    ports: ["${FOLIO_STAGING_PORT:-8071}:8070"]
+    volumes:
+      - folio-staging-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 20s
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+volumes:
+  folio-staging-data:

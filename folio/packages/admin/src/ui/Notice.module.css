@@ -1,0 +1,82 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--fo-border-subtle);
+  border-left-width: 4px;
+  border-radius: var(--fo-radius);
+  color: var(--fo-text);
+}
+
+.notice:focus {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.body > :last-child {
+  margin-bottom: 0;
+}
+
+.info {
+  border-left-color: var(--fo-notice-info-accent);
+  background: var(--fo-notice-info-bg);
+}
+
+.info .icon {
+  color: var(--fo-notice-info-accent);
+}
+
+.success {
+  border-left-color: var(--fo-notice-success-accent);
+  background: var(--fo-notice-success-bg);
+}
+
+.success .icon {
+  color: var(--fo-notice-success-accent);
+}
+
+.warning {
+  border-left-color: var(--fo-notice-warning-accent);
+  background: var(--fo-notice-warning-bg);
+}
+
+.warning .icon {
+  color: var(--fo-notice-warning-accent);
+}
+
+.error {
+  border-left-color: var(--fo-notice-error-accent);
+  background: var(--fo-notice-error-bg);
+}
+
+.error .icon {
+  color: var(--fo-notice-error-accent);
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.list a {
+  color: var(--fo-text);
+  font-weight: 600;
+}

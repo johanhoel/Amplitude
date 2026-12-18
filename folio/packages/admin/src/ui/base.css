@@ -1,0 +1,61 @@
+/* Admin base styles: page defaults, the focus ring and the visually hidden helper (PLAN 13.11). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Focus never hides under the sticky admin bar (WCAG 2.4.11). */
+  scroll-padding-top: calc(var(--fo-bar-height) + 8px);
+  background: var(--fo-bg);
+}
+
+body {
+  margin: 0;
+  background: var(--fo-bg);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+  line-height: 1.5;
+}
+
+a {
+  color: var(--fo-link);
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.3;
+  margin: 0 0 1rem;
+}
+
+/* One visible 2 px ring for every focusable element, in both token sets. */
+:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+/* Text for screen readers only (skip link targets, live regions, icon labels). */
+.fo-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

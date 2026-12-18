@@ -1,0 +1,74 @@
+{# Step 2 (PLAN 13.2): site, administrator account and starting point, submitted as one form. #}
+{% extends "layout.njk" %}
+{% macro text(name, label, type, value, error, help, autocomplete) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input type="{{ type }}" id="{{ name }}" name="{{ name }}" value="{{ value }}"{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}
+    {% if help or error %}aria-describedby="{% if help %}{{ name }}-help{% endif %}{% if error %} {{ name }}-error{% endif %}"{% endif %}
+    {% if error %}aria-invalid="true"{% endif %}>
+  {% if help %}<span class="help" id="{{ name }}-help">{{ help }}</span>{% endif %}
+  {% if error %}<span class="field-error" id="{{ name }}-error">{{ error }}</span>{% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+<div class="panel">
+  <p class="step">{{ t('install.step', { current: 2, total: 2 }) }}</p>
+  <h1>{{ t('install.site.heading') }}</h1>
+  {% include "errors.njk" %}
+  <form method="post" action="/install/site" novalidate>
+    <input type="hidden" name="_token" value="{{ token }}">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <fieldset>
+      <legend>{{ t('install.section.site') }}</legend>
+      {{ text('siteTitle', t('install.field.site_title'), 'text', values.siteTitle, errors.siteTitle, '', 'off') }}
+      {{ text('tagline', t('install.field.tagline'), 'text', values.tagline, errors.tagline, t('install.field.tagline_help'), 'off') }}
+      <div class="field">
+        <label for="language">{{ t('install.field.content_language') }}</label>
+        <select id="language" name="language" aria-describedby="language-help">
+          {% for l in contentLanguages %}<option value="{{ l.code }}"{% if l.code == values.language %} selected{% endif %}>{{ l.label }}</option>{% endfor %}
+        </select>
+        <span class="help" id="language-help">{{ t('install.field.content_language_help') }}</span>
+        {% if errors.language %}<span class="field-error">{{ errors.language }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="timezone">{{ t('install.field.timezone') }}</label>
+        <select id="timezone" name="timezone">
+          {% for z in timezones %}<option value="{{ z }}"{% if z == values.timezone %} selected{% endif %}>{{ z }}</option>{% endfor %}
+        </select>
+        {% if errors.timezone %}<span class="field-error">{{ errors.timezone }}</span>{% endif %}
+      </div>
+      <div class="check">
+        <input type="checkbox" id="noindex" name="noindex" value="1"{% if values.noindex %} checked{% endif %}>
+        <label for="noindex">{{ t('install.field.noindex') }}</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ t('install.section.admin') }}</legend>
+      {{ text('login', t('install.field.login'), 'text', values.login, errors.login, t('install.field.login_help'), 'username') }}
+      {{ text('email', t('install.field.email'), 'email', values.email, errors.email, '', 'email') }}
+      {{ text('displayName', t('install.field.display_name'), 'text', values.displayName, errors.displayName, '', 'name') }}
+      {{ text('password', t('install.field.password'), 'password', '', errors.password, t('install.field.password_help'), 'new-password') }}
+    </fieldset>
+    <fieldset>
+      <legend>{{ t('install.section.start') }}</legend>
+      <div class="check">
+        <input type="radio" id="start-blank" name="start" value="blank" checked>
+        <label for="start-blank">{{ t('install.start.blank') }}<span class="help">{{ t('install.start.blank_help') }}</span></label>
+      </div>
+      <div class="check disabled">
+        <input type="radio" id="start-starter" name="start" value="starter" disabled>
+        <label for="start-starter">{{ t('install.start.starter') }}<span class="help">{{ t('install.start.not_yet') }}</span></label>
+      </div>
+      <div class="check disabled">
+        <input type="checkbox" id="demo" name="demo" value="1" disabled>
+        <label for="demo">{{ t('install.start.demo_posts') }}<span class="help">{{ t('install.start.not_yet') }}</span></label>
+      </div>
+      <div class="check disabled">
+        <input type="checkbox" id="backups" name="backups" value="1" disabled>
+        <label for="backups">{{ t('install.start.backups') }}<span class="help">{{ t('install.start.not_yet') }}</span></label>
+      </div>
+    </fieldset>
+    <button type="submit">{{ t('install.action.install') }}</button>
+  </form>
+</div>
+{% endblock %}

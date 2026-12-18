@@ -1,0 +1,16 @@
+// The end-to-end specs, their helpers and playwright.config.ts, checked by npm run typecheck without output.
+// DOM is in lib for the callbacks that run in the page (page.evaluate, waitForFunction).
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": true,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "../playwright.config.ts"],
+  "exclude": ["test-results"]
+}

@@ -1,0 +1,82 @@
+# Folio (PLAN.md section 16.4). The check job builds the workspace, typechecks, lints, runs the repo checks and the
+# unit tests. The image job builds the container on amd64 and on a native arm64 runner and smoke-tests it.
+# The e2e and publish jobs come with their phases (P1 and P5).
+name: folio
+on:
+  push:
+    paths: ["folio/**", "installers/**", ".github/workflows/folio.yml"]
+  pull_request:
+    paths: ["folio/**", "installers/**", ".github/workflows/folio.yml"]
+  workflow_dispatch:
+concurrency:
+  group: folio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: folio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: folio/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check
+      - run: npm test -- --coverage
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: folio-coverage
+          path: folio/coverage
+          if-no-files-found: ignore
+      # The update helper and its test arrive in P5 (PLAN 15.8); until then this step says so and passes.
+      - name: The update helper's tests
+        working-directory: .
+        run: |
+          if [ -f installers/tests/folio_update_test.py ]; then
+            python3 installers/tests/folio_update_test.py
+          else
+            echo "installers/tests/folio_update_test.py does not exist yet (P5)"
+          fi
+
+  image:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    name: image (${{ matrix.arch }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build --build-arg "FOLIO_COMMIT=${GITHUB_SHA::7}" -t folio:ci folio
+      - name: It starts, installs, logs in and stops cleanly
+        run: bash folio/scripts/smoke-image.sh folio:ci
+      - name: It upgrades from the previous main image
+        run: bash folio/scripts/smoke-upgrade.sh folio:ci
+      # PLAN 15.2: the docker history layer sizes of the image minus those of its base, so the figure does not
+      # depend on the storage driver. The goal is under 125 MB.
+      - name: Size of the layers above the base
+        run: |
+          base=$(awk '/^FROM / { image = $2 } END { print image }' folio/Dockerfile)
+          docker pull --quiet "$base" >/dev/null
+          layers() { docker history --human=false --format '{{.Size}}' "$1" | awk '{ s += $1 } END { printf "%d", s }'; }
+          above=$(( $(layers folio:ci) - $(layers "$base") ))
+          mb=$(awk -v b="$above" 'BEGIN { printf "%.1f", b / 1000000 }')
+          echo "folio:ci (${{ matrix.arch }}): $mb MB above $base"
+          if [ "$above" -gt 125000000 ]; then
+            echo "::warning::the layers above $base are $mb MB, over the 125 MB goal (PLAN 15.2)"
+          fi

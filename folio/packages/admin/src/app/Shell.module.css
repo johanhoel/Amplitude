@@ -1,0 +1,201 @@
+.shell {
+  min-height: 100vh;
+}
+
+/* Skip link: first focusable element, hidden until it has focus (13.11). */
+.skip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  padding: 0.6rem 1rem;
+  background: var(--fo-surface);
+  color: var(--fo-link);
+  font-weight: 600;
+  transform: translateY(-120%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* Admin bar: sticky; html sets scroll-padding-top to its height so focus never hides under it. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--fo-bar-height);
+  padding: 0 0.75rem;
+  background: var(--fo-bar-bg);
+  color: var(--fo-bar-text);
+}
+
+.bar :focus-visible {
+  outline-color: var(--fo-bar-focus);
+}
+
+.bar a,
+.bar button {
+  color: var(--fo-bar-text);
+}
+
+.menuToggle {
+  display: none;
+}
+
+.site {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--fo-target-min);
+  padding: 0 0.25rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site:hover {
+  text-decoration: underline;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.user a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--fo-target-min);
+  padding: 0 0.25rem;
+}
+
+.layout {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* Side menu. */
+.nav {
+  position: sticky;
+  top: var(--fo-bar-height);
+  flex: none;
+  width: var(--fo-menu-width);
+  height: calc(100vh - var(--fo-bar-height));
+  overflow-y: auto;
+  border-right: 1px solid var(--fo-border-subtle);
+  background: var(--fo-surface);
+}
+
+.menu,
+.submenu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu {
+  padding: 0.5rem 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  color: var(--fo-text);
+  text-decoration: none;
+}
+
+.item:hover {
+  color: var(--fo-link);
+  text-decoration: underline;
+}
+
+.item:focus-visible {
+  outline-offset: -2px;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+}
+
+.groupCurrent > .item {
+  font-weight: 600;
+}
+
+.current,
+.current:hover {
+  background: var(--fo-menu-current-bg);
+  color: var(--fo-menu-current-text);
+}
+
+.submenu .item {
+  min-height: 32px;
+  padding-left: calc(0.75rem + 20px + 0.6rem);
+}
+
+.badge {
+  margin-left: auto;
+  min-width: 1.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--fo-danger);
+  color: var(--fo-on-danger);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 3rem;
+}
+
+.main:focus {
+  outline: none;
+}
+
+/* Under 782 px the menu becomes a drawer behind the menu button (13.1). */
+@media (max-width: 781px) {
+  .menuToggle {
+    display: inline-flex;
+  }
+
+  .nav {
+    display: none;
+    position: fixed;
+    top: var(--fo-bar-height);
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(18rem, 85vw);
+    height: auto;
+    box-shadow: 4px 0 16px rgb(0 0 0 / 0.25);
+  }
+
+  .navOpen {
+    display: block;
+  }
+
+  .main {
+    padding: 1rem;
+  }
+}
+
+/* The page of a public screen (login): centred, no shell around it. */
+.public {
+  display: flex;
+  min-height: 100vh;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 8vh 1rem 2rem;
+}

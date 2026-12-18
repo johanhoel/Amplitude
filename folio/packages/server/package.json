@@ -1,0 +1,27 @@
+{
+  "name": "@folio/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Folio server: Express 5, SQLite, the public site, the REST API and the install wizard",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./*": { "types": "./dist/*.d.ts", "default": "./dist/*.js" }
+  },
+  "dependencies": {
+    "@folio/plugin-api": "0.1.0",
+    "@folio/shared": "0.1.0",
+    "better-sqlite3": "^12.11.1",
+    "express": "^5.3.0",
+    "htmlparser2": "^10.1.0",
+    "multer": "^2.5.0",
+    "nunjucks": "^3.2.4",
+    "sanitize-html": "^2.19.0",
+    "semver": "^7.8.6",
+    "sharp": "^0.34.5",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1",
+    "zod": "^4.6.7"
+  }
+}

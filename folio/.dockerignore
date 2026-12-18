@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.data
+e2e/test-results
+playwright-report
+coverage
+docs/screenshots
+.git
+.env
+.env.staging
+update

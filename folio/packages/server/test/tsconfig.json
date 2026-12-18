@@ -1,0 +1,15 @@
+// The server tests, checked by npm run typecheck without output. Imports of ../src resolve to the server's built
+// declarations through the project reference.
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": true,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "references": [{ "path": ".." }]
+}

@@ -243,7 +243,7 @@ case "${1:-up}" in
   logs) docker logs -f --tail 200 "$NAME" ;;
   status)
     docker ps -a --filter "name=^$NAME$" --format '{{.Names}}  {{.Status}}  {{.Image}}'
-    curl -fsS "http://127.0.0.1:$PORT/healthz" && echo || echo "/healthz does not answer"
+    if h=$(curl -fs "http://127.0.0.1:$PORT/healthz"); then echo "$h"; else echo "/healthz does not answer"; fi
     git -C "$REPO" log -1 --format='%h %s (%cr)'
     ;;
   down) docker rm -f "$NAME" >/dev/null 2>&1 || true; echo "Stopped. The data volume $VOL stays." ;;

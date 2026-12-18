@@ -1,0 +1,134 @@
+/*
+ * Admin design tokens (PLAN 13.11, 13.17). Two sets: light, and dark for [data-scheme=dark] and for
+ * [data-scheme=system] (or no data-scheme at all) when the system asks for dark.
+ *
+ * Contrast (checked by packages/admin/test/tokens.test.ts in both sets):
+ *   text tokens on --fo-bg, --fo-surface and their own backgrounds reach 4.5:1;
+ *   --fo-border, --fo-primary and the focus rings reach 3:1 against the background they sit on.
+ * Plugin admin CSS uses these tokens only, so plugin pages follow the scheme.
+ */
+
+:root {
+  color-scheme: light;
+
+  --fo-bg: #f6f7f7;
+  --fo-surface: #ffffff;
+  --fo-text: #1d2327;
+  --fo-text-muted: #50575e;
+  --fo-border: #8c8f94;
+  --fo-border-subtle: #dcdcde;
+
+  --fo-primary: #2271b1;
+  --fo-primary-hover: #135e96;
+  --fo-on-primary: #ffffff;
+  --fo-link: #2271b1;
+  --fo-danger: #b32d2e;
+  --fo-on-danger: #ffffff;
+
+  --fo-focus: #2271b1;
+
+  --fo-bar-bg: #1d2327;
+  --fo-bar-text: #f0f0f1;
+  --fo-bar-focus: #72aee6;
+
+  --fo-menu-current-bg: #2271b1;
+  --fo-menu-current-text: #ffffff;
+
+  --fo-notice-info-bg: #f0f6fc;
+  --fo-notice-info-accent: #2271b1;
+  --fo-notice-success-bg: #edfaef;
+  --fo-notice-success-accent: #008a20;
+  --fo-notice-warning-bg: #fcf9e8;
+  --fo-notice-warning-accent: #996800;
+  --fo-notice-error-bg: #fcf0f1;
+  --fo-notice-error-accent: #b32d2e;
+
+  --fo-backdrop: rgb(0 0 0 / 0.5);
+
+  --fo-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fo-font-size: 0.875rem;
+  --fo-radius: 4px;
+  --fo-focus-width: 2px;
+  --fo-target-min: 24px;
+  --fo-bar-height: 48px;
+  --fo-menu-width: 200px;
+}
+
+[data-scheme='dark'] {
+  color-scheme: dark;
+
+  --fo-bg: #101418;
+  --fo-surface: #1b2026;
+  --fo-text: #e8eaed;
+  --fo-text-muted: #aab1b9;
+  --fo-border: #7d8590;
+  --fo-border-subtle: #2f363e;
+
+  --fo-primary: #72aee6;
+  --fo-primary-hover: #8cc4f5;
+  --fo-on-primary: #0b1620;
+  --fo-link: #8cc4f5;
+  --fo-danger: #f28b82;
+  --fo-on-danger: #1b0b0a;
+
+  --fo-focus: #8cc4f5;
+
+  --fo-bar-bg: #0b0e11;
+  --fo-bar-text: #e8eaed;
+  --fo-bar-focus: #72aee6;
+
+  --fo-menu-current-bg: #72aee6;
+  --fo-menu-current-text: #0b1620;
+
+  --fo-notice-info-bg: #15212e;
+  --fo-notice-info-accent: #72aee6;
+  --fo-notice-success-bg: #17251c;
+  --fo-notice-success-accent: #6fcf8a;
+  --fo-notice-warning-bg: #2a2414;
+  --fo-notice-warning-accent: #e0b84f;
+  --fo-notice-error-bg: #2a1d1f;
+  --fo-notice-error-accent: #f28b82;
+
+  --fo-backdrop: rgb(0 0 0 / 0.7);
+}
+
+/* The system setting decides while the user has chosen System (the default) and on the login screen. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme='light']):not([data-scheme='dark']) {
+    color-scheme: dark;
+
+    --fo-bg: #101418;
+    --fo-surface: #1b2026;
+    --fo-text: #e8eaed;
+    --fo-text-muted: #aab1b9;
+    --fo-border: #7d8590;
+    --fo-border-subtle: #2f363e;
+
+    --fo-primary: #72aee6;
+    --fo-primary-hover: #8cc4f5;
+    --fo-on-primary: #0b1620;
+    --fo-link: #8cc4f5;
+    --fo-danger: #f28b82;
+    --fo-on-danger: #1b0b0a;
+
+    --fo-focus: #8cc4f5;
+
+    --fo-bar-bg: #0b0e11;
+    --fo-bar-text: #e8eaed;
+    --fo-bar-focus: #72aee6;
+
+    --fo-menu-current-bg: #72aee6;
+    --fo-menu-current-text: #0b1620;
+
+    --fo-notice-info-bg: #15212e;
+    --fo-notice-info-accent: #72aee6;
+    --fo-notice-success-bg: #17251c;
+    --fo-notice-success-accent: #6fcf8a;
+    --fo-notice-warning-bg: #2a2414;
+    --fo-notice-warning-accent: #e0b84f;
+    --fo-notice-error-bg: #2a1d1f;
+    --fo-notice-error-accent: #f28b82;
+
+    --fo-backdrop: rgb(0 0 0 / 0.7);
+  }
+}

@@ -1,0 +1,75 @@
+.card {
+  width: min(24rem, 100%);
+}
+
+.site {
+  margin: 0 0 0.5rem;
+  color: var(--fo-text-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.title {
+  text-align: center;
+}
+
+.form {
+  margin: 0 0 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+}
+
+.subtitle {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.kinds {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--fo-target-min);
+}
+
+.remember {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.submit {
+  min-width: 7rem;
+}
+
+.links {
+  margin: 0;
+  text-align: center;
+}
+
+.links a {
+  display: inline-block;
+  min-height: var(--fo-target-min);
+  padding: 0.2rem 0.25rem;
+}
