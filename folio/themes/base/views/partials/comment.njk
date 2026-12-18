@@ -1,0 +1,18 @@
+{% macro comment_list(list) %}
+<ol class="comment-list">
+  {% for c in list %}
+  <li class="comment" id="comment-{{ c.id }}">
+    <article class="comment-body">
+      <footer class="comment-meta">
+        {{ c.avatarHtml }}
+        <span class="comment-author">{% if c.authorUrl %}<a href="{{ c.authorUrl | safe_url }}" rel="ugc nofollow">{{ c.authorName }}</a>{% else %}{{ c.authorName }}{% endif %}</span>
+        <a class="comment-date" href="#comment-{{ c.id }}"><time datetime="{{ c.dateIso }}">{{ c.dateText }}</time></a>
+      </footer>
+      <div class="comment-content">{{ c.content }}</div>
+      {% if c.replyUrl %}<a class="comment-reply" href="{{ c.replyUrl }}" aria-label="{{ t('comments.reply_to', {name: c.authorName}) }}">{{ t('comments.reply') }}</a>{% endif %}
+    </article>
+    {% if c.children.length %}{{ comment_list(c.children) }}{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}

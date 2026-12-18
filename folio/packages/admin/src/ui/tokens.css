@@ -15,7 +15,7 @@
   --fo-surface: #ffffff;
   --fo-text: #1d2327;
   --fo-text-muted: #50575e;
-  --fo-border: #8c8f94;
+  --fo-border: #82868b;
   --fo-border-subtle: #dcdcde;
 
   --fo-primary: #2271b1;
@@ -44,6 +44,14 @@
   --fo-notice-error-accent: #b32d2e;
 
   --fo-backdrop: rgb(0 0 0 / 0.5);
+  --fo-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+
+  --fo-surface-alt: #f0f0f1;
+  --fo-selected-bg: #eaf2fa;
+  --fo-tooltip-bg: #1d2327;
+  --fo-tooltip-text: #f0f0f1;
+  --fo-chip-neutral-bg: #f0f0f1;
+  --fo-chip-neutral-accent: #646970;
 
   --fo-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --fo-font-size: 0.875rem;
@@ -90,6 +98,14 @@
   --fo-notice-error-accent: #f28b82;
 
   --fo-backdrop: rgb(0 0 0 / 0.7);
+  --fo-shadow: 0 4px 16px rgb(0 0 0 / 0.6);
+
+  --fo-surface-alt: #232a31;
+  --fo-selected-bg: #19293a;
+  --fo-tooltip-bg: #e8eaed;
+  --fo-tooltip-text: #101418;
+  --fo-chip-neutral-bg: #232a31;
+  --fo-chip-neutral-accent: #9aa2ab;
 }
 
 /* The system setting decides while the user has chosen System (the default) and on the login screen. */
@@ -130,5 +146,13 @@
     --fo-notice-error-accent: #f28b82;
 
     --fo-backdrop: rgb(0 0 0 / 0.7);
+    --fo-shadow: 0 4px 16px rgb(0 0 0 / 0.6);
+
+    --fo-surface-alt: #232a31;
+    --fo-selected-bg: #19293a;
+    --fo-tooltip-bg: #e8eaed;
+    --fo-tooltip-text: #101418;
+    --fo-chip-neutral-bg: #232a31;
+    --fo-chip-neutral-accent: #9aa2ab;
   }
 }

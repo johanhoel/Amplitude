@@ -95,3 +95,16 @@ export function dataFolders(paths: DataPaths): string[] {
     paths.exports,
   ];
 }
+
+/**
+ * Masks the group and other write bits of the files and folders this process creates, and keeps any stricter
+ * mask it was started with. `docker exec` starts a process with umask 0000 on some runtimes, so `folio demo` once
+ * made world-writable folders and files under uploads/; the server, started by the image, has 0022 already.
+ * Answers the mask now in force.
+ */
+export function restrictUmask(): number {
+  const before = process.umask(0o022);
+  const mask = before | 0o022;
+  process.umask(mask);
+  return mask;
+}

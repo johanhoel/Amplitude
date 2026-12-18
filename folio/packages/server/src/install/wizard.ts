@@ -1,7 +1,8 @@
 // The install wizard (PLAN 13.2): server-rendered, no JavaScript, two screens. The first takes the wizard language
 // and the setup code; a right code sets a signed `folio_install` cookie for 1 h. The second takes the site, the
 // administrator account and the starting point, then one transaction installs the site and the administrator is
-// signed in. Starter sites, demo posts and backups are shown but disabled until the phases that build them.
+// signed in. "Load demo posts" then adds the demo pages and posts of `folio demo`, with the demo Home as the front
+// page. Starter sites and backups are shown but disabled until the phases that build them.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Database } from 'better-sqlite3';
 import express, { type Request, type Response, type Router } from 'express';
@@ -23,6 +24,7 @@ import { setOption, siteSecret } from '../db/options.js';
 import { translatorFor } from '../i18n/catalogs.js';
 import { appPaths, dataPaths } from '../paths.js';
 import { configuredPublicUrl } from '../runtime/context.js';
+import { addDemoToSite, describeSeedError, loadDemoModule } from '../runtime/demo.js';
 import { HttpError } from '../runtime/errors.js';
 import { doAction } from '../runtime/hooks.js';
 import { buildCsp } from '../security/csp.js';
@@ -258,7 +260,13 @@ export function installRouter(deps: AppDeps): Router {
     );
   }
 
-  function renderSite(res: Response, lang: string, values: Partial<SiteValues>, errors: Record<string, string> = {}, status = 200): void {
+  function renderSite(
+    res: Response,
+    lang: string,
+    values: Partial<SiteValues> & { demo?: boolean },
+    errors: Record<string, string> = {},
+    status = 200,
+  ): void {
     const tr = translatorFor('admin', lang);
     const errorList = Object.entries(errors)
       .filter(([field]) => field !== 'form')
@@ -364,16 +372,17 @@ export function installRouter(deps: AppDeps): Router {
         displayName: str(body['displayName']),
         password: str(body['password']),
       };
+      const demo = body['demo'] === '1';
       if (!hasWizardCookie(req)) {
         renderCode(res, lang, { form: tr('install.error.session_expired') }, 403);
         return;
       }
       if (checkOrigin(req, configuredPublicUrl())) {
-        renderSite(res, lang, values, { form: tr('install.error.origin') }, 403);
+        renderSite(res, lang, { ...values, demo }, { form: tr('install.error.origin') }, 403);
         return;
       }
       if (!verifyFormToken(siteSecret(db), 'install-site', body['_token'])) {
-        renderSite(res, lang, values, { form: tr('install.error.form_expired') }, 400);
+        renderSite(res, lang, { ...values, demo }, { form: tr('install.error.form_expired') }, 400);
         return;
       }
       const errors: Record<string, string> = {};
@@ -399,7 +408,7 @@ export function installRouter(deps: AppDeps): Router {
       // i18n-keys: server.validation.password_too_short server.validation.password_too_long server.validation.password_too_common
       if (problem && !errors['password']) errors['password'] = validationText(tr, `password_${problem}`);
       if (!parsed.success || Object.keys(errors).length > 0) {
-        renderSite(res, lang, { ...values, password: '' }, errors, 422);
+        renderSite(res, lang, { ...values, password: '', demo }, errors, 422);
         return;
       }
       const data = parsed.data;
@@ -428,6 +437,16 @@ export function installRouter(deps: AppDeps): Router {
       }
       clearSetupCode(paths.setupCodeFile);
       log.info('Folio is installed', { area: 'install', userId: user.id });
+      if (demo) {
+        // The site is installed either way: a failed demo seed is logged, and `folio demo` can add it later. The
+        // site is new, so the demo Home becomes the front page and Journal the posts page: without them nothing
+        // on the site links to the demo pages.
+        try {
+          await addDemoToSite({ db, config, log: log.child({ area: 'demo' }), setHomePage: true }, () => loadDemoModule());
+        } catch (err) {
+          log.error(`The demo posts could not be added: ${describeSeedError(err)}. Run folio demo to try again.`, { area: 'install' });
+        }
+      }
       const cookieSecure = origin.startsWith('https:') || req.secure;
       const session = createSession(db, user.id, {
         remember: false,

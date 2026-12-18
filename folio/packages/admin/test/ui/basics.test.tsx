@@ -2,16 +2,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button } from '../src/ui/Button';
-import { ErrorSummary } from '../src/ui/ErrorSummary';
-import { Field } from '../src/ui/Field';
-import { IconButton } from '../src/ui/IconButton';
-import { ListTable } from '../src/ui/ListTable';
-import { AnnouncerProvider, LiveRegion, useAnnounce } from '../src/ui/LiveRegion';
-import { Modal } from '../src/ui/Modal';
-import { Notice } from '../src/ui/Notice';
-import { SchemaForm } from '../src/ui/SchemaForm';
-import { TextInput } from '../src/ui/TextInput';
+import { Button } from '../../src/ui/Button';
+import { ErrorSummary } from '../../src/ui/ErrorSummary';
+import { Field } from '../../src/ui/Field';
+import { IconButton } from '../../src/ui/IconButton';
+import { AnnouncerProvider, LiveRegion, useAnnounce } from '../../src/ui/LiveRegion';
+import { Modal } from '../../src/ui/Modal';
+import { Notice } from '../../src/ui/Notice';
+import { TextInput } from '../../src/ui/TextInput';
 
 afterEach(cleanup);
 
@@ -83,7 +81,7 @@ describe('Button and IconButton', () => {
 });
 
 describe('Notice', () => {
-  it('says its level in text, not only in colour', () => {
+  it('says its level in text, not only in color', () => {
     render(<Notice level="warning">Disk almost full.</Notice>);
     expect(screen.getByText('Warning:', { exact: false }).className).toBe('fo-visually-hidden');
   });
@@ -198,18 +196,5 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
-  });
-});
-
-describe('P1 stubs', () => {
-  it('SchemaForm and ListTable name the phase that builds them', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(() => render(<SchemaForm fields={{}} values={{}} onChange={() => undefined} />)).toThrow(
-      'not implemented until P1',
-    );
-    expect(() =>
-      render(<ListTable caption="Posts" columns={[]} rows={[]} total={0} page={1} perPage={20} onPage={() => undefined} />),
-    ).toThrow('not implemented until P1');
-    error.mockRestore();
   });
 });

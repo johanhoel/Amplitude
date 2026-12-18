@@ -158,8 +158,10 @@ describe('supports to attributes', () => {
     expect(schema.safeParse({ width: 'full' }).success).toBe(false);
   });
 
-  it('refuses block attributes named like style attributes', () => {
-    expect(() => withSupports(z.strictObject({ color: z.string() }), {})).toThrow(/clashes/);
+  it('refuses block attributes named like a style attribute the block supports', () => {
+    expect(() => withSupports(z.strictObject({ color: z.string() }), { color: true })).toThrow(/clashes/);
+    // Unsupported names are the block's own; checkBlockDef wants a schema that refuses the style values (4.3).
+    expect(withSupports(z.strictObject({ width: z.number() }), { color: true }).safeParse({ width: 120 }).success).toBe(true);
   });
 });
 

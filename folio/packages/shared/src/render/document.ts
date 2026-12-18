@@ -15,6 +15,8 @@ type Prepared =
 
 /** Steps 1 and 2: look the type up, migrate, check the attributes. */
 function prepare(block: Block, ctx: RenderContext): Prepared {
+  // A content.blocks filter or a pattern can hand over anything; what is not a block renders nothing.
+  if (typeof block !== 'object' || block === null || typeof block.type !== 'string') return { ok: false, out: EMPTY };
   const def = ctx.registry.get(block.type);
   if (def === undefined) {
     const out = ctx.mode === 'editor' ? html`<div class="fo-unknown-block" data-folio-type="${block.type}"></div>` : EMPTY;
@@ -89,11 +91,21 @@ async function renderList(blocks: readonly Block[], ctx: RenderContext, hooks: R
   return joinHtml(parts);
 }
 
+/** Calls hooks.onError; a handler that throws cannot stop the page. */
+function report(hooks: Pick<RenderHooks, 'onError'> | undefined, error: RenderError | undefined): void {
+  if (error === undefined || hooks?.onError === undefined) return;
+  try {
+    hooks.onError(error);
+  } catch {
+    // The handler only logs; the block has already rendered EMPTY.
+  }
+}
+
 async function renderOne(block: Block, ctx: RenderContext, hooks: RenderHooks | undefined, depth: number): Promise<SafeHtml> {
   ctx.depth = depth;
   const prepared = prepare(block, ctx);
   if (!prepared.ok) {
-    if (prepared.error) hooks?.onError?.(prepared.error);
+    report(hooks, prepared.error);
     return prepared.out;
   }
   const { def, block: current } = prepared;
@@ -122,7 +134,7 @@ async function renderOne(block: Block, ctx: RenderContext, hooks: RenderHooks | 
       : result;
     out = toSafeHtml(settled);
   } catch (error) {
-    hooks?.onError?.({
+    report(hooks, {
       blockId: current.id,
       type: current.type,
       kind: error instanceof RenderTimeoutError ? 'timeout' : 'failed',
@@ -148,7 +160,8 @@ async function renderOne(block: Block, ctx: RenderContext, hooks: RenderHooks | 
 export async function renderDocument(doc: FolioDoc | Block[], ctx: RenderContext, hooks?: RenderHooks): Promise<SafeHtml> {
   const start = ctx.depth;
   const top = Array.isArray(doc) ? doc : doc.blocks;
-  const blocks = hooks?.blocks ? await hooks.blocks(top, ctx) : top;
+  const filtered: unknown = hooks?.blocks ? await hooks.blocks(top, ctx) : top;
+  const blocks = Array.isArray(filtered) ? (filtered as Block[]) : top;
   try {
     return await renderList(blocks, ctx, hooks, start + 1);
   } finally {
@@ -157,22 +170,27 @@ export async function renderDocument(doc: FolioDoc | Block[], ctx: RenderContext
 }
 
 /**
- * Renders one block and its children synchronously, without hooks: core blocks whose render is synchronous (the
- * editor's static previews). A block whose render returns a promise renders EMPTY.
+ * Renders one block and its children synchronously, without the content.blocks and block.render filters: core
+ * blocks whose render is synchronous (the editor's static previews). Steps 1 to 4 of renderDocument apply, and
+ * `hooks.onError` hears about the blocks they leave out. A block whose render returns a promise renders EMPTY
+ * (kind `failed`): dynamic and plugin blocks go through renderDocument on the server.
  */
-export function renderBlockStatic(block: Block, ctx: RenderContext): SafeHtml {
+export function renderBlockStatic(block: Block, ctx: RenderContext, hooks?: Pick<RenderHooks, 'onError'>): SafeHtml {
   const start = ctx.depth;
   try {
-    return renderStatic(block, ctx, start + 1);
+    return renderStatic(block, ctx, start + 1, hooks);
   } finally {
     ctx.depth = start;
   }
 }
 
-function renderStatic(block: Block, ctx: RenderContext, depth: number): SafeHtml {
+function renderStatic(block: Block, ctx: RenderContext, depth: number, hooks: Pick<RenderHooks, 'onError'> | undefined): SafeHtml {
   ctx.depth = depth;
   const prepared = prepare(block, ctx);
-  if (!prepared.ok) return prepared.out;
+  if (!prepared.ok) {
+    report(hooks, prepared.error);
+    return prepared.out;
+  }
   const { def, block: current } = prepared;
   let inner: SafeHtml = EMPTY;
   if (current.type === PATTERN_REF) {
@@ -180,23 +198,24 @@ function renderStatic(block: Block, ctx: RenderContext, depth: number): SafeHtml
     if (pattern !== null) {
       ctx.seenPatterns.add(pattern.ref);
       try {
-        inner = joinHtml(pattern.blocks.map((b) => renderStatic(b, ctx, depth + 1)));
+        inner = joinHtml(pattern.blocks.map((b) => renderStatic(b, ctx, depth + 1, hooks)));
       } finally {
         ctx.seenPatterns.delete(pattern.ref);
       }
     }
   } else if (def.container !== undefined && current.inner !== undefined && depth < LIMITS.depth) {
-    inner = joinHtml(current.inner.map((b) => renderStatic(b, ctx, depth + 1)));
+    inner = joinHtml(current.inner.map((b) => renderStatic(b, ctx, depth + 1, hooks)));
   }
   ctx.depth = depth;
   try {
     const result: unknown = def.render(current, ctx, inner);
     if (isThenable(result)) {
       Promise.resolve(result).catch(() => undefined);
-      return EMPTY;
+      throw new Error(`${current.type} renders asynchronously; render it with renderDocument`);
     }
     return isSafeHtml(result) ? result : toSafeHtml(result);
-  } catch {
+  } catch (error) {
+    report(hooks, { blockId: current.id, type: current.type, kind: 'failed', error });
     return errorMarkup(current, 'render', ctx);
   }
 }

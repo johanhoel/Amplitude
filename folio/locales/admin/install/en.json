@@ -30,6 +30,7 @@
   "install.start.blank_help": "Start with an empty site and the base theme.",
   "install.start.starter": "Starter site",
   "install.start.demo_posts": "Load demo posts",
+  "install.start.demo_posts_help": "Adds four pages and five posts about a small bakery, with pictures, written by you, and makes its Home page the front page.",
   "install.start.backups": "Turn on daily backups",
   "install.start.not_yet": "Not available in this version yet.",
   "install.action.install": "Install Folio",

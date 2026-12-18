@@ -1,0 +1,52 @@
+{
+  "v": 1,
+  "blocks": [
+    {
+      "type": "core/group",
+      "attrs": {
+        "gap": "l"
+      },
+      "inner": [
+        {
+          "type": "core/search"
+        },
+        {
+          "type": "core/group",
+          "attrs": {
+            "gap": "s"
+          },
+          "inner": [
+            {
+              "type": "core/heading",
+              "attrs": {
+                "level": 2,
+                "fontSize": "medium",
+                "text": [
+                  {
+                    "$t": "part.sidebar.recent"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "core/post-list",
+              "attrs": {
+                "layout": "list",
+                "count": 5,
+                "excludeCurrent": true,
+                "show": {
+                  "image": false,
+                  "date": true,
+                  "excerpt": false,
+                  "author": false,
+                  "categories": false,
+                  "readMore": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

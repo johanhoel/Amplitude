@@ -4,6 +4,7 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { redactPath } from '../src/app.js';
+import { redactReferrer } from '../src/log.js';
 import { addAction } from '../src/runtime/hooks.js';
 import { ADMIN_PASSWORD, installSite, makeSite, signIn, type TestSite } from './support.js';
 
@@ -25,7 +26,8 @@ describe('routing by exact case (14.3)', () => {
       const mixed = await request(secure.app).post('/api/V1/auth/login').send({ login: 'demo', password: ADMIN_PASSWORD });
       expect(mixed.status).toBe(404);
       expect(mixed.headers['set-cookie']).toBeUndefined();
-      const admin = await request(secure.app).get('/Admin');
+      // /Admin is a site path: the site router adds the trailing slash, then answers with the theme's 404.
+      const admin = await request(secure.app).get('/Admin').redirects(1);
       expect(admin.status).toBe(404);
       expect(admin.text).not.toContain('<div id="root"');
       const plain = await request(secure.app).post('/api/v1/auth/login').send({ login: 'demo', password: ADMIN_PASSWORD });
@@ -57,6 +59,43 @@ describe('request log (14.9, 15.6)', () => {
     const lines = JSON.stringify(site.log.records);
     expect(lines).not.toContain(token);
     expect(lines).not.toContain('AbCdEfSecretPreviewToken123');
+  });
+
+  it('never hands a token in the referrer to request.finished or site.not_found', async () => {
+    await installSite(site);
+    const token = 'GZmPExLJyRm8snvVpkLXzAvEXF6yKgsOS5B9fHLe5fQ';
+    const finished: string[] = [];
+    const notFound: string[] = [];
+    addAction('request.finished', (e) => {
+      finished.push(e.referrer);
+    });
+    addAction('site.not_found', (e) => {
+      notFound.push(e.referrer);
+    });
+    // Same-origin subresources of a preview page send its full URL as Referer.
+    await request(site.app).get('/_folio/blocks.css').set('Referer', `http://127.0.0.1/preview/${token}`);
+    // The site router's 404 (GET) and the app's (a POST nothing answers).
+    await request(site.app).get('/no-such-page/').set('Referer', `http://127.0.0.1/preview/${token}`);
+    await request(site.app).post('/no-such-page/').set('Referer', `http://127.0.0.1/admin/login/reset?token=${token}`);
+    await request(site.app).get('/_folio/blocks.css').set('Referer', `http://127.0.0.1/api/v1/auth/token/${token}`);
+    await vi.waitFor(() => expect(finished).toHaveLength(4));
+    await vi.waitFor(() => expect(notFound).toHaveLength(2));
+    expect(finished).toEqual([
+      'http://127.0.0.1/preview/:token',
+      'http://127.0.0.1/preview/:token',
+      'http://127.0.0.1/admin/login/reset',
+      'http://127.0.0.1/api/v1/auth/token/:token',
+    ]);
+    expect(notFound).toEqual(['http://127.0.0.1/preview/:token', 'http://127.0.0.1/admin/login/reset']);
+  });
+
+  it('keeps the origin and path of an outside referrer and drops anything that is not a URL', () => {
+    expect(redactReferrer('https://search.example.com/results?q=harbour#top')).toBe('https://search.example.com/results');
+    expect(redactReferrer('https://example.com')).toBe('https://example.com/');
+    expect(redactReferrer('')).toBe('');
+    expect(redactReferrer('not a url')).toBe('');
+    expect(redactReferrer('javascript:alert(1)')).toBe('');
+    expect(redactReferrer('android-app://com.example.app/')).toBe('');
   });
 
   it('keeps every other path as it is', () => {

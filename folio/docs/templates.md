@@ -142,7 +142,7 @@ decoration (dividers, highlights, chart bars, icon colour); it is never used for
 text). `border` is for decoration only (dividers, card edges, table lines): at about 1.3:1 on `base` it is too light
 for anything a visitor must see to use a control (section 2.5).
 
-A W6 test (`packages/server/test/themes/contrast.test.ts`) computes these ratios from each merged `theme.json`, and
+A W6 test (`packages/server/test/site/themes.test.ts`) computes these ratios from each merged `theme.json`, and
 again with each starter's `themeSettings` colours on top (section 7: `restaurant`, `portfolio`), and fails when:
 
 | Pair | Minimum | Why | Lowest today |
@@ -493,7 +493,7 @@ in `className` are hooks for `site.css`.
 `parts/header.json`:
 
 ```
-section inner wide, pad s m, className site-header
+section inner wide, pad s 0, className site-header
   group row, justify space-between, align center, className site-header-bar
     group row, gap s, align center, className site-brand
       site-logo width 40, fallbackToTitle false
@@ -511,7 +511,7 @@ real link. With `headerSticky` the header part is `position: sticky; top: 0` wit
 `parts/footer.json`:
 
 ```
-section inner wide, pad l m, className site-footer
+section inner wide, pad l 0, className site-footer
   columns [2,1,1] stack tablet
     column
       site-title
@@ -526,6 +526,11 @@ section inner wide, pad l m, className site-footer
 ```
 
 The last paragraph holds no letters, so it needs no key.
+
+The header and footer sections have no inline padding. The gutter blocks.css gives the blocks in a section keeps
+them off the edge, at the distance `.site-measure`, `.site-wide` and the content keep, so on a 390 px phone the site
+title, a page title, the cards, the body text and the footer all start 24 px in. A stacked column with nothing in it
+(the footer's menu columns while no menu is set) is hidden, so it leaves no gap.
 
 `parts/sidebar.json`:
 
@@ -551,7 +556,8 @@ group gap l
   (section 2.6) and the embed placeholder (section 2.7).
 - `assets/site.css`: skip link, header and footer backgrounds by class (`contrast` and `accent` backgrounds switch
   text and links to `base` and `accent-contrast`, and `--fo-color-muted` as section 2.5 says), the header layouts,
-  `--fo-header-height` and `scroll-padding-top` for the sticky header, `.site-measure`, `.site-wide`, cards,
+  `--fo-header-height` and `scroll-padding-top` for the sticky header, `.site-measure` and `.site-wide` (inline
+  padding `m`, the block gutter), the footer at the bottom of the window on a short page, cards,
   pagination, comments, the 24 px targets of navigation, pagination, tags, reply and switcher links, the menu
   toggle `summary`, `fo-links-always` and `fo-links-thin`, the sidebar layout (`fo-sidebar-start` swaps the order)
   and the archive header.
@@ -2302,7 +2308,7 @@ language files ship complete in v1 for that reason.
 |---|---|
 | `scripts/check-templates.mjs` (CI) | every file of section 5, 6 and 7 parses against its zod schema (`PageTemplateFile`, `PatternFile`, `StarterFile`); no literal text at translatable paths or in markers (10.6); every `$t` key exists in all five languages; every block type is a core block or carries a `$fallback` of core blocks; `$link` keys in starters name a page of that starter (or are `home`); no `$t` key in a starter page's blocks is that page's `title` or `slug` key; template `$link` keys are in the list of section 6; the art rules of section 8.5, `focal` included; the heading rule of section 6 on every template (by its layout), pattern (from its first level), part and starter page, counting plugin blocks at their documented level; every `core/image` and gallery item has a `$t` alt or is `decorative`, and no linked image is `decorative` (section 1.3); every cover with light text passes the overlay check of section 6 in all five palettes; no `muted` or `accent` text inside a block with an `accent` or `contrast` background; pattern `privacy-policy` and template `privacy-policy` hold the same blocks |
 | `npm run i18n:check` | the key rules of 11.1 and the slug rule of 9.3 |
-| `packages/server/test/themes/*.test.ts` (W6) | each theme's merged manifest has the required tokens and settings (8.6.2); the contrast table of section 2.3, for each theme and each starter's colours; every view of section 3.3 renders with an empty site, a post, a protected post, an archive, a search with and without results and a 404, and each has `<html lang>` set to the page language, one `main`, one `h1`, the skip link as the first link after the `site.body_open` output, and switcher links with `hreflang` and `lang`; no view uses `safe` or `autoescape false` (8.6.7); a static pass over each theme's CSS finds no `outline: none` or `outline: 0` except in a `:focus:not(:focus-visible)` rule, no `overflow: hidden` or fixed height on `.fo-embed-ph`, and no form field bordered with `--fo-color-border` |
+| `packages/server/test/site/themes.test.ts` (W6) | each theme's merged manifest has the required tokens and settings (8.6.2); the contrast table of section 2.3, for each theme and each starter's colours; every view of section 3.3 renders with an empty site, a post, a protected post, an archive, a search with and without results and a 404, and each has `<html lang>` set to the page language, one `main`, one `h1`, the skip link as the first link after the `site.body_open` output, and switcher links with `hreflang` and `lang`; no view uses `safe` or `autoescape false` (8.6.7); a static pass over each theme's CSS finds no `outline: none` or `outline: 0` except in a `:focus:not(:focus-visible)` rule, no `overflow: hidden` or fixed height on `.fo-embed-ph`, and no form field bordered with `--fo-color-border` |
 | `packages/server/test/templates/*.test.ts` (W11) | each of the 21 templates inserts into a page in Swedish with new ids, renders in every theme without errors, and with extra-blocks, forms and newsletter off renders its fallbacks (10.8); in each rendered template every `<img>` has `width` and `height`, and `srcset` and `sizes` unless its media has a single size (the logos), the first image-like block is eager and every later one lazy, and no cover writes a focal point of its own; imported art carries the `focal` of `art.json`; pattern `privacy-policy` inserted in Swedish gives the Swedish `common.privacy.*` text; each starter's plan matches its import (its `privacy` page made from `core:privacy-policy`), and a second import creates new pages and reuses art |
 | `e2e/a11y/themes.spec.ts` (W14, PLAN 16.3) | `@axe-core/playwright` with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, zero serious and zero critical violations, in all five themes: every view of section 3.3; every layout (`default`, `full-width`, `landing`, `sidebar`, `narrow`, journal's `reading`, studio's `canvas`) with the demo post; a page made from each of the 21 templates with the plugins on, and in `base` with them off so the fallbacks are checked too; a page holding every core pattern of section 5; and an embed placeholder for each provider. The same spec measures the 24 px targets of section 2.5; with `headerSticky` on, tabs through the demo home at 1280 x 800 and fails when a focused element is under the header or the header is taller than `--fo-header-height`; at 390 px opens the menu with Enter on its `summary` and checks that the `details` is open and its links take focus; checks that the skip link moves focus to `main`; and at 320 px wide finds no sideways scrolling |
 | `e2e/screenshots/` | `theme-*.jpg` (sections 3.7 and 4.5), the 21 template thumbnails (section 6.21), `starter-*.jpg` with the consent cookie of section 7.7 |

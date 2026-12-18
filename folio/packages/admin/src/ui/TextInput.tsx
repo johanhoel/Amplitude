@@ -4,7 +4,7 @@ import styles from './Field.module.css';
 
 export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   /** Text-like input types only; other controls have their own components. */
-  type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | 'number';
+  type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | 'number' | 'date' | 'time' | 'datetime-local';
   /** Marks the input invalid outside a Field; inside one, the Field's error decides. */
   invalid?: boolean;
   ref?: Ref<HTMLInputElement>;

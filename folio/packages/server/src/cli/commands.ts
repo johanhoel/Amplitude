@@ -1,5 +1,6 @@
 // Every `folio` command with its final name (PLAN 13.9). Commands of later phases say which phase builds them.
 import { laterPhase, type CliCommand } from './context.js';
+import { demo } from './demo.js';
 import { migrateCommand } from './migrate.js';
 import { resetPassword } from './reset-password.js';
 import { setupCode } from './setup-code.js';
@@ -16,6 +17,7 @@ export const COMMANDS: Readonly<Record<string, CliCommand>> = {
   backup: laterPhase('backup [--out <dir>]', 'P2'),
   restore: laterPhase('restore <path>', 'P2'),
   migrate: migrateCommand,
+  demo,
   plugins: laterPhase('plugins list | plugins deactivate <id>', 'P3'),
 };
 

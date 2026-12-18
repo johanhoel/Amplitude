@@ -87,3 +87,29 @@ export function memoryLogger(level: LogLevel = 'debug'): Logger & { records: Rec
   });
   return Object.assign(logger, { records });
 }
+
+/** Routes whose path carries a secret: the reset and invite token (7.4) and the preview token (8.1). */
+const SECRET_SEGMENTS = [/^(\/api\/v1\/auth\/token\/)[^/]+/i, /^(\/preview\/)[^/]+/i];
+
+/** The path as logs and `request.finished` show it, with a token segment replaced by `:token` (14.9, 15.6). */
+export function redactPath(path: string): string {
+  for (const re of SECRET_SEGMENTS) if (re.test(path)) return path.replace(re, '$1:token');
+  return path;
+}
+
+/**
+ * A Referer header as `request.finished` and `site.not_found` hand it to plugins (15.6): the origin and the path with
+ * redactPath applied, without the query, which can hold a token too (`/admin/login/reset?token=`). Anything that is
+ * not an http or https URL becomes ''.
+ */
+export function redactReferrer(raw: string): string {
+  if (raw === '') return '';
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch (_e) {
+    return '';
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+  return `${url.origin}${redactPath(url.pathname)}`;
+}

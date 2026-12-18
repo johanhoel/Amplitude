@@ -18,12 +18,13 @@ export function supportsShape(supports: Supports | undefined): Partial<typeof st
 /**
  * Adds the supported style attributes to a block's own attribute object schema. The object's unknown-key rule and
  * its refinements stay (a strict schema stays strict, so a style attribute the block does not support fails like
- * any unknown key). Throws when the block's own attributes use a style attribute name.
+ * any unknown key). Throws when one of the block's own attributes has the name of a style attribute it supports;
+ * an own attribute named after an unsupported one is checked by checkBlockDef (4.3).
  */
 export function withSupports(schema: z.ZodObject, supports: Supports | undefined): z.ZodObject {
-  for (const k of STYLE_ATTR_KEYS) {
+  for (const k of supportedStyleKeys(supports)) {
     if (Object.hasOwn(schema.shape, k)) {
-      throw new Error(`withSupports(): block attribute "${k}" clashes with a style attribute name`);
+      throw new Error(`withSupports(): block attribute "${k}" clashes with the style attribute the block supports`);
     }
   }
   return schema.safeExtend(supportsShape(supports) as z.ZodRawShape);

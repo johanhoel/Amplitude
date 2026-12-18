@@ -9,11 +9,12 @@ import { ensureSetupCode } from './auth/setup-code.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { MigrationError, migrate } from './db/migrate.js';
 import { openDatabase } from './db/open.js';
-import { ensureSiteSecret } from './db/options.js';
+import { ensureSiteSecret, setOption } from './db/options.js';
 import { CatalogError, initI18n } from './i18n/catalogs.js';
 import { createLogger, type Logger } from './log.js';
-import { dataFolders, dataPaths, type DataPaths } from './paths.js';
+import { dataFolders, dataPaths, restrictUmask, type DataPaths } from './paths.js';
 import { doAction } from './runtime/hooks.js';
+import { describeSeedError, seedDemoAtStart } from './runtime/demo.js';
 import { readSafeMode, setSafeMode } from './runtime/safe-mode.js';
 import { initRuntime, startRuntime, stopRuntime } from './runtime/start.js';
 import { reportFinishedUpdate } from './updates/status.js';
@@ -57,11 +58,16 @@ function hasEntries(dir: string): boolean {
   }
 }
 
-/** The address people type for the wizard: the public URL, else the listen host and port. */
-function installUrl(config: Config): string {
-  if (config.publicUrl) return `${config.publicUrl}/install`;
+/** The site's origin as people type it: the public URL, else the listen host and port. */
+function siteOrigin(config: Config, port = config.port): string {
+  if (config.publicUrl) return config.publicUrl;
   const host = config.host === '0.0.0.0' || config.host === '::' ? 'localhost' : config.host;
-  return `http://${host}:${config.port}/install`;
+  return `http://${host.includes(':') ? `[${host}]` : host}:${port}`;
+}
+
+/** The address people type for the wizard. */
+function installUrl(config: Config): string {
+  return `${siteOrigin(config)}/install`;
 }
 
 async function main(): Promise<void> {
@@ -69,6 +75,7 @@ async function main(): Promise<void> {
   const log = createLogger({ level: config.logLevel, format: config.logFormat });
   const paths = dataPaths(config.dataDir);
 
+  restrictUmask();
   prepareDataDir(paths, log);
   const safe = readSafeMode(config, paths);
   setSafeMode(safe);
@@ -108,6 +115,16 @@ async function main(): Promise<void> {
   registerCoreBlocks(registry);
   const app = createApp({ db, config, log, registry });
 
+  // Step 7. With FOLIO_DEMO=1 and no user yet, the demo site is seeded in place of the wizard (15.4, 16.3), so no
+  // setup code is made. A failed seed stops the server: the site would be half made.
+  let demoSeeded = false;
+  try {
+    demoSeeded = (await seedDemoAtStart({ db, config, log: log.child({ area: 'demo' }) })) !== null;
+  } catch (err) {
+    log.error(`The demo seed failed: ${describeSeedError(err)}. Delete the data directory before the next start.`);
+    db.close();
+    process.exit(1);
+  }
   ensureSetupCode(db, paths.setupCodeFile, { log, installUrl: installUrl(config) });
 
   const server: Server = app.listen(config.port, config.host, (error?: Error) => {
@@ -119,6 +136,8 @@ async function main(): Promise<void> {
     const address = server.address();
     const port = typeof address === 'object' && address !== null ? address.port : config.port;
     log.info(`Folio ${config.version} listening on :${port}`);
+    // The demo seed ran before the port was known; with FOLIO_PORT=0 its site_url gets the real one now.
+    if (demoSeeded && config.port === 0 && !config.publicUrl) setOption(db, 'site_url', siteOrigin(config, port), { silent: true });
     void (async () => {
       await doAction('app.ready', { port });
       startRuntime();

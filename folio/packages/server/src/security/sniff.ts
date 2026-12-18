@@ -21,7 +21,8 @@ const T = {
   webm: { mime: 'video/webm', exts: ['webm'], kind: 'video' },
   mp3: { mime: 'audio/mpeg', exts: ['mp3'], kind: 'audio' },
   m4a: { mime: 'audio/mp4', exts: ['m4a'], kind: 'audio' },
-  ogg: { mime: 'audio/ogg', exts: ['ogg', 'oga', 'ogv'], kind: 'audio' },
+  ogg: { mime: 'audio/ogg', exts: ['ogg', 'oga'], kind: 'audio' },
+  ogv: { mime: 'video/ogg', exts: ['ogv', 'ogg'], kind: 'video' },
   wav: { mime: 'audio/wav', exts: ['wav'], kind: 'audio' },
   flac: { mime: 'audio/flac', exts: ['flac'], kind: 'audio' },
   pdf: { mime: 'application/pdf', exts: ['pdf'], kind: 'document' },
@@ -93,6 +94,18 @@ function textKind(buf: Uint8Array): boolean {
   return !/<\s*(?:!doctype|html|head|body|script|svg|iframe|object|embed|\?xml)\b/i.test(text.slice(0, 4096));
 }
 
+/** How many bytes of an Ogg file oggType reads: the first pages, which hold every stream's identification header. */
+const OGG_HEAD_BYTES = 8192;
+
+/**
+ * An Ogg file is video when one of its first pages starts a Theora, VP8 or Dirac stream; otherwise it is audio
+ * (Vorbis, Opus, FLAC, Speex). A video's sound track does not make it audio.
+ */
+function oggType(buf: Uint8Array): SniffedType {
+  const head = ascii(buf, 0, OGG_HEAD_BYTES);
+  return head.includes('\x80theora') || head.includes('OVP80') || head.includes('BBCD\0') ? T.ogv : T.ogg;
+}
+
 /** The type of a file from its first bytes, or null when it is not one Folio accepts as an upload. */
 export function sniff(buf: Uint8Array): SniffedType | null {
   if (startsWith(buf, [0xff, 0xd8, 0xff])) return T.jpeg;
@@ -109,7 +122,7 @@ export function sniff(buf: Uint8Array): SniffedType | null {
   }
   if (startsWith(buf, [0x1a, 0x45, 0xdf, 0xa3])) return T.webm;
   if (ascii(buf, 0, 3) === 'ID3' || (buf.length > 1 && buf[0] === 0xff && ((buf[1] ?? 0) & 0xe0) === 0xe0)) return T.mp3;
-  if (ascii(buf, 0, 4) === 'OggS') return T.ogg;
+  if (ascii(buf, 0, 4) === 'OggS') return oggType(buf);
   if (ascii(buf, 0, 4) === 'fLaC') return T.flac;
   if (ascii(buf, 0, 5) === '%PDF-') return T.pdf;
   if (startsWith(buf, [0x50, 0x4b, 0x03, 0x04]) || startsWith(buf, [0x50, 0x4b, 0x05, 0x06])) return zipKind(buf);

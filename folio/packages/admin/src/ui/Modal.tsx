@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
-import { useEffect, useEffectEvent, useId, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../app/i18n';
 import { IconButton } from './IconButton';
+import { PortalContainer, useLayer, usePortalContainer } from './layers';
 import styles from './Modal.module.css';
 
 const FOCUSABLE = [
@@ -61,37 +62,33 @@ export function Modal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const close = useEffectEvent(() => onClose());
+  const [dialog, setDialog] = useState<HTMLDivElement | null>(null);
+  const portal = usePortalContainer();
+  const layer = useLayer(open, { modal: true, onEscape: onClose });
 
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    const target = initialFocus?.current ?? (bodyRef.current ? focusableIn(bodyRef.current)[0] : undefined) ?? dialog;
+    const root = dialogRef.current;
+    const target = initialFocus?.current ?? (bodyRef.current ? focusableIn(bodyRef.current)[0] : undefined) ?? root;
     target?.focus();
 
+    // Tab stays inside the newest open dialog.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!dialog) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const items = focusableIn(dialog);
+      if (!root || event.key !== 'Tab' || !layer.isTopModal()) return;
+      const items = focusableIn(root);
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) {
         event.preventDefault();
-        dialog.focus();
+        root.focus();
         return;
       }
       const active = document.activeElement;
-      if (event.shiftKey && (active === first || !dialog.contains(active))) {
+      if (event.shiftKey && (active === first || !root.contains(active))) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+      } else if (!event.shiftKey && (active === last || !root.contains(active))) {
         event.preventDefault();
         first.focus();
       }
@@ -101,7 +98,7 @@ export function Modal({
       document.removeEventListener('keydown', onKeyDown, true);
       if (opener?.isConnected) opener.focus();
     };
-  }, [open, initialFocus]);
+  }, [open, initialFocus, layer]);
 
   if (!open) return null;
   return createPortal(
@@ -112,25 +109,30 @@ export function Modal({
       }}
     >
       <div
-        ref={dialogRef}
+        ref={(element) => {
+          dialogRef.current = element;
+          setDialog(element);
+        }}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         className={[styles.dialog, size === 'large' ? styles.large : '', className].filter(Boolean).join(' ')}
       >
-        <div className={styles.header}>
-          <h2 className={styles.title} id={titleId}>
-            {title}
-          </h2>
-          <IconButton icon={X} label={t('shell.dialog.close')} onClick={onClose} />
-        </div>
-        <div className={styles.body} ref={bodyRef}>
-          {children}
-        </div>
-        {footer ? <div className={styles.footer}>{footer}</div> : null}
+        <PortalContainer container={dialog}>
+          <div className={styles.header}>
+            <h2 className={styles.title} id={titleId}>
+              {title}
+            </h2>
+            <IconButton icon={X} label={t('shell.dialog.close')} onClick={onClose} />
+          </div>
+          <div className={styles.body} ref={bodyRef}>
+            {children}
+          </div>
+          {footer ? <div className={styles.footer}>{footer}</div> : null}
+        </PortalContainer>
       </div>
     </div>,
-    document.body,
+    portal,
   );
 }

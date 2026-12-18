@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(join(import.meta.dirname, '../src/ui/tokens.css'), 'utf8');
+const css = readFileSync(join(import.meta.dirname, '../../src/ui/tokens.css'), 'utf8');
 
 /** The custom properties of the first rule whose selector is `selector`. */
 function tokens(source: string, selector: string): Map<string, string> {
@@ -28,7 +28,7 @@ function mediaBlock(source: string): string {
 
 function luminance(hex: string): number {
   const digits = /^#([0-9a-f]{6})$/i.exec(hex)?.[1];
-  if (!digits) throw new Error(`not a #rrggbb colour: ${hex}`);
+  if (!digits) throw new Error(`not a #rrggbb color: ${hex}`);
   const channels = [0, 2, 4].map((i) => parseInt(digits.slice(i, i + 2), 16) / 255);
   const [r, g, b] = channels.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [
     number,
@@ -64,6 +64,13 @@ const TEXT_PAIRS: [string, string][] = [
   ['--fo-text', '--fo-notice-warning-bg'],
   ['--fo-text', '--fo-notice-error-bg'],
   ['--fo-danger', '--fo-notice-error-bg'],
+  ['--fo-text', '--fo-surface-alt'],
+  ['--fo-text-muted', '--fo-surface-alt'],
+  ['--fo-link', '--fo-surface-alt'],
+  ['--fo-text', '--fo-selected-bg'],
+  ['--fo-link', '--fo-selected-bg'],
+  ['--fo-tooltip-text', '--fo-tooltip-bg'],
+  ['--fo-text', '--fo-chip-neutral-bg'],
 ];
 
 /** UI parts and focus rings at 3:1 (1.4.11). */
@@ -78,6 +85,12 @@ const UI_PAIRS: [string, string][] = [
   ['--fo-notice-success-accent', '--fo-notice-success-bg'],
   ['--fo-notice-warning-accent', '--fo-notice-warning-bg'],
   ['--fo-notice-error-accent', '--fo-notice-error-bg'],
+  ['--fo-chip-neutral-accent', '--fo-chip-neutral-bg'],
+  ['--fo-border', '--fo-surface-alt'],
+  ['--fo-border', '--fo-selected-bg'],
+  ['--fo-primary', '--fo-surface-alt'],
+  ['--fo-focus', '--fo-surface-alt'],
+  ['--fo-focus', '--fo-selected-bg'],
 ];
 
 const light = tokens(css, ':root');
@@ -114,9 +127,9 @@ describe('admin tokens', () => {
     expect(Object.fromEntries(systemDark)).toEqual(Object.fromEntries(dark));
   });
 
-  it('gives the dark set a value for every colour of the light set', () => {
-    const colours = [...light.keys()].filter((name) => light.get(name)?.startsWith('#'));
-    expect(colours.filter((name) => !dark.has(name))).toEqual([]);
+  it('gives the dark set a value for every color of the light set', () => {
+    const colors = [...light.keys()].filter((name) => light.get(name)?.startsWith('#'));
+    expect(colors.filter((name) => !dark.has(name))).toEqual([]);
   });
 
   it('sets a 2 px focus ring and the 24 px target minimum', () => {

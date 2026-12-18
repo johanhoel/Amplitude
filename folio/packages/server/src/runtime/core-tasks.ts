@@ -15,6 +15,8 @@ import { registerTask } from './tasks.js';
 export const WAL_CHECKPOINT_BYTES = 64 * 1024 * 1024;
 /** `core.import_cleanup` deletes WXR uploads and site exports older than this. */
 export const IMPORT_MAX_AGE_MS = 24 * 3600_000;
+/** `core.tmp_cleanup` deletes what is left in `/data/tmp` after this long: no upload or job takes a day. */
+export const TMP_MAX_AGE_MS = 24 * 3600_000;
 
 function fileSize(file: string): number {
   try {
@@ -69,6 +71,10 @@ export function registerCoreTasks(db: Database, paths: DataPaths): void {
   task('core.import_cleanup', 'every:3600', (now) => {
     deleteOlderThan(paths.import, IMPORT_MAX_AGE_MS, now);
     deleteOlderThan(paths.exports, IMPORT_MAX_AGE_MS, now);
+  });
+  // An aborted upload leaves its multer file behind; a crashed job its staging folder.
+  task('core.tmp_cleanup', 'every:3600', (now) => {
+    deleteOlderThan(paths.tmp, TMP_MAX_AGE_MS, now);
   });
   task('core.wal_checkpoint', 'every:3600', () => {
     if (fileSize(`${db.name}-wal`) > WAL_CHECKPOINT_BYTES) db.pragma('wal_checkpoint(TRUNCATE)');

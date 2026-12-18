@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation, useMatches } from 'react-router';
 import { LiveRegion, useAnnounce } from '../ui/LiveRegion';
+import { ToastArea } from '../ui/Toast';
 import { AdminBar } from './AdminBar';
 import { DocumentTitleProvider } from './documentTitle';
 import { errorText } from './errors';
@@ -112,6 +113,7 @@ export function Shell() {
           <DocumentTitleProvider setTitle={setTitle}>{allowed ? <Outlet /> : <ForbiddenScreen />}</DocumentTitleProvider>
         </main>
       </div>
+      <ToastArea />
       <LiveRegion />
     </div>
   );

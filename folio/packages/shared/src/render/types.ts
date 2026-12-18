@@ -200,7 +200,11 @@ export interface RenderContext {
   lang: string;
   /** Intl locale, 'sv-SE'. */
   locale: string;
-  site: { title: string; tagline: string; url: string; logoMediaId: number | null; defaultLang: string };
+  /**
+   * `homeUrl` is the home page of the language being rendered (`/`, `/sv/`); the server sets it, and blocks fall
+   * back to `/` or `/<lang>/` without it.
+   */
+  site: { title: string; tagline: string; url: string; logoMediaId: number | null; defaultLang: string; homeUrl?: string };
   /** The document being rendered; null for parts and templates. */
   post: PostView | null;
   /**
@@ -215,6 +219,8 @@ export interface RenderContext {
     post: PostView | null;
     archive?: ArchiveView;
     search?: string;
+    /** The request's query string, one string per name; core/post-list reads its page number here. */
+    query?: Record<string, string>;
   } | null;
   /** Palette, spacing, fontSizes and widths of the active theme. */
   tokens: ThemeTokens;

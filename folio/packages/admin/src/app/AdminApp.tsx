@@ -5,6 +5,7 @@ import { RouterProvider, type DataRouter } from 'react-router';
 import { Button } from '../ui/Button';
 import { AnnouncerProvider } from '../ui/LiveRegion';
 import { Notice } from '../ui/Notice';
+import { ToastProvider } from '../ui/Toast';
 import { isApiError } from './api';
 import { englishI18n, I18nProvider, loadAdminI18n, type AdminI18n } from './i18n';
 import { sessionQuery, type ColorScheme } from './session';
@@ -72,7 +73,9 @@ function Boot({ router }: { router: DataRouter }) {
   return (
     <I18nProvider value={i18n.data}>
       <AnnouncerProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AnnouncerProvider>
     </I18nProvider>
   );

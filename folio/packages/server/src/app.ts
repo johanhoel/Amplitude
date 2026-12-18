@@ -1,12 +1,12 @@
-// The Express app and its request pipeline (PLAN 8.1). Steps that later phases fill (plugin middleware, uploads,
-// the language prefix, previews, plugin public routes and the site router) keep their place here with what phase 0
-// can do: the site answers 404 until the site router arrives in P1.
+// The Express app and its request pipeline (PLAN 8.1). Steps that later phases fill (plugin middleware, the
+// language prefix and plugin public routes) keep their place here with what the phases so far can do.
 import { randomBytes } from 'node:crypto';
 import { accessSync, constants, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Database } from 'better-sqlite3';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { VALIDATION_CODES, issueCode, zodIssueMessage } from '@folio/shared/fields';
+import { setHtmlSanitizer } from '@folio/shared/blocks';
 import type { RequestArea, User } from '@folio/shared/hooks';
 import type { BlockRegistry } from '@folio/shared/registry';
 import { registerApi } from './api/index.js';
@@ -21,7 +21,8 @@ import { requestLanguage, sessionUser } from './i18n/admin-language.js';
 import { translatorFor } from './i18n/catalogs.js';
 import { INSTALL_CSS, INSTALL_CSS_ETAG } from './install/assets.js';
 import { installRouter } from './install/wizard.js';
-import type { Logger } from './log.js';
+import { redactPath, redactReferrer, type Logger } from './log.js';
+import { serveUploads } from './media/serve.js';
 import { resolveLanguage, type ResolvedLanguage } from './multilingual/resolve-language.js';
 import { appPaths, dataPaths } from './paths.js';
 import { registerPrivacyPages } from './privacy/public.js';
@@ -30,6 +31,9 @@ import { HttpError, type ErrorDetail } from './runtime/errors.js';
 import { doAction } from './runtime/hooks.js';
 import { buildCsp } from './security/csp.js';
 import { applyBaseHeaders, noStore } from './security/headers.js';
+import { sanitize } from './security/sanitize.js';
+import { siteRouter } from './site/router.js';
+import { serveThemeCss } from './themes/tokens.js';
 
 export { HttpError } from './runtime/errors.js';
 
@@ -78,14 +82,7 @@ export function detectArea(path: string): RequestArea {
   return 'site';
 }
 
-/** Routes whose path carries a secret: the reset and invite token (7.4) and the preview token (8.1). */
-const SECRET_SEGMENTS = [/^(\/api\/v1\/auth\/token\/)[^/]+/i, /^(\/preview\/)[^/]+/i];
-
-/** The path as logs and `request.finished` show it, with a token segment replaced by `:token` (14.9, 15.6). */
-export function redactPath(path: string): string {
-  for (const re of SECRET_SEGMENTS) if (re.test(path)) return path.replace(re, '$1:token');
-  return path;
-}
+export { redactPath };
 
 function locals(res: Response): FolioLocals {
   return res.locals as FolioLocals;
@@ -120,7 +117,7 @@ interface ErrorBody {
   status: number;
   code: string;
   message: string;
-  details: Array<{ path?: string; message: string; blockId?: string }>;
+  details: Array<{ path?: string; message: string; blockId?: string; [field: string]: unknown }>;
   headers: Record<string, string>;
 }
 
@@ -150,6 +147,7 @@ function describeError(err: unknown, lang: string, pluginDomain: string | null):
       path: d.path,
       message: d.issue ? issueText(d.issue, tr) : tr(d.key ?? 'server.validation.invalid', d.vars ?? {}),
       ...(d.blockId ? { blockId: d.blockId } : {}),
+      ...Object.fromEntries(Object.entries(d.extra ?? {}).filter(([name]) => !['path', 'message', 'blockId'].includes(name))),
     }));
     return { status: err.status, code: err.code, message: serverMessage(err.code, err.vars), details, headers: err.headers, log: err.status >= 500 && err.code === 'internal' };
   }
@@ -255,7 +253,12 @@ function colorScheme(db: Database, user: User | null): 'system' | 'light' | 'dar
 export function createApp(deps: AppDeps): Express {
   const { config, db, log } = deps;
   setRuntimeContext({ db, publicUrl: config.publicUrl });
+  // core/html blocks of users without unfiltered_html render through the server's sanitizer (4.8); without one
+  // they render nothing.
+  setHtmlSanitizer((markup) => sanitize(markup, 'post'));
   const data = dataPaths(config.dataDir);
+  // Built first: it sets the site context and loads the themes, which theme.css (step 2) needs.
+  const site = siteRouter(deps);
   const app = express();
   // Paths match by exact case, as detectArea and the HTTPS rule read them: /API/v1 or /Admin must not reach the API
   // or the admin past those checks (14.3). Every Router here sets caseSensitive too; routers do not inherit it.
@@ -299,7 +302,7 @@ export function createApp(deps: AppDeps): Express {
         userId: l.user?.id ?? null,
         ip: req.ip ?? '',
         userAgent: req.get('user-agent') ?? '',
-        referrer: req.get('referer') ?? '',
+        referrer: redactReferrer(req.get('referer') ?? ''),
         durationMs,
         contentType: String(res.getHeader('content-type') ?? ''),
         servedBy,
@@ -318,6 +321,7 @@ export function createApp(deps: AppDeps): Express {
     }
     res.type('text/css').send(INSTALL_CSS);
   });
+  app.get('/_folio/theme.css', serveThemeCss(db));
   app.get('/_folio/blocks.css', (_req, res, next) => {
     res.sendFile('blocks.css', { root: appPaths.sharedCss, maxAge: '1h' }, (err) => {
       if (err && !res.headersSent) next(new HttpError(404, 'not_found'));
@@ -372,7 +376,9 @@ export function createApp(deps: AppDeps): Express {
   // 5. Plugin middleware, phase `early`: no session yet (9.10).
   app.use((req, res, next) => runMiddleware('early', req, res, next));
 
-  // 6. /uploads/* arrives with media (P1).
+  // 6. Uploaded files (13.6, 14.7): nosniff, and the sandbox CSP and a download for anything but images, video
+  // and audio.
+  app.use('/uploads', serveUploads(data.uploads));
 
   // 7. Not installed: the API answers 503, everything else goes to the wizard.
   app.use((req, res, next) => {
@@ -488,13 +494,16 @@ export function createApp(deps: AppDeps): Express {
   registerPrivacyPages(privacyPages, deps);
   app.use('/_folio/privacy', privacyPages);
 
-  // /preview/:token, /x/:plugin/* and the site router arrive in P1 and P3.
+  // /x/:plugin/* arrives with plugins (P3). Then /preview/:token and the site (8.2), which answers every site path
+  // it cannot resolve with the theme's 404.
+  app.use(site);
 
-  // 12. Nothing matched: site.not_found, then the 404 page (the theme's from P1).
+  // 12. Nothing matched: site.not_found, then a plain 404 page. A site GET does not get here: the site router answers
+  // it with the theme's 404.
   app.use((req, res, next) => {
     const l = locals(res);
     if (l.area === 'site' || l.area === 'plugin-public' || l.area === 'preview') {
-      void doAction('site.not_found', { path: redactPath(req.path), lang: l.lang ?? '', referrer: req.get('referer') ?? '', ip: req.ip ?? '' });
+      void doAction('site.not_found', { path: redactPath(req.path), lang: l.lang ?? '', referrer: redactReferrer(req.get('referer') ?? ''), ip: req.ip ?? '' });
     }
     next(new HttpError(404, 'not_found'));
   });

@@ -1,0 +1,14 @@
+{% extends layoutFile %}
+{% block content %}
+<article class="entry entry-page">
+  {% if theme.layout != 'full-width' and theme.layout != 'landing' and theme.layout != 'canvas' %}
+  <header class="entry-header site-measure">
+    <h1 class="entry-title">{{ post.title }}</h1>
+  </header>
+  {% endif %}
+  <div class="fo-content entry-content">
+    {% if post.passwordForm %}{% include "partials/password-form.njk" %}{% else %}{{ post.content }}{% endif %}
+  </div>
+</article>
+{% include "partials/comments.njk" %}
+{% endblock %}

@@ -299,6 +299,8 @@ export interface AdminMenuItem {
   href: string;
   icon?: IconKey;
   badge?: number;
+  /** One translated sentence on what the screen is for, shown in the side menu's help bubble (13.1). */
+  description?: string;
   position: number;
   children: AdminMenuItem[];
 }

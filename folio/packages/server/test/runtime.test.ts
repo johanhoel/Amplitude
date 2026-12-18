@@ -1,3 +1,5 @@
+import { existsSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SentMailMessage } from '@folio/shared/hooks';
 import { createUser } from '../src/auth/invites.js';
@@ -7,7 +9,7 @@ import { registerTransport, sendCoreMail } from '../src/runtime/mail.js';
 import { runDueTasks, taskStates } from '../src/runtime/tasks.js';
 import { buildCsp } from '../src/security/csp.js';
 import { sanitize } from '../src/security/sanitize.js';
-import { sniff } from '../src/security/sniff.js';
+import { sniff, sniffWithExtension } from '../src/security/sniff.js';
 import { emitEvent, registerEvent, webhookEvents } from '../src/webhooks/events.js';
 import { signPayload, verifySignature } from '../src/webhooks/sign.js';
 import { installSite, makeSite, type TestSite } from './support.js';
@@ -133,6 +135,19 @@ describe('security helpers', () => {
     expect(sniff(Buffer.from('%PDF-1.7\n'))?.mime).toBe('application/pdf');
     expect(sniff(Buffer.from([0x00, 0x01, 0x02, 0x03]))).toBeNull();
   });
+
+  it('tells Ogg video from Ogg audio by the streams in its first pages', () => {
+    const page = (packet: string): Buffer => Buffer.concat([Buffer.from('OggS\0\x02'), Buffer.alloc(22), Buffer.from(packet, 'latin1')]);
+    const theora = sniffWithExtension(page('\x80theora\x03\x02\x01'), 'ogv');
+    expect(theora).toMatchObject({ mime: 'video/ogg', kind: 'video' });
+    // A video with a Vorbis sound track whose first page is the audio stream's.
+    expect(sniff(Buffer.concat([page('\x01vorbis'), page('\x80theora')]))?.kind).toBe('video');
+    expect(sniffWithExtension(page('OVP80\x01\x01'), 'ogg')).toMatchObject({ mime: 'video/ogg', kind: 'video' });
+    expect(sniffWithExtension(page('\x01vorbis\0\0\0\0'), 'ogg')).toMatchObject({ mime: 'audio/ogg', kind: 'audio' });
+    expect(sniffWithExtension(page('OpusHead'), 'oga')).toMatchObject({ mime: 'audio/ogg', kind: 'audio' });
+    // An .ogv that holds only sound is not what its name says.
+    expect(sniffWithExtension(page('\x01vorbis'), 'ogv')).toBeNull();
+  });
 });
 
 describe('core tasks', () => {
@@ -145,6 +160,7 @@ describe('core tasks', () => {
         'core.preview_tokens_cleanup',
         'core.webhook_deliveries_purge',
         'core.import_cleanup',
+        'core.tmp_cleanup',
         'core.wal_checkpoint',
         'core.optimize',
       ]),
@@ -153,5 +169,22 @@ describe('core tasks', () => {
     await runDueTasks(Date.now() + 8 * 24 * 3600_000);
     expect(taskStates().map((t) => t.lastStatus)).toEqual(names.map(() => 'ok'));
     expect(site.db.prepare('SELECT COUNT(*) AS n FROM sessions').get()).toEqual({ n: 0 });
+  });
+
+  it('deletes files in /data/tmp that are more than a day old', async () => {
+    const stale = join(site.paths.tmp, 'a1b2c3d4e5f6');
+    const fresh = join(site.paths.tmp, 'f6e5d4c3b2a1');
+    const folder = join(site.paths.tmp, 'demo-x');
+    writeFileSync(stale, 'part of an aborted upload');
+    writeFileSync(fresh, 'an upload in progress');
+    mkdirSync(folder);
+    writeFileSync(join(folder, 'art.jpg'), 'x');
+    const twoDaysAgo = (Date.now() - 2 * 24 * 3600_000) / 1000;
+    utimesSync(stale, twoDaysAgo, twoDaysAgo);
+    utimesSync(folder, twoDaysAgo, twoDaysAgo);
+    await runDueTasks(Date.now() + 3600_000 + 1000);
+    expect(existsSync(stale)).toBe(false);
+    expect(existsSync(folder)).toBe(false);
+    expect(existsSync(fresh)).toBe(true);
   });
 });

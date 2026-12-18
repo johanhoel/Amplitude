@@ -60,3 +60,36 @@
   margin: 0;
   accent-color: var(--fo-primary);
 }
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset > legend {
+  margin-bottom: 0.3rem;
+  padding: 0;
+}
+
+.fieldset .check {
+  margin: 0;
+}
+
+textarea.input {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+select.input {
+  padding-right: 1.75rem;
+}
+
+.mono {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}

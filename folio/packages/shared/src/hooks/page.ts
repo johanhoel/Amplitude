@@ -1,4 +1,5 @@
 // The page a site hook runs for (PLAN 9.7 `PageCtx`) and the template context of 8.4. Types only.
+import type { TextDirection } from '../lang/types.js';
 import type { SafeHtml } from '../render/html.js';
 import type {
   ArchiveView,
@@ -90,7 +91,8 @@ export interface TemplateContext {
     homeUrl: string;
     lang: string;
     locale: string;
-    dir: 'ltr';
+    /** From languageDir(lang) (8.4). */
+    dir: TextDirection;
     logo: ImageView | null;
     iconUrl: string | null;
     languages: LanguageLinkView[];

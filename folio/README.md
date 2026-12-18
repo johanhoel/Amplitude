@@ -7,17 +7,23 @@ bundled plugins, 21 page templates, 6 starter sites, an admin in five languages 
 as you add. It runs on amd64 and 64-bit Raspberry Pi OS, keeps everything in one SQLite database and an uploads
 folder, and makes no outside requests unless you turn something on.
 
-Folio is being built in phases. This folder holds the scaffold (phase 0); [docs/PLAN.md](docs/PLAN.md) is the
-build plan and says what each phase delivers.
+Folio is being built in phases, and [docs/PLAN.md](docs/PLAN.md) says what each phase delivers. Phase 0 (install,
+login and the admin shell) is done. From phase 1, the public site works: the base theme, all 31 content blocks,
+uploads, the content API and demo content. The block editor and the Posts, Pages and Media screens come next.
 
 ## Screenshots
 
-None yet. The screens arrive in phases 1 to 3, and their screenshots go in `docs/screenshots/` as each one lands
+| | |
+|---|---|
+| ![Base theme](docs/screenshots/theme-base.jpg)<br>**Base theme**: the demo home page with a cover, a section of columns, a pull quote and the latest posts | ![Click-to-load embed](docs/screenshots/site-embed-placeholder.jpg)<br>**Click-to-load embeds**: a YouTube video waits behind a placeholder, and nothing reaches YouTube before you press Load video |
+| <img src="docs/screenshots/site-mobile.jpg" alt="The home page on a phone" width="300"><br>**Phone**: the same home page 390 px wide | ![Menu help](docs/screenshots/menu-help.jpg)<br>**Menu help**: rest the pointer on a side menu entry, or tab to it, to see what its screen is for |
+
+The other screens arrive in phases 1 to 3, and their screenshots go in `docs/screenshots/` as each one lands
 (PLAN.md section 17 lists them).
 
 ## Features
 
-Planned for v1 (PLAN.md section 2). None of it works yet.
+Planned for v1 (PLAN.md section 2). The status above says which parts work today.
 
 - Block editor: inline rich text, drag and drop into sections, groups and columns, undo, slash inserter, keyboard
   drag with screen-reader announcements, responsive preview.
@@ -87,7 +93,9 @@ Before a pull request: `npm run build && npm run typecheck && npm run lint && np
 
 ## Use
 
-Not ready yet: Folio is being built in phases, see docs/PLAN.md section 18.
+An early preview. After the install, add the demo pages and posts with `docker compose exec folio folio demo` (or
+tick "Load demo posts" in the install wizard), then open the site. The admin screens are still being built; see
+docs/PLAN.md section 18.
 
 ## How it is built
 
@@ -128,6 +136,6 @@ image on amd64 and on a native arm64 runner and smoke-tests it.
   Updates) fetches `folio/package.json` from GitHub; embeds load only after a visitor clicks them; plugins that
   talk to outside services do nothing until you add their settings.
 - Folio ships original code, names and designs. It cannot run WordPress plugins or themes.
-- Licences: the files Folio ships from other projects, such as the common-password list, are listed with their
-  licences in [THIRD_PARTY.md](THIRD_PARTY.md).
+- Licenses: the files Folio ships from other projects, such as the common-password list, are listed with their
+  licenses in [THIRD_PARTY.md](THIRD_PARTY.md).
 - Roadmap: PLAN.md section 20.

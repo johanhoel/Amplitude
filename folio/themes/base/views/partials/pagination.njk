@@ -1,0 +1,12 @@
+{% if pagination %}
+<nav class="pagination site-wide" aria-label="{{ t('pagination.label') }}">
+  <ul class="pagination-list">
+    {% if pagination.prevUrl %}<li><a class="pagination-link pagination-prev" href="{{ pagination.prevUrl }}" rel="prev">{{ t('pagination.prev') }}</a></li>{% endif %}
+    {% for p in pagination.pages %}
+    {% if not loop.first and p.n > pagination.pages[loop.index0 - 1].n + 1 %}<li class="pagination-gap" aria-hidden="true">…</li>{% endif %}
+    <li><a class="pagination-link pagination-page" href="{{ p.url }}" aria-label="{{ t('pagination.page', {n: p.n}) }}"{% if p.current %} aria-current="page"{% endif %}>{{ p.n }}</a></li>
+    {% endfor %}
+    {% if pagination.nextUrl %}<li><a class="pagination-link pagination-next" href="{{ pagination.nextUrl }}" rel="next">{{ t('pagination.next') }}</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}

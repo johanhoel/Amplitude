@@ -59,9 +59,9 @@
         <input type="radio" id="start-starter" name="start" value="starter" disabled>
         <label for="start-starter">{{ t('install.start.starter') }}<span class="help">{{ t('install.start.not_yet') }}</span></label>
       </div>
-      <div class="check disabled">
-        <input type="checkbox" id="demo" name="demo" value="1" disabled>
-        <label for="demo">{{ t('install.start.demo_posts') }}<span class="help">{{ t('install.start.not_yet') }}</span></label>
+      <div class="check">
+        <input type="checkbox" id="demo" name="demo" value="1"{% if values.demo %} checked{% endif %}>
+        <label for="demo">{{ t('install.start.demo_posts') }}<span class="help">{{ t('install.start.demo_posts_help') }}</span></label>
       </div>
       <div class="check disabled">
         <input type="checkbox" id="backups" name="backups" value="1" disabled>

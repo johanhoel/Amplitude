@@ -6,16 +6,19 @@ import { Shell, useRouteDocumentTitle, useScreenHandle } from './Shell';
 import { NotFoundScreen, ScreenError } from './StatusScreens';
 import styles from './Shell.module.css';
 
-/** Login, reset and invite: no shell around them, the live regions still there for their errors. */
+/**
+ * Login, reset and invite: no shell around them, the live regions still there for their errors. The page is the
+ * main landmark, so the screen's heading and fields sit in one (axe landmark-one-main and region).
+ */
 function PublicLayout() {
   const setTitle = useRouteDocumentTitle(useScreenHandle());
   return (
-    <div className={styles.public}>
+    <main className={styles.public}>
       <DocumentTitleProvider setTitle={setTitle}>
         <Outlet />
       </DocumentTitleProvider>
       <LiveRegion />
-    </div>
+    </main>
   );
 }
 

@@ -1,0 +1,9 @@
+{% if comments and (comments.open or comments.count > 0) %}
+{% from "partials/comment.njk" import comment_list with context %}
+<section class="comments site-measure" id="comments">
+  <h2 class="comments-title">{% if comments.count > 0 %}{{ t('comments.title', {count: comments.count}) }}{% else %}{{ t('comments.none') }}{% endif %}</h2>
+  {% if comments.list.length %}{{ comment_list(comments.list) }}{% endif %}
+  {% if comments.notice %}<p class="comments-notice" role="status">{{ comments.notice }}</p>{% endif %}
+  {% if comments.open %}{{ comments.form }}{% else %}<p class="comments-closed">{{ t('comments.closed') }}</p>{% endif %}
+</section>
+{% endif %}

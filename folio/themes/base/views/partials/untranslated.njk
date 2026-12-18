@@ -1,0 +1,4 @@
+{% if post and post.lang != site.lang %}
+{% set currentLanguage = site.languages | selectattr('current') | first %}
+<p class="site-notice site-measure" role="note">{{ t('notice.untranslated', {language: currentLanguage.name if currentLanguage else site.lang}) }}</p>
+{% endif %}

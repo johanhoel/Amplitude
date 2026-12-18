@@ -13,6 +13,8 @@ export interface CoreMenuEntry {
   id: string;
   /** i18n key. */
   label: string;
+  /** i18n key of one sentence on what the screen is for, shown in the side menu's help bubble. */
+  description?: string;
   href: string;
   /** The group's icon in the side menu. */
   icon?: IconKey;
@@ -34,92 +36,257 @@ export interface CoreMenuEntry {
 // i18n-keys: settings.section.general settings.section.writing settings.section.reading settings.section.discussion
 // i18n-keys: settings.section.media settings.section.permalinks settings.section.privacy settings.section.languages
 // i18n-keys: settings.section.updates
+// i18n-keys: shell.menu_help.dashboard shell.menu_help.posts shell.menu_help.posts_all shell.menu_help.posts_new
+// i18n-keys: shell.menu_help.posts_categories shell.menu_help.posts_tags shell.menu_help.media shell.menu_help.pages
+// i18n-keys: shell.menu_help.pages_all shell.menu_help.pages_new shell.menu_help.comments shell.menu_help.appearance
+// i18n-keys: shell.menu_help.appearance_themes shell.menu_help.appearance_customize shell.menu_help.appearance_menus
+// i18n-keys: shell.menu_help.appearance_site_editor shell.menu_help.appearance_templates
+// i18n-keys: shell.menu_help.appearance_starters shell.menu_help.plugins shell.menu_help.users
+// i18n-keys: shell.menu_help.users_all shell.menu_help.users_new shell.menu_help.users_profile shell.menu_help.tools
+// i18n-keys: shell.menu_help.tools_index shell.menu_help.tools_site_health shell.menu_help.tools_privacy
+// i18n-keys: shell.menu_help.tools_webhooks shell.menu_help.tools_import shell.menu_help.tools_export
+// i18n-keys: shell.menu_help.settings shell.menu_help.settings_general shell.menu_help.settings_writing
+// i18n-keys: shell.menu_help.settings_reading shell.menu_help.settings_discussion shell.menu_help.settings_media
+// i18n-keys: shell.menu_help.settings_permalinks shell.menu_help.settings_privacy shell.menu_help.settings_languages
+// i18n-keys: shell.menu_help.settings_updates shell.menu_help.translations
 
 /** The core menu in WordPress order. Plugins add their pages through the server menu (9.8). */
 export const CORE_MENU: readonly CoreMenuEntry[] = [
-  { id: 'dashboard', label: 'shell.menu.dashboard', href: '/', icon: 'layout-dashboard' },
+  {
+    id: 'dashboard',
+    label: 'shell.menu.dashboard',
+    description: 'shell.menu_help.dashboard',
+    href: '/',
+    icon: 'layout-dashboard',
+  },
   {
     id: 'posts',
     label: 'shell.menu.posts',
+    description: 'shell.menu_help.posts',
     href: '/posts',
     icon: 'pin',
     children: [
-      { id: 'posts-all', label: 'shell.menu.posts_all', href: '/posts' },
-      { id: 'posts-new', label: 'shell.menu.posts_new', href: '/posts/new' },
-      { id: 'posts-categories', label: 'shell.menu.categories', href: '/terms/category' },
-      { id: 'posts-tags', label: 'shell.menu.tags', href: '/terms/tag' },
+      { id: 'posts-all', label: 'shell.menu.posts_all', description: 'shell.menu_help.posts_all', href: '/posts' },
+      { id: 'posts-new', label: 'shell.menu.posts_new', description: 'shell.menu_help.posts_new', href: '/posts/new' },
+      {
+        id: 'posts-categories',
+        label: 'shell.menu.categories',
+        description: 'shell.menu_help.posts_categories',
+        href: '/terms/category',
+      },
+      { id: 'posts-tags', label: 'shell.menu.tags', description: 'shell.menu_help.posts_tags', href: '/terms/tag' },
     ],
   },
-  { id: 'media', label: 'shell.menu.media', href: '/media', icon: 'image' },
+  { id: 'media', label: 'shell.menu.media', description: 'shell.menu_help.media', href: '/media', icon: 'image' },
   {
     id: 'pages',
     label: 'shell.menu.pages',
+    description: 'shell.menu_help.pages',
     href: '/pages',
     icon: 'file-text',
     children: [
-      { id: 'pages-all', label: 'shell.menu.pages_all', href: '/pages' },
-      { id: 'pages-new', label: 'shell.menu.pages_new', href: '/posts/new?type=page', capability: 'edit_pages' },
+      { id: 'pages-all', label: 'shell.menu.pages_all', description: 'shell.menu_help.pages_all', href: '/pages' },
+      {
+        id: 'pages-new',
+        label: 'shell.menu.pages_new',
+        description: 'shell.menu_help.pages_new',
+        href: '/posts/new?type=page',
+        capability: 'edit_pages',
+      },
     ],
   },
-  { id: 'comments', label: 'shell.menu.comments', href: '/comments', icon: 'message-square' },
+  {
+    id: 'comments',
+    label: 'shell.menu.comments',
+    description: 'shell.menu_help.comments',
+    href: '/comments',
+    icon: 'message-square',
+  },
   {
     id: 'appearance',
     label: 'shell.menu.appearance',
+    description: 'shell.menu_help.appearance',
     href: '/appearance/themes',
     icon: 'palette',
     children: [
-      { id: 'appearance-themes', label: 'shell.menu.themes', href: '/appearance/themes' },
-      { id: 'appearance-customize', label: 'shell.menu.customize', href: '/appearance/customize' },
-      { id: 'appearance-menus', label: 'shell.menu.menus', href: '/appearance/menus' },
-      { id: 'appearance-site-editor', label: 'shell.menu.site_editor', href: '/appearance/site-editor' },
-      { id: 'appearance-templates', label: 'shell.menu.templates', href: '/appearance/templates' },
-      { id: 'appearance-starters', label: 'shell.menu.starters', href: '/starters' },
+      {
+        id: 'appearance-themes',
+        label: 'shell.menu.themes',
+        description: 'shell.menu_help.appearance_themes',
+        href: '/appearance/themes',
+      },
+      {
+        id: 'appearance-customize',
+        label: 'shell.menu.customize',
+        description: 'shell.menu_help.appearance_customize',
+        href: '/appearance/customize',
+      },
+      {
+        id: 'appearance-menus',
+        label: 'shell.menu.menus',
+        description: 'shell.menu_help.appearance_menus',
+        href: '/appearance/menus',
+      },
+      {
+        id: 'appearance-site-editor',
+        label: 'shell.menu.site_editor',
+        description: 'shell.menu_help.appearance_site_editor',
+        href: '/appearance/site-editor',
+      },
+      {
+        id: 'appearance-templates',
+        label: 'shell.menu.templates',
+        description: 'shell.menu_help.appearance_templates',
+        href: '/appearance/templates',
+      },
+      {
+        id: 'appearance-starters',
+        label: 'shell.menu.starters',
+        description: 'shell.menu_help.appearance_starters',
+        href: '/starters',
+      },
     ],
   },
-  { id: 'plugins', label: 'shell.menu.plugins', href: '/plugins', icon: 'plug' },
+  {
+    id: 'plugins',
+    label: 'shell.menu.plugins',
+    description: 'shell.menu_help.plugins',
+    href: '/plugins',
+    icon: 'plug',
+  },
   {
     id: 'users',
     label: 'shell.menu.users',
+    description: 'shell.menu_help.users',
     href: '/users',
     icon: 'users',
     children: [
-      { id: 'users-all', label: 'users.menu.all', href: '/users' },
-      { id: 'users-new', label: 'users.menu.new', href: '/users/new' },
-      { id: 'users-profile', label: 'users.menu.profile', href: '/profile' },
+      { id: 'users-all', label: 'users.menu.all', description: 'shell.menu_help.users_all', href: '/users' },
+      { id: 'users-new', label: 'users.menu.new', description: 'shell.menu_help.users_new', href: '/users/new' },
+      {
+        id: 'users-profile',
+        label: 'users.menu.profile',
+        description: 'shell.menu_help.users_profile',
+        href: '/profile',
+      },
     ],
   },
   {
     id: 'tools',
     label: 'shell.menu.tools',
+    description: 'shell.menu_help.tools',
     href: '/tools',
     icon: 'wrench',
     children: [
-      { id: 'tools-index', label: 'tools.menu.index', href: '/tools', needsSibling: true },
-      { id: 'tools-site-health', label: 'tools.menu.site_health', href: '/tools/site-health' },
-      { id: 'tools-privacy', label: 'tools.menu.privacy', href: '/tools/privacy' },
-      { id: 'tools-webhooks', label: 'tools.menu.webhooks', href: '/tools/webhooks' },
-      { id: 'tools-import', label: 'tools.menu.import', href: '/tools/import' },
-      { id: 'tools-export', label: 'tools.menu.export', href: '/tools/export' },
+      {
+        id: 'tools-index',
+        label: 'tools.menu.index',
+        description: 'shell.menu_help.tools_index',
+        href: '/tools',
+        needsSibling: true,
+      },
+      {
+        id: 'tools-site-health',
+        label: 'tools.menu.site_health',
+        description: 'shell.menu_help.tools_site_health',
+        href: '/tools/site-health',
+      },
+      {
+        id: 'tools-privacy',
+        label: 'tools.menu.privacy',
+        description: 'shell.menu_help.tools_privacy',
+        href: '/tools/privacy',
+      },
+      {
+        id: 'tools-webhooks',
+        label: 'tools.menu.webhooks',
+        description: 'shell.menu_help.tools_webhooks',
+        href: '/tools/webhooks',
+      },
+      {
+        id: 'tools-import',
+        label: 'tools.menu.import',
+        description: 'shell.menu_help.tools_import',
+        href: '/tools/import',
+      },
+      {
+        id: 'tools-export',
+        label: 'tools.menu.export',
+        description: 'shell.menu_help.tools_export',
+        href: '/tools/export',
+      },
     ],
   },
   {
     id: 'settings',
     label: 'shell.menu.settings',
+    description: 'shell.menu_help.settings',
     href: '/settings/general',
     icon: 'settings',
     children: [
-      { id: 'settings-general', label: 'settings.section.general', href: '/settings/general' },
-      { id: 'settings-writing', label: 'settings.section.writing', href: '/settings/writing' },
-      { id: 'settings-reading', label: 'settings.section.reading', href: '/settings/reading' },
-      { id: 'settings-discussion', label: 'settings.section.discussion', href: '/settings/discussion' },
-      { id: 'settings-media', label: 'settings.section.media', href: '/settings/media' },
-      { id: 'settings-permalinks', label: 'settings.section.permalinks', href: '/settings/permalinks' },
-      { id: 'settings-privacy', label: 'settings.section.privacy', href: '/settings/privacy' },
-      { id: 'settings-languages', label: 'settings.section.languages', href: '/settings/languages' },
-      { id: 'settings-updates', label: 'settings.section.updates', href: '/settings/updates' },
+      {
+        id: 'settings-general',
+        label: 'settings.section.general',
+        description: 'shell.menu_help.settings_general',
+        href: '/settings/general',
+      },
+      {
+        id: 'settings-writing',
+        label: 'settings.section.writing',
+        description: 'shell.menu_help.settings_writing',
+        href: '/settings/writing',
+      },
+      {
+        id: 'settings-reading',
+        label: 'settings.section.reading',
+        description: 'shell.menu_help.settings_reading',
+        href: '/settings/reading',
+      },
+      {
+        id: 'settings-discussion',
+        label: 'settings.section.discussion',
+        description: 'shell.menu_help.settings_discussion',
+        href: '/settings/discussion',
+      },
+      {
+        id: 'settings-media',
+        label: 'settings.section.media',
+        description: 'shell.menu_help.settings_media',
+        href: '/settings/media',
+      },
+      {
+        id: 'settings-permalinks',
+        label: 'settings.section.permalinks',
+        description: 'shell.menu_help.settings_permalinks',
+        href: '/settings/permalinks',
+      },
+      {
+        id: 'settings-privacy',
+        label: 'settings.section.privacy',
+        description: 'shell.menu_help.settings_privacy',
+        href: '/settings/privacy',
+      },
+      {
+        id: 'settings-languages',
+        label: 'settings.section.languages',
+        description: 'shell.menu_help.settings_languages',
+        href: '/settings/languages',
+      },
+      {
+        id: 'settings-updates',
+        label: 'settings.section.updates',
+        description: 'shell.menu_help.settings_updates',
+        href: '/settings/updates',
+      },
     ],
   },
-  { id: 'translations', label: 'shell.menu.translations', href: '/translations', icon: 'languages' },
+  {
+    id: 'translations',
+    label: 'shell.menu.translations',
+    description: 'shell.menu_help.translations',
+    href: '/translations',
+    icon: 'languages',
+  },
 ];
 
 /** The admin path with /admin in front, as AdminMenuItem.href carries it. */
@@ -144,7 +311,7 @@ export function capabilityOf(path: string, list: RouteObject[] = routes): Screen
 /**
  * The core menu for one user: entries whose screen the user may open (`allowed`), labels translated. A group
  * with no visible entry is left out; a group with one visible entry shows that entry in its place (a subscriber
- * sees Profile, not Users); a group links to its first visible entry.
+ * sees Profile, not Users), with the entry's own description; a group links to its first visible entry.
  */
 export function buildCoreMenu(
   t: Translate,
@@ -160,6 +327,7 @@ export function buildCoreMenu(
     label: t(entry.label),
     href: adminHref(entry.href),
     ...(entry.icon ? { icon: entry.icon } : {}),
+    ...(entry.description ? { description: t(entry.description) } : {}),
     position,
     children: [],
   });

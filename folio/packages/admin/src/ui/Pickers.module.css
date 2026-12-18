@@ -1,0 +1,56 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chosenItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 0 0 0.6rem;
+  border: 1px solid var(--fo-border);
+  border-radius: 999px;
+  background: var(--fo-surface-alt);
+}
+
+.listbox {
+  padding: 0.25rem 0;
+}
+
+.option,
+.status {
+  display: flex;
+  flex-direction: column;
+  min-height: 32px;
+  justify-content: center;
+  padding: 0.3rem 0.75rem;
+}
+
+.option {
+  cursor: pointer;
+}
+
+.option[aria-selected='true'] {
+  background: var(--fo-selected-bg);
+  outline: 2px solid var(--fo-focus);
+  outline-offset: -2px;
+}
+
+.status {
+  color: var(--fo-text-muted);
+}
+
+.optionDescription {
+  color: var(--fo-text-muted);
+  font-size: 0.8125rem;
+}

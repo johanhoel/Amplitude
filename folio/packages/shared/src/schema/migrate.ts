@@ -4,37 +4,51 @@ import type { BlockRegistry } from '../registry/registry.js';
 import type { BlockDef } from '../registry/types.js';
 import type { Block, FolioDoc } from './types.js';
 
-/** Thrown when a definition has no migration from a block's version. */
+/**
+ * Thrown when a block cannot be moved to its definition's version: a step is missing, a migration threw (its
+ * error is `cause`) or returned something other than an object. `path` is set by migrate() ('blocks[2].inner[0]'),
+ * so the save pipeline can answer a 422 that points at the block.
+ */
 export class MigrationError extends Error {
   readonly blockId: string;
   readonly from: number;
-  constructor(blockId: string, from: number, message: string) {
-    super(message);
+  path: string | undefined;
+  constructor(blockId: string, from: number, message: string, options?: { cause?: unknown; path?: string }) {
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
     this.name = 'MigrationError';
     this.blockId = blockId;
     this.from = from;
+    this.path = options?.path;
   }
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
 /**
- * Returns the block with its attributes moved to `def.version`, or the same block when it is current. Inner blocks
- * are not touched. `v` is left out when the version is 1. Throws MigrationError when a step is missing and
- * whatever a migration throws.
+ * Returns the block with its attributes moved to `def.version`, or the same block when it is current (or newer).
+ * Inner blocks are not touched, and neither are the block's own attributes: each migration gets a copy. `v` is
+ * left out when the version is 1. Throws MigrationError.
  */
 export function migrateBlock<B extends Block>(block: B, def: Pick<BlockDef, 'version' | 'migrations'>): B {
   let v = block.v ?? 1;
   if (v >= def.version) return block;
-  let attrs: unknown = block.attrs;
+  let attrs: unknown = structuredClone(block.attrs);
   while (v < def.version) {
     const step = def.migrations?.find((m) => m.from === v);
     if (step === undefined) {
       throw new MigrationError(block.id, v, `No migration from version ${v} for ${block.type}`);
     }
-    attrs = step.migrate(attrs);
+    try {
+      attrs = step.migrate(attrs);
+    } catch (error) {
+      throw new MigrationError(block.id, v, `Migration from version ${v} of ${block.type} failed`, { cause: error });
+    }
+    if (!isPlainObject(attrs)) {
+      throw new MigrationError(block.id, v, `Migration from version ${v} of ${block.type} did not return an object`);
+    }
     v += 1;
-  }
-  if (typeof attrs !== 'object' || attrs === null || Array.isArray(attrs)) {
-    throw new MigrationError(block.id, v, `Migration of ${block.type} did not return an object`);
   }
   const out: Block = { ...block, attrs: attrs as Record<string, unknown> };
   if (def.version === 1) delete out.v;
@@ -43,22 +57,29 @@ export function migrateBlock<B extends Block>(block: B, def: Pick<BlockDef, 'ver
 }
 
 /**
- * Migrates every known block of a document (4.9 step 4). Unknown types stay as they are. `changed` is true when
- * any block moved to a newer version.
+ * Migrates every known block of a document (4.9 step 4). Unknown types stay as they are, and so does the input.
+ * `changed` is true when any block moved to a newer version. A MigrationError carries the block's path.
  */
 export function migrate(doc: FolioDoc, registry: Pick<BlockRegistry, 'get'>): { doc: FolioDoc; changed: boolean } {
   let changed = false;
-  const visit = (blocks: Block[]): Block[] =>
-    blocks.map((b) => {
+  const visit = (blocks: Block[], base: string): Block[] =>
+    blocks.map((b, i) => {
+      const path = base === '' ? `blocks[${i}]` : `${base}.inner[${i}]`;
       const def = registry.get(b.type);
-      let next = def === undefined ? b : migrateBlock(b, def);
+      let next: Block;
+      try {
+        next = def === undefined ? b : migrateBlock(b, def);
+      } catch (error) {
+        if (error instanceof MigrationError) error.path = path;
+        throw error;
+      }
       if (next !== b) changed = true;
       if (b.inner !== undefined) {
-        const inner = visit(b.inner);
-        if (inner.some((child, i) => child !== b.inner?.[i])) next = { ...next, inner };
+        const inner = visit(b.inner, path);
+        if (inner.some((child, k) => child !== b.inner?.[k])) next = { ...next, inner };
       }
       return next;
     });
-  const blocks = visit(doc.blocks);
+  const blocks = visit(doc.blocks, '');
   return { doc: changed ? { v: 1, blocks } : doc, changed };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBuiltinTemplateId, parseTemplateId, resolveTemplate } from '@folio/shared/templates';
+import { isBuiltinTemplateId, parseTemplateId } from '@folio/shared/templates';
 
 const uuid = '3f1c2a9e-6a51-4c1e-9b7a-0c9e8d7f6a5b';
 
@@ -23,16 +23,5 @@ describe('parseTemplateId', () => {
     expect(isBuiltinTemplateId('theme:studio:case')).toBe(true);
     expect(isBuiltinTemplateId(`user:${uuid}`)).toBe(false);
     expect(isBuiltinTemplateId('nonsense')).toBe(false);
-  });
-});
-
-describe('resolveTemplate', () => {
-  it('is a stub until P1', async () => {
-    await expect(
-      resolveTemplate([], {
-        lang: 'sv', domain: 'templates', mode: 'insert', t: (k) => k, isRegistered: () => true,
-        media: async () => 1, timeZone: 'Europe/Stockholm',
-      }),
-    ).rejects.toThrow('not implemented until P1');
   });
 });

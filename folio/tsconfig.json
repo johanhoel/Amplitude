@@ -6,6 +6,7 @@
   "references": [
     { "path": "packages/shared" },
     { "path": "packages/plugin-api" },
-    { "path": "packages/server" }
+    { "path": "packages/server" },
+    { "path": "packages/server/demo" }
   ]
 }

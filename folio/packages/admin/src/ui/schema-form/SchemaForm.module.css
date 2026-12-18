@@ -1,0 +1,360 @@
+/* SchemaForm: fields on a grid of six columns, so half and third widths line up. Below 600px every field is full. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.section {
+  margin: 0 0 1rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.sectionHelp {
+  margin: 0 0 0.75rem;
+  color: var(--fo-text-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 1rem;
+}
+
+.cell {
+  min-width: 0;
+}
+
+.full {
+  grid-column: span 6;
+}
+
+.half {
+  grid-column: span 3;
+}
+
+.third {
+  grid-column: span 2;
+}
+
+@media (max-width: 600px) {
+  .half,
+  .third {
+    grid-column: span 6;
+  }
+}
+
+.lang {
+  display: inline-block;
+  margin-inline-start: 0.15rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  color: var(--fo-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.assist {
+  margin: -0.6rem 0 1rem;
+}
+
+.group {
+  margin: 0 0 1rem;
+}
+
+.group .grid {
+  margin-top: 0.5rem;
+}
+
+/* Static content */
+.staticText {
+  margin: 0 0 1rem;
+}
+
+.staticImage {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 1rem;
+}
+
+.staticCode {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  font-family: var(--fo-font-mono, ui-monospace, monospace);
+  font-size: 0.8125rem;
+  white-space: pre;
+}
+
+/* File */
+.file {
+  min-height: var(--fo-target-min);
+  font: inherit;
+}
+
+.fileChosen {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+/* Rich text */
+.richtext {
+  min-height: 2.4rem;
+  white-space: pre-wrap;
+}
+
+.richtext[aria-multiline='true'] {
+  min-height: 6rem;
+}
+
+.richtext p {
+  margin: 0 0 0.5rem;
+}
+
+.richtext p:last-child {
+  margin-bottom: 0;
+}
+
+.richtext:focus {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 1px;
+}
+
+.richToolbar {
+  align-self: flex-start;
+}
+
+.token {
+  padding: 0 0.2rem;
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  font-family: var(--fo-font-mono, ui-monospace, monospace);
+}
+
+.linkForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 16rem;
+}
+
+/* Media */
+.mediaChosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.mediaItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 20rem;
+  padding: 0.25rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+}
+
+.mediaThumb {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  color: var(--fo-text-muted);
+  object-fit: cover;
+}
+
+.mediaName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mediaNone {
+  margin: 0 0 0.5rem;
+  color: var(--fo-text-muted);
+}
+
+.libraryFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.libraryFilters > select {
+  width: auto;
+}
+
+.library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.libraryItem {
+  position: relative;
+}
+
+.libraryInput {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.libraryLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  height: 100%;
+  padding: 0.4rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  cursor: pointer;
+}
+
+.libraryLabel .mediaThumb {
+  width: 100%;
+  height: 6rem;
+}
+
+.libraryInput:checked + .libraryLabel {
+  border-color: var(--fo-primary);
+  background: var(--fo-selected-bg);
+  box-shadow: inset 0 0 0 1px var(--fo-primary);
+}
+
+.libraryInput:focus-visible + .libraryLabel {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+/* Repeater */
+.repeater {
+  margin: 0 0 1rem;
+}
+
+.repeaterList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.repeaterItem {
+  padding: 0.5rem 0.75rem 0.25rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+}
+
+.dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--fo-shadow);
+}
+
+.repeaterHead {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--fo-target-min);
+  min-height: var(--fo-target-min);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--fo-radius);
+  background: transparent;
+  color: var(--fo-text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle:hover {
+  border-color: var(--fo-border);
+  color: var(--fo-text);
+}
+
+.handle:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 1px;
+}
+
+.repeaterTitle {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.repeaterActions {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.repeaterEmpty {
+  margin: 0 0 0.5rem;
+  color: var(--fo-text-muted);
+}
+
+/* Grid (table) field */
+.gridScroll {
+  max-width: 100%;
+  margin: 0 0 0.5rem;
+  overflow-x: auto;
+}
+
+.gridTable {
+  border-collapse: collapse;
+}
+
+.gridTable td {
+  min-width: 8rem;
+  padding: 0.15rem;
+  vertical-align: middle;
+}
+
+.gridHeader {
+  font-weight: 600;
+}
+
+.gridActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}

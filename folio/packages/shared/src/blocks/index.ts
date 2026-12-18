@@ -1,5 +1,6 @@
-// @folio/shared/blocks: the 31 core blocks of PLAN 4.5, one file each. Phase 0 writes the full list, so a later
-// pull request only edits its own block file (PLAN 3.2).
+// @folio/shared/blocks: the 31 core blocks of PLAN 4.5, one file each, and the helpers the server, the editor and
+// plugins share with them: attribute validation with document paths (4.9), the click-to-load embed markup
+// (ctx.embedPlaceholder), the html block sanitizer hook and the responsive image helpers.
 import * as paragraph from './paragraph.js';
 import * as heading from './heading.js';
 import * as list from './list.js';
@@ -70,9 +71,48 @@ const coreBlocks = [
 /** Type names of the 31 core blocks, in the order of PLAN 4.5. */
 export const CORE_BLOCK_TYPES: readonly string[] = coreBlocks.map((block) => block.blockType);
 
-/** Registers every core block that has a definition. Before P1 no block has one, so this registers nothing. */
+/** Registers the 31 core blocks. */
 export function registerCoreBlocks(registry: BlockRegistry): void {
   for (const block of coreBlocks) {
     if (block.definition !== null) registry.register(block.definition);
   }
 }
+
+export { validateBlockAttrs, type AttrIssue, type ValidateAttrsResult } from './validate.js';
+export { embedPlaceholder, embedPlaceholderBody, isFrameSrc, type EmbedPlaceholderInput } from './embed.js';
+export { setHtmlSanitizer, inlineScriptHashes } from './html.js';
+export { slotFor, sizesFor, takeEager, imgMarkup, type ImageSlot } from './images.js';
+export { homeUrl } from './common.js';
+export { postListQuery } from './post-list.js';
+export { RATIO_PRESETS, emptyColumn } from './columns.js';
+export type { ParagraphAttrs } from './paragraph.js';
+export type { HeadingAttrs } from './heading.js';
+export type { ListAttrs } from './list.js';
+export type { QuoteAttrs } from './quote.js';
+export type { CodeAttrs } from './code.js';
+export type { TableAttrs } from './table.js';
+export type { HtmlAttrs } from './html.js';
+export type { SectionAttrs } from './section.js';
+export type { GroupAttrs } from './group.js';
+export type { ColumnsAttrs } from './columns.js';
+export type { ColumnAttrs } from './column.js';
+export type { CoverAttrs } from './cover.js';
+export type { ButtonsAttrs } from './buttons.js';
+export type { ButtonAttrs } from './button.js';
+export type { SpacerAttrs } from './spacer.js';
+export type { DividerAttrs } from './divider.js';
+export type { ImageAttrs } from './image.js';
+export type { GalleryAttrs } from './gallery.js';
+export type { VideoAttrs } from './video.js';
+export type { AudioAttrs } from './audio.js';
+export type { FileAttrs } from './file.js';
+export type { EmbedAttrs } from './embed.js';
+export type { PostListAttrs } from './post-list.js';
+export type { SiteTitleAttrs } from './site-title.js';
+export type { SiteTaglineAttrs } from './site-tagline.js';
+export type { SiteLogoAttrs } from './site-logo.js';
+export type { NavigationAttrs } from './navigation.js';
+export type { LanguageSwitcherAttrs } from './language-switcher.js';
+export type { SearchAttrs } from './search.js';
+export type { SocialLinksAttrs } from './social-links.js';
+export type { PatternRefAttrs } from './pattern-ref.js';

@@ -1,0 +1,378 @@
+/*
+ * Base theme: type, colour and spacing of blocks (templates.md 3.5). Loaded on the site and in the editor canvas.
+ * Every rule sits under .fo-content and names tokens only, so child themes restyle through tokens. Layout, widths
+ * and grids are in blocks.css.
+ */
+
+.fo-content {
+  font-family: var(--fo-font-body, var(--fo-font-system-sans, system-ui, sans-serif));
+  font-size: var(--fo-body-size, 1.0625rem);
+  line-height: 1.6;
+  color: var(--fo-color-contrast);
+}
+
+/* Headings ----------------------------------------------------------------------------------------------------- */
+
+.fo-content :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--fo-font-heading, var(--fo-font-body, system-ui, sans-serif));
+  font-weight: var(--fo-heading-weight, 700);
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.fo-content :where(h1) {
+  font-size: var(--fo-size-xx-large);
+}
+
+.fo-content :where(h2) {
+  font-size: var(--fo-size-x-large);
+}
+
+.fo-content :where(h3) {
+  font-size: var(--fo-size-large);
+}
+
+.fo-content :where(h4) {
+  font-size: var(--fo-size-medium);
+}
+
+.fo-content :where(h5, h6) {
+  font-size: var(--fo-body-size, 1.0625rem);
+  font-weight: 700;
+}
+
+/* Browser margins off inside blocks, such as the paragraphs of a quote. Blocks that sit in a flow (the content, a
+   section, a cover or a column) are left out: blocks.css puts the gap between them (PLAN 4.10), and a rule here
+   would win over it and make them touch. */
+.fo-content :where(:not(.fo-content, .fo-section-inner, .fo-cover-inner, .fo-column) > :is(h1, h2, h3, h4, h5, h6, p, ul, ol, figure, blockquote, pre, table)) {
+  margin-block: 0;
+}
+
+.fo-content :where(p) {
+  overflow-wrap: break-word;
+}
+
+/* A full-width band (a cover, a section) gets more room from the blocks around it; two bands still touch. */
+.fo-content > .fo-w-full + :where(:not(.fo-w-full, .fo-has-margin)),
+.fo-content > :where(:not(.fo-w-full)) + .fo-w-full:where(:not(.fo-has-margin)) {
+  margin-block-start: var(--fo-space-l);
+}
+
+/* A heading sits closer to the block it introduces; a block's own margin (fo-has-margin) still wins. */
+.fo-content > :where(h1, h2, h3, h4, h5, h6) + :where(:not(.fo-has-margin)),
+.fo-content :where(.fo-section-inner, .fo-cover-inner, .fo-column) > :where(h1, h2, h3, h4, h5, h6) + :where(:not(.fo-has-margin)) {
+  margin-block-start: var(--fo-space-s);
+}
+
+/* Links and focus (templates.md 2.5) ------------------------------------------------------------------------- */
+
+.fo-content a {
+  color: var(--fo-color-accent);
+  text-decoration-line: underline;
+}
+
+.fo-content a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.fo-content :where(.fo-navigation, .fo-language-switcher, .fo-social-links, .fo-site-title, .fo-post-list-title) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.fo-content :where(.fo-navigation, .fo-language-switcher, .fo-social-links, .fo-post-list-title) a:hover {
+  text-decoration: underline;
+}
+
+.fo-content :focus-visible {
+  outline: 2px solid var(--fo-focus, var(--fo-color-accent));
+  outline-offset: 2px;
+}
+
+/* Areas with their own colours: links and outline or link buttons take the text colour of the area. */
+.fo-content :where(.fo-cover, .fo-has-bg.fo-has-text) a:not(.fo-button-fill) {
+  color: currentColor;
+}
+
+.fo-content :where(.fo-cover, .fo-has-bg.fo-has-text) .fo-button-outline {
+  border-color: currentColor;
+  color: currentColor;
+}
+
+.fo-content :where(.fo-cover, .fo-has-bg.fo-has-text) .fo-button-fill {
+  border-color: currentColor;
+}
+
+/* Paragraphs, lists and quotes -------------------------------------------------------------------------------- */
+
+/* Lists written in the editor; menus, switchers and post lists are lists too and keep their own spacing. */
+.fo-content :where(.fo-list) {
+  padding-inline-start: 1.4em;
+}
+
+.fo-content :where(.fo-list li + li) {
+  margin-block-start: 0.25em;
+}
+
+.fo-content .fo-drop-cap::first-letter {
+  font-family: var(--fo-font-heading, inherit);
+  font-weight: var(--fo-heading-weight, 700);
+}
+
+.fo-content .fo-quote {
+  padding-inline-start: var(--fo-space-m);
+  border-inline-start: 4px solid var(--fo-color-accent-2);
+}
+
+.fo-content .fo-quote > :where(p) {
+  font-size: var(--fo-size-medium);
+}
+
+.fo-content .fo-quote cite {
+  display: block;
+  margin-block-start: var(--fo-space-xs);
+  font-size: var(--fo-size-small);
+  font-style: normal;
+  color: var(--fo-color-muted);
+}
+
+/* Code and tables --------------------------------------------------------------------------------------------- */
+
+.fo-content :where(code, kbd, samp, pre) {
+  font-family: var(--fo-font-mono, ui-monospace, monospace);
+  font-size: 0.9em;
+}
+
+.fo-content :where(:not(pre) > code) {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background-color: var(--fo-color-surface);
+}
+
+.fo-content .fo-code {
+  padding: var(--fo-space-s) var(--fo-space-m);
+  border-radius: var(--fo-radius, 8px);
+  background-color: var(--fo-color-surface);
+  color: var(--fo-color-contrast);
+}
+
+.fo-content .fo-table table {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+
+.fo-content .fo-table :where(th, td) {
+  padding: var(--fo-space-xs) var(--fo-space-s);
+  border-block-end: 1px solid var(--fo-color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.fo-content .fo-table :where(th) {
+  font-weight: 700;
+}
+
+.fo-content .fo-table :where(caption, figcaption) {
+  padding-block: var(--fo-space-xs);
+  font-size: var(--fo-size-small);
+  color: var(--fo-color-muted);
+}
+
+.fo-content :where(.fo-table-striped) > table > tbody > tr:nth-child(odd) {
+  background-color: var(--fo-color-surface);
+}
+
+.fo-content .menu-table :where(th, td) {
+  border: 0;
+}
+
+.fo-content .menu-table :where(th, td):last-child {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Buttons ----------------------------------------------------------------------------------------------------- */
+
+.fo-content .fo-button {
+  border: 2px solid var(--fo-color-accent);
+  border-radius: var(--fo-button-radius, var(--fo-radius, 8px));
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+/* The fade runs into hover and focus only. On the button itself it also ran at page load, from the browser's link
+   blue to the button's own colours, so a white label on a cover showed blue for a moment. */
+.fo-content .fo-button:is(:hover, :focus-visible) {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.fo-content .fo-button-fill {
+  background-color: var(--fo-color-accent);
+  color: var(--fo-color-accent-contrast);
+}
+
+.fo-content .fo-button-fill:hover {
+  background-color: color-mix(in srgb, var(--fo-color-accent) 85%, var(--fo-color-contrast));
+  border-color: color-mix(in srgb, var(--fo-color-accent) 85%, var(--fo-color-contrast));
+}
+
+.fo-content .fo-button-outline {
+  background-color: transparent;
+  color: var(--fo-color-accent);
+}
+
+.fo-content .fo-button-outline:hover {
+  background-color: var(--fo-color-accent);
+  color: var(--fo-color-accent-contrast);
+}
+
+.fo-content .fo-button-link {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--fo-color-accent);
+  text-decoration: underline;
+}
+
+.fo-buttons-pill .fo-content .fo-button {
+  --fo-button-radius: 999px;
+}
+
+.fo-buttons-square .fo-content .fo-button {
+  --fo-button-radius: 0;
+}
+
+/* Images, covers and dividers (templates.md 2.6) ------------------------------------------------------------ */
+
+/* The cover's image is left out: blocks.css stretches it over the whole cover, which is taller than the image on a
+   phone. */
+.fo-content img:where(:not(.fo-cover-img)) {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.fo-content :where(figcaption) {
+  margin-block-start: var(--fo-space-xs);
+  font-size: var(--fo-size-small);
+  color: var(--fo-color-muted);
+}
+
+.fo-content .fo-image.fo-rounded img {
+  border-radius: var(--fo-radius, 8px);
+}
+
+.fo-content .fo-cover {
+  color: #ffffff;
+}
+
+.fo-content .fo-cover.fo-text-dark {
+  color: var(--fo-color-contrast);
+}
+
+.fo-content .fo-divider {
+  border: 0;
+  border-block-start: 1px solid var(--fo-color-border);
+}
+
+/* Post lists and site blocks ---------------------------------------------------------------------------------- */
+
+.fo-content .fo-post-list-title {
+  font-size: var(--fo-size-large);
+}
+
+.fo-content :where(.fo-post-list-meta, .fo-post-list-terms) {
+  font-size: var(--fo-size-small);
+  color: var(--fo-color-muted);
+}
+
+.fo-content .fo-post-list-image img {
+  border-radius: var(--fo-radius, 8px);
+}
+
+.fo-content .fo-post-list-sticky {
+  font-size: var(--fo-size-small);
+  font-weight: 600;
+  color: var(--fo-color-accent);
+}
+
+.fo-content .fo-site-title {
+  font-family: var(--fo-font-heading, inherit);
+  font-weight: var(--fo-heading-weight, 700);
+  font-size: var(--fo-size-large);
+  line-height: 1.2;
+}
+
+.fo-content .fo-site-tagline {
+  font-size: var(--fo-size-small);
+}
+
+.fo-content :where(.fo-site-title + .fo-site-tagline:not(.fo-has-margin)) {
+  margin-block-start: var(--fo-space-xs);
+}
+
+/* Classes that patterns and templates set through className. */
+.fo-content .eyebrow {
+  font-size: var(--fo-size-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fo-content .plan-highlight {
+  border: 2px solid var(--fo-color-accent);
+  border-radius: var(--fo-radius, 8px);
+}
+
+/* Forms: control boundaries use muted, never border (templates.md 2.5) --------------------------------------- */
+
+.fo-content :where(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]), select, textarea) {
+  box-sizing: border-box;
+  min-block-size: 2.5rem;
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--fo-color-muted);
+  border-radius: var(--fo-radius, 8px);
+  background-color: var(--fo-color-base);
+  color: var(--fo-color-contrast);
+  font: inherit;
+}
+
+.fo-content :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--fo-color-accent);
+}
+
+.fo-content :where(button:not(.fo-button)) {
+  min-block-size: 2.5rem;
+  padding: 0.4em 1em;
+  border: 2px solid var(--fo-color-accent);
+  border-radius: var(--fo-button-radius, var(--fo-radius, 8px));
+  background-color: var(--fo-color-accent);
+  color: var(--fo-color-accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Click-to-load embeds (templates.md 2.7) ------------------------------------------------------------------- */
+
+.fo-content .fo-embed-ph {
+  border: 1px solid var(--fo-color-border);
+  border-radius: var(--fo-radius, 8px);
+  background-color: var(--fo-color-surface);
+  color: var(--fo-color-contrast);
+}
+
+.fo-content .fo-embed-ph > a {
+  color: var(--fo-color-accent);
+  text-decoration: underline;
+}
+
+/* !important: the rules this turns off, such as the button fade, have stronger selectors. */
+@media (prefers-reduced-motion: reduce) {
+  .fo-content *,
+  .fo-content *::before,
+  .fo-content *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

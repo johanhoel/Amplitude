@@ -32,6 +32,14 @@ export function noStore(res: Response): void {
   res.setHeader('Cache-Control', 'no-store');
 }
 
+/**
+ * `Referrer-Policy: no-referrer` for pages whose URL is a bearer secret (`/preview/:token`, 14.5): their stylesheets,
+ * images and scripts would otherwise carry the full URL in Referer.
+ */
+export function noReferrer(res: Response): void {
+  res.setHeader('Referrer-Policy', 'no-referrer');
+}
+
 /** The headers of `/uploads/*` (13.6): the sandboxed CSP; attachment for anything that is not image, video or audio. */
 export function uploadHeaders(res: Response, mime: string): void {
   res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");

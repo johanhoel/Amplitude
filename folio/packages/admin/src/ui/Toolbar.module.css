@@ -1,0 +1,34 @@
+.toolbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+}
+
+.vertical {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.separator {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 4px;
+  background: var(--fo-border-subtle);
+}
+
+.vertical .separator {
+  width: auto;
+  height: 1px;
+  margin: 4px 2px;
+}
+
+/* A pressed toggle button (aria-pressed) in a toolbar. */
+.toolbar [aria-pressed='true'] {
+  background: var(--fo-text);
+  color: var(--fo-surface);
+}

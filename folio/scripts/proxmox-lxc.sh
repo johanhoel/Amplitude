@@ -188,12 +188,14 @@ printf '%s\n' "$REPO_BRANCH" >/etc/folio-test/branch
 cat >/usr/local/bin/folio-test <<'CMD'
 #!/usr/bin/env bash
 # folio-test: build Folio from the branch under test and run it on port 8070.
-#   folio-test [up]   fetch the branch, build the image, (re)start Folio
-#   folio-test code   print the setup code for /install
-#   folio-test logs   follow the server log
-#   folio-test status show the container, /healthz and the commit
-#   folio-test down   stop and remove the container (the data volume stays)
-#   folio-test reset  remove the container and its data volume
+#   folio-test [up]       fetch the branch, build the image, (re)start Folio
+#   folio-test code       print the setup code for /install
+#   folio-test demo       add the demo pages, posts and pictures (folio demo) and list their addresses
+#   folio-test cli ARGS   run any folio command in the container, e.g. folio-test cli migrate --status
+#   folio-test logs       follow the server log
+#   folio-test status     show the container, /healthz and the commit
+#   folio-test down       stop and remove the container (the data volume stays)
+#   folio-test reset      remove the container and its data volume
 set -euo pipefail
 export GIT_TERMINAL_PROMPT=0
 REPO=/opt/amplitude
@@ -208,6 +210,19 @@ setup_code() {
   code=$(docker exec "$NAME" folio setup-code 2>/dev/null) \
     || code=$(docker logs "$NAME" 2>&1 | { grep -i 'setup code' || true; } | tail -n 1)
   echo "${code:-No setup code found. The site may already be installed.}"
+}
+
+installed() {
+  curl -fsS "http://127.0.0.1:$PORT/api/v1/install/status" 2>/dev/null | grep -q '"installed":true'
+}
+
+# The folio command in the container. umask 022, since docker exec may start it with 0000.
+folio_cli() {
+  if [ -t 0 ]; then
+    docker exec -it "$NAME" sh -c 'umask 022 && exec folio "$@"' folio "$@"
+  else
+    docker exec -i "$NAME" sh -c 'umask 022 && exec folio "$@"' folio "$@"
+  fi
 }
 
 case "${1:-up}" in
@@ -236,10 +251,20 @@ case "${1:-up}" in
     fi
     echo
     echo "Folio $commit is running: http://$ip:$PORT/"
-    echo "First visit: http://$ip:$PORT/install"
-    setup_code
+    if installed; then
+      echo "The site is installed. Log in at http://$ip:$PORT/admin/"
+    else
+      echo "First visit: http://$ip:$PORT/install"
+      setup_code
+    fi
     ;;
   code) setup_code ;;
+  demo) folio_cli demo ;;
+  cli)
+    shift
+    [ "$#" -gt 0 ] || { echo "Usage: folio-test cli <folio command>, e.g. folio-test cli migrate --status"; exit 2; }
+    folio_cli "$@"
+    ;;
   logs) docker logs -f --tail 200 "$NAME" ;;
   status)
     docker ps -a --filter "name=^$NAME$" --format '{{.Names}}  {{.Status}}  {{.Image}}'
@@ -252,7 +277,7 @@ case "${1:-up}" in
     docker volume rm "$VOL" >/dev/null 2>&1 || true
     echo "Container and data removed. folio-test up starts a fresh install."
     ;;
-  *) sed -n '2,8p' "$0"; exit 2 ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
 esac
 CMD
 chmod 0755 /usr/local/bin/folio-test
@@ -289,7 +314,7 @@ else
   echo "Root login: the password from the first run, or set a new one with: pct exec $CT_ID -- passwd"
 fi
 echo "Shell:      pct enter $CT_ID"
-echo "Folio:      http://$ip:8070/   (in the container: folio-test, folio-test code, folio-test logs, folio-test reset)"
+echo "Folio:      http://$ip:8070/   (in the container: folio-test, folio-test code, folio-test demo, folio-test logs, folio-test reset)"
 if [ "$rc" -eq 4 ]; then
   echo
   echo "The container is ready, but Folio did not build or start (see above). That is the code under test, not the"

@@ -2,6 +2,7 @@
 // hosts per directive through the `csp.directives` filter; values must be https hosts or sha256 hashes, so a
 // plugin cannot add 'unsafe-eval' or '*'.
 import type { RequestArea } from '@folio/shared/hooks';
+import { EMBED_FRAME_ORIGINS } from '@folio/shared/util';
 import { applyFilters } from '../runtime/hooks.js';
 
 export type CspArea = 'site' | 'preview' | 'admin' | 'install';
@@ -16,14 +17,12 @@ export interface CspContext {
 /** What a `csp.directives` value must look like (14.6). */
 export const CSP_VALUE_RE = /^(https:\/\/[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?|'sha256-[A-Za-z0-9+/=]+')$/;
 
-const EMBED_HOSTS = [
-  'https://www.youtube-nocookie.com',
-  'https://player.vimeo.com',
-  'https://open.spotify.com',
-  'https://w.soundcloud.com',
-  'https://www.openstreetmap.org',
-  'https://www.google.com',
-];
+/**
+ * The frame hosts of the embed and map providers (4.5, 14.6): the origins every frame `src` that parseEmbedUrl
+ * builds starts with, so the CSP, the placeholder render and `/_folio/embed.js` share one list. A frame loads only
+ * after a click on its placeholder (D63).
+ */
+export const EMBED_FRAME_HOSTS: readonly string[] = EMBED_FRAME_ORIGINS;
 
 type Directives = Record<string, string[]>;
 
@@ -37,7 +36,7 @@ function siteDirectives(): Directives {
     'font-src': ["'self'"],
     'media-src': ["'self'"],
     'connect-src': ["'self'"],
-    'frame-src': [...EMBED_HOSTS],
+    'frame-src': [...EMBED_FRAME_HOSTS],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
@@ -53,7 +52,7 @@ function adminDirectives(): Directives {
     'img-src': ["'self'", 'data:', 'blob:'],
     'media-src': ["'self'", 'blob:'],
     'connect-src': ["'self'"],
-    'frame-src': ["'self'", ...EMBED_HOSTS],
+    'frame-src': ["'self'", ...EMBED_FRAME_HOSTS],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],

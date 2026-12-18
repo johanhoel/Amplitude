@@ -387,3 +387,194 @@ describe('diffDocs', () => {
     expect(() => diffDocs({ v: 1, blocks: [] }, { v: 1, blocks: [] }, registry(), (k) => k)).toThrow(/P2/);
   });
 });
+
+describe('migrations in documents (4.4, 4.9 step 4)', () => {
+  it('names the block and its path when a step is missing, throws or returns no object', () => {
+    const r = registry();
+    r.register(def('core/heading', { version: 2 }));
+    r.register(
+      def('demo/throws', {
+        version: 2,
+        migrations: [
+          {
+            from: 1,
+            migrate: () => {
+              throw new Error('boom');
+            },
+          },
+        ],
+      }),
+    );
+    r.register(def('demo/array', { version: 2, migrations: [{ from: 1, migrate: () => [] }] }));
+    const at = (type: string): MigrationError => {
+      const doc: FolioDoc = {
+        v: 1,
+        blocks: [p('b_aaaaaaaaa1'), { id: 'b_aaaaaaaaa2', type: 'core/group', attrs: {}, inner: [{ id: 'b_aaaaaaaaa3', type, attrs: {} }] }],
+      };
+      try {
+        migrate(doc, r);
+      } catch (e) {
+        return e as MigrationError;
+      }
+      throw new Error('no error');
+    };
+    expect(at('core/heading')).toMatchObject({ blockId: 'b_aaaaaaaaa3', from: 1, path: 'blocks[1].inner[0]' });
+    const thrown = at('demo/throws');
+    expect(thrown).toBeInstanceOf(MigrationError);
+    expect((thrown.cause as Error).message).toBe('boom');
+    expect(at('demo/array')).toBeInstanceOf(MigrationError);
+  });
+
+  it('gives each migration a copy, so the stored document stays as it was', () => {
+    const mutating = def('core/heading', {
+      version: 2,
+      migrations: [
+        {
+          from: 1,
+          migrate: (a) => {
+            const attrs = a as { text: { type: string; text: string }[]; level?: number };
+            attrs.text[0]!.text = 'changed';
+            attrs.level = 3;
+            return attrs;
+          },
+        },
+      ],
+    });
+    const source: Block = Object.freeze({
+      id: 'b_aaaaaaaaa1',
+      type: 'core/heading',
+      attrs: Object.freeze({ text: Object.freeze([Object.freeze({ type: 'text', text: 'Old' })]) }),
+    }) as Block;
+    const out = migrateBlock(source, mutating);
+    expect(out.attrs).toEqual({ text: [{ type: 'text', text: 'changed' }], level: 3 });
+    expect(source.attrs).toEqual({ text: [{ type: 'text', text: 'Old' }] });
+  });
+
+  it('leaves a block newer than its definition alone', () => {
+    const b: Block = { id: 'b_aaaaaaaaa1', type: 'core/heading', v: 5, attrs: {} };
+    expect(migrateBlock(b, def('core/heading', { version: 2 }))).toBe(b);
+  });
+});
+
+describe('cloneWithNewIds (4.1)', () => {
+  it('renews every id at every depth, keeps the shape and shares nothing with the source', () => {
+    let deep: Block = p('b_deep000001', 'deep');
+    for (let i = 0; i < 6; i++) deep = { id: `b_level0000${i}`, type: 'core/group', attrs: { n: i }, inner: [deep, p(`b_sibling00${i}`)] };
+    const source = [deep, p('b_aaaaaaaaa1')];
+    const before = JSON.stringify(source);
+    const copy = cloneWithNewIds(source);
+    expect(JSON.stringify(source)).toBe(before);
+
+    const oldIds: string[] = [];
+    const newIds: string[] = [];
+    walk(source, (b) => {
+      oldIds.push(b.id);
+    });
+    walk(copy, (b) => {
+      newIds.push(b.id);
+    });
+    expect(newIds).toHaveLength(oldIds.length);
+    expect(new Set(newIds).size).toBe(newIds.length);
+    for (const id of newIds) {
+      expect(id).toMatch(BLOCK_ID_RE);
+      expect(oldIds).not.toContain(id);
+    }
+    const strip = (blocks: Block[]): unknown => JSON.parse(JSON.stringify(blocks).replace(/"id":"b_[a-z0-9]{10}"/g, '"id":""'));
+    expect(strip(copy)).toEqual(strip(source));
+
+    (copy[0]?.inner?.[1]?.attrs['text'] as { text: string }[])[0]!.text = 'edited';
+    expect(JSON.stringify(source)).toBe(before);
+  });
+
+  it('gives a different set of ids on every call', () => {
+    const a = cloneWithNewIds([p('b_aaaaaaaaa1')]);
+    const b = cloneWithNewIds([p('b_aaaaaaaaa1')]);
+    expect(a[0]?.id).not.toBe(b[0]?.id);
+    expect(cloneWithNewIds([])).toEqual([]);
+  });
+});
+
+describe('translatableText (4.1, 11.6, 11.7)', () => {
+  const r = registry();
+  r.register(def('core/quote', { translatable: ['body', 'cite'] }));
+  r.register(def('core/list', { translatable: ['items'] }));
+  r.register(def('core/table', { translatable: ['rows.*.*', 'caption'] }));
+  r.register(def('core/embed', { translatable: ['title', 'caption'] }));
+  const text = (t: string): { type: 'text'; text: string } => ({ type: 'text', text: t });
+
+  it('reads plain strings, inline, paragraphs, lists and table cells, in document order', () => {
+    const doc: FolioDoc = {
+      v: 1,
+      blocks: [
+        {
+          id: 'b_aaaaaaaaa1',
+          type: 'core/quote',
+          attrs: {
+            body: [{ type: 'paragraph', content: [text('One'), { type: 'hardBreak' }, text('two')] }, { type: 'paragraph' }, { type: 'paragraph', content: [text('Three')] }],
+            cite: [text('Someone'), { type: 'token', attrs: { name: 'core/year' } }],
+          },
+        },
+        {
+          id: 'b_aaaaaaaaa2',
+          type: 'core/list',
+          attrs: {
+            items: {
+              type: 'bulletList',
+              content: [
+                { type: 'listItem', content: [{ type: 'paragraph', content: [text('a')] }, { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [text('a1')] }] }] }] },
+                { type: 'listItem', content: [{ type: 'paragraph', content: [text('b')] }] },
+              ],
+            },
+          },
+        },
+        {
+          id: 'b_aaaaaaaaa3',
+          type: 'core/table',
+          attrs: { rows: [[[text('h1')], []], [[text('c1')], [text('c2')]]], caption: [] },
+        },
+        { id: 'b_aaaaaaaaa4', type: 'core/embed', attrs: { title: 'A film', caption: [], url: 'https://youtu.be/x' } },
+        { id: 'b_aaaaaaaaa5', type: 'gone/widget', attrs: { text: 'hidden' } },
+        { id: 'b_aaaaaaaaa6', type: 'core/group', attrs: {}, inner: [p('b_aaaaaaaaa7', 'Inside')] },
+      ],
+    };
+    expect(translatableText(doc, r)).toEqual([
+      { blockId: 'b_aaaaaaaaa1', path: 'body', text: 'One\ntwo\n\nThree' },
+      { blockId: 'b_aaaaaaaaa1', path: 'cite', text: 'Someone' },
+      { blockId: 'b_aaaaaaaaa2', path: 'items', text: 'a\na1\nb' },
+      { blockId: 'b_aaaaaaaaa3', path: 'rows.0.0', text: 'h1' },
+      { blockId: 'b_aaaaaaaaa3', path: 'rows.1.0', text: 'c1' },
+      { blockId: 'b_aaaaaaaaa3', path: 'rows.1.1', text: 'c2' },
+      { blockId: 'b_aaaaaaaaa4', path: 'title', text: 'A film' },
+      { blockId: 'b_aaaaaaaaa7', path: 'text', text: 'Inside' },
+    ]);
+  });
+
+  it('changes with human text and not with layout or media (11.7)', () => {
+    const base: FolioDoc = {
+      v: 1,
+      blocks: [p('b_aaaaaaaaa1', 'One'), { id: 'b_aaaaaaaaa2', type: 'core/image', attrs: { mediaId: 1, alt: 'Cat', caption: [] } }],
+    };
+    const moved: FolioDoc = { v: 1, blocks: [{ id: 'b_aaaaaaaaa9', type: 'core/group', attrs: {}, inner: [...base.blocks].reverse() }] };
+    const otherImage: FolioDoc = {
+      v: 1,
+      blocks: [p('b_aaaaaaaaa1', 'One'), { id: 'b_aaaaaaaaa2', type: 'core/image', attrs: { mediaId: 2, alt: 'Cat', caption: [] } }],
+    };
+    const key = (d: FolioDoc): string =>
+      JSON.stringify(translatableText(d, r).sort((a, b) => (a.blockId + a.path).localeCompare(b.blockId + b.path)));
+    expect(key(moved)).toBe(key(base));
+    expect(key(otherImage)).toBe(key(base));
+    expect(key({ v: 1, blocks: [p('b_aaaaaaaaa1', 'Two'), ...base.blocks.slice(1)] })).not.toBe(key(base));
+  });
+
+  it('gives no text for malformed values instead of throwing', () => {
+    const doc: FolioDoc = {
+      v: 1,
+      blocks: [
+        { id: 'b_aaaaaaaaa1', type: 'core/paragraph', attrs: { text: [{ type: 'text', text: 5 }, { type: 'text', text: 'ok' }] } },
+        { id: 'b_aaaaaaaaa2', type: 'core/list', attrs: { items: { type: 'bulletList', content: [{ type: 'listItem', content: null }] } } },
+        { id: 'b_aaaaaaaaa3', type: 'core/image', attrs: { alt: 42 } },
+      ],
+    };
+    expect(translatableText(doc, r)).toEqual([{ blockId: 'b_aaaaaaaaa1', path: 'text', text: 'ok' }]);
+  });
+});

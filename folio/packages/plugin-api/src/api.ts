@@ -206,8 +206,11 @@ export interface PluginApi {
     /** ms since issue; null when not valid. */
     age(token: string, purpose: string): number | null;
   };
-  /** Inline SVG from @folio/shared/icons; aria-hidden unless a label is given. */
-  icons: { svg(name: PublicIcon | SocialService, o?: { size?: number; label?: string }): SafeHtml };
+  /**
+   * Inline SVG from @folio/shared/icons (iconSvg); aria-hidden unless a label is given. `set: 'social'` picks the
+   * brand shape for a name that is both a PublicIcon and a SocialService (`x`).
+   */
+  icons: { svg(name: PublicIcon | SocialService, o?: { size?: number; label?: string; set?: 'public' | 'social' }): SafeHtml };
   /** Runs core checks, then the spam.check filter. */
   spam: { check(c: SpamContext): Promise<SpamVerdict> };
   /**

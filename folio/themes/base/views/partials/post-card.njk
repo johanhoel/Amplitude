@@ -1,0 +1,12 @@
+<article class="card{% if item.sticky %} card-sticky{% endif %}">
+  {% if theme.settings.showFeaturedImage and item.featuredImage %}
+  <div class="card-image">{{ image(item.featuredImage, 'large', {class: 'card-img', loading: 'eager' if eagerImage else 'lazy'}) }}</div>
+  {% endif %}
+  <div class="card-body">
+    {% if item.sticky %}<p class="card-label">{{ t('post.sticky') }}</p>{% endif %}
+    <h2 class="card-title"><a href="{{ item.url }}">{{ item.title }}</a></h2>
+    {% include "partials/post-meta.njk" %}
+    {% if (cardExcerpt or theme.settings.showExcerpt) and item.excerpt %}<p class="card-excerpt">{{ item.excerpt }}</p>{% endif %}
+    <a class="card-more" href="{{ item.url }}">{{ t('post.read_more') }}<span class="site-sr"> {{ t('post.read_more_about', {title: item.title}) }}</span></a>
+  </div>
+</article>

@@ -1,0 +1,276 @@
+/* Toggle (switch). The track's outline reaches 3:1 in both schemes (13.11); state is position and fill. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--fo-target-min);
+  cursor: pointer;
+}
+
+.toggleInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border: 2px solid var(--fo-border);
+  border-radius: 999px;
+  background: var(--fo-surface);
+}
+
+.thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fo-border);
+  transition: transform 120ms ease;
+}
+
+.toggleInput:checked + .track {
+  border-color: var(--fo-primary);
+  background: var(--fo-primary);
+}
+
+.toggleInput:checked + .track .thumb {
+  background: var(--fo-on-primary);
+  transform: translateX(16px);
+}
+
+[dir='rtl'] .toggleInput:checked + .track .thumb {
+  transform: translateX(-16px);
+}
+
+.toggleInput:focus-visible + .track {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.toggleInput:disabled + .track {
+  opacity: 0.6;
+}
+
+/* Radio and checkbox groups */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.choicesInline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.choicesScroll {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+}
+
+/* Number with unit */
+.number {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 14rem;
+}
+
+.number > input {
+  min-width: 0;
+}
+
+.unit {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  border: 1px solid var(--fo-border);
+  border-left: 0;
+  border-radius: 0 var(--fo-radius) var(--fo-radius) 0;
+  background: var(--fo-surface-alt);
+  color: var(--fo-text);
+}
+
+.number:has(.unit) > input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Range */
+.range {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.range input[type='range'] {
+  flex: 1;
+  min-width: 6rem;
+  min-height: var(--fo-target-min);
+  accent-color: var(--fo-primary);
+}
+
+.rangeNumber {
+  width: 8rem;
+}
+
+/* Colour */
+.colorCurrent {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.colorPreview {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+}
+
+.colorPreview > span {
+  flex: 1;
+  border-radius: 2px;
+}
+
+/* No colour: a diagonal line through the preview. */
+.colorPreview[data-empty] > span {
+  background: linear-gradient(135deg, transparent 45%, var(--fo-danger) 45%, var(--fo-danger) 55%, transparent 55%);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.swatchLabel {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.swatch {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--fo-border);
+  border-radius: 50%;
+}
+
+.swatchLabel input:checked + .swatch {
+  box-shadow:
+    0 0 0 2px var(--fo-surface),
+    0 0 0 4px var(--fo-text);
+}
+
+.swatchLabel input:focus-visible + .swatch {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 5px;
+}
+
+.customColor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.customRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hexInput {
+  width: 8rem;
+}
+
+.nativeColor {
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  cursor: pointer;
+}
+
+/* Icon picker */
+.iconFilter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 20rem;
+  margin-bottom: 0.5rem;
+}
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.35rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.iconChoice {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+.iconChoice > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.iconBox {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 3.5rem;
+  padding: 0.35rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  text-align: center;
+}
+
+.iconName {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.iconChoice > input:checked + .iconBox {
+  border-color: var(--fo-primary);
+  background: var(--fo-selected-bg);
+  box-shadow: inset 0 0 0 1px var(--fo-primary);
+}
+
+.iconChoice > input:focus-visible + .iconBox {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.iconChoice > input:disabled + .iconBox {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

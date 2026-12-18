@@ -47,10 +47,13 @@ export function Field({ label, help, error, required = false, id, className, chi
       <label className={styles.label} htmlFor={controlId}>
         {label}
         {required ? (
-          <span className={styles.required}>
-            <span aria-hidden="true"> *</span>
-            <span className="fo-visually-hidden"> {t('shell.field.required')}</span>
-          </span>
+          <>
+            {' '}
+            <span className={styles.required}>
+              <span aria-hidden="true">*</span>
+              <span className="fo-visually-hidden">{t('shell.field.required')}</span>
+            </span>
+          </>
         ) : null}
       </label>
       <FieldContext value={control}>{children}</FieldContext>
@@ -65,5 +68,64 @@ export function Field({ label, help, error, required = false, id, className, chi
         </p>
       ) : null}
     </div>
+  );
+}
+
+export interface FieldSetProps {
+  legend: ReactNode;
+  help?: ReactNode;
+  error?: string | null;
+  required?: boolean;
+  /** Base for the help and error ids; default a generated one. */
+  id?: string;
+  /** 'radiogroup' for a set of radio buttons, so `required` can be said with aria-required. */
+  role?: 'group' | 'radiogroup';
+  className?: string;
+  children: ReactNode;
+}
+
+/**
+ * A fieldset with a legend, help and error text, for controls that come in groups (radio buttons, checkboxes,
+ * colour swatches, repeaters). The help and error are linked to the group with aria-describedby (13.11).
+ */
+export function FieldSet({ legend, help, error, required = false, id, role, className, children }: FieldSetProps) {
+  const t = useT();
+  const generated = useId();
+  const base = id ?? `fo-fieldset-${generated}`;
+  const helpId = help ? `${base}-help` : undefined;
+  const errorId = error ? `${base}-error` : undefined;
+  const describedBy = [errorId, helpId].filter(Boolean).join(' ') || undefined;
+  return (
+    <fieldset
+      className={[styles.fieldset, className].filter(Boolean).join(' ')}
+      role={role}
+      aria-required={role === 'radiogroup' && required ? true : undefined}
+      aria-invalid={role === 'radiogroup' && error ? true : undefined}
+      aria-describedby={describedBy}
+    >
+      <legend className={styles.label}>
+        {legend}
+        {required ? (
+          <>
+            {' '}
+            <span className={styles.required}>
+              <span aria-hidden="true">*</span>
+              <span className="fo-visually-hidden">{t('shell.field.required')}</span>
+            </span>
+          </>
+        ) : null}
+      </legend>
+      {error ? (
+        <p className={styles.error} id={errorId}>
+          {error}
+        </p>
+      ) : null}
+      {children}
+      {help ? (
+        <p className={styles.help} id={helpId}>
+          {help}
+        </p>
+      ) : null}
+    </fieldset>
   );
 }

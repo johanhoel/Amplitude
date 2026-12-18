@@ -1,0 +1,306 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Status views: "All (12) | Drafts (3)" */
+.views ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.view {
+  min-height: var(--fo-target-min);
+  padding: 0 0.2rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--fo-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.view:hover {
+  text-decoration: underline;
+}
+
+.view[aria-pressed='true'] {
+  border-bottom-color: currentColor;
+  color: var(--fo-text);
+  font-weight: 600;
+}
+
+.view:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.bulk,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bulk > select,
+.filters select {
+  width: auto;
+}
+
+.selectedCount {
+  color: var(--fo-text-muted);
+}
+
+.search {
+  margin-inline-start: auto;
+}
+
+.scroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border: 1px solid var(--fo-border-subtle);
+  border-collapse: collapse;
+  background: var(--fo-surface);
+}
+
+.table th,
+.table td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--fo-border-subtle);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table thead th,
+.table thead td {
+  border-bottom-color: var(--fo-border);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover,
+.table tbody tr:focus-within {
+  background: var(--fo-surface-alt);
+}
+
+.table tbody tr.selected {
+  background: var(--fo-selected-bg);
+}
+
+.checkCell {
+  width: 2.5rem;
+}
+
+.checkTarget {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--fo-target-min);
+  min-height: var(--fo-target-min);
+  cursor: pointer;
+}
+
+.check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: var(--fo-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sortButton:hover {
+  color: var(--fo-link);
+}
+
+.sortButton:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.sortIdle {
+  opacity: 0.6;
+}
+
+.primary {
+  font-weight: 400;
+}
+
+.title {
+  font-weight: 600;
+}
+
+/* Row actions show on hover and keyboard focus; they stay in the tab order, so focus shows them. */
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  opacity: 0;
+}
+
+.table tbody tr:hover .rowActions,
+.table tbody tr:focus-within .rowActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .rowActions {
+    opacity: 1;
+  }
+}
+
+.rowActions a,
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--fo-target-min);
+  color: var(--fo-link);
+}
+
+.actionButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rowActions a:focus-visible,
+.actionButton:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.rowActions .danger {
+  color: var(--fo-danger);
+}
+
+.emptyCell {
+  padding: 2rem 1rem;
+  color: var(--fo-text-muted);
+  text-align: center;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--fo-surface) 60%, transparent);
+}
+
+/* Cards under 600 px: one row per card, each cell with its column name in front. */
+@media (max-width: 600px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table th,
+  .table td {
+    display: block;
+  }
+
+  .table {
+    border: 0;
+    background: none;
+  }
+
+  .table thead tr {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .table thead th {
+    display: none;
+  }
+
+  .table thead th[aria-sort] {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .table thead td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table tbody tr {
+    position: relative;
+    margin-bottom: 0.6rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--fo-border);
+    border-radius: var(--fo-radius);
+    background: var(--fo-surface);
+  }
+
+  .table tbody th,
+  .table tbody td {
+    padding: 0.2rem 0;
+    border: 0;
+  }
+
+  .table tbody td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--fo-text-muted);
+    font-weight: 600;
+  }
+
+  .table tbody td.checkCell {
+    position: absolute;
+    top: 0.4rem;
+    inset-inline-end: 0.5rem;
+    width: auto;
+  }
+
+  .table tbody th.primary {
+    padding-inline-end: 2.5rem;
+  }
+
+  .rowActions {
+    opacity: 1;
+  }
+
+  .search {
+    margin-inline-start: 0;
+  }
+}

@@ -1,0 +1,14 @@
+// The demo seed (PLAN 3.1 server/demo/, 16.3), built to demo/dist/. It sits outside the server's rootDir, so it is
+// a project of its own. It imports server types only, and gets the server's services from src/runtime/demo.ts at
+// run time, so the server never imports it statically and the reference below goes one way.
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["*.ts"],
+  "references": [{ "path": "../../shared" }, { "path": ".." }]
+}

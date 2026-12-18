@@ -751,8 +751,10 @@ export interface ListJSON {                                          // field ki
 
 ### 4.3 Shared style attributes
 
-A block definition's `supports` adds these optional top-level attributes. Block-specific attributes never use
-these names.
+A block definition's `supports` adds these optional top-level attributes. A block-specific attribute may reuse one
+of these names only for a style attribute the block does not support and only when its schema refuses that style
+attribute's values (`core/site-logo`'s `width` in pixels); `blockAttrs` reads a style attribute only when `supports`
+names it, and `checkBlockDef` enforces the rule.
 
 ```ts
 export type ColorRef = string;   // palette slug /^[a-z][a-z0-9-]{0,31}$/ or hex /^#[0-9a-f]{6}$/i
@@ -973,14 +975,18 @@ export interface RenderContext {
   mode: 'site' | 'editor' | 'preview' | 'feed' | 'email';
   lang: string;                              // content language of the document
   locale: string;                            // Intl locale, 'sv-SE'
-  site: { title: string; tagline: string; url: string; logoMediaId: number | null; defaultLang: string };
+  site: { title: string; tagline: string; url: string; logoMediaId: number | null; defaultLang: string;
+          homeUrl?: string };                // homeUrl: the home of the page language ('/', '/sv/'); the server sets
+                                             // it, blocks fall back to '/' or '/<lang>/'
   post: PostView | null;                     // the document being rendered; null for parts and templates
   root: Block[];                             // top-level blocks of that document after content.blocks; for
                                              // POST /api/v1/blocks/render the saved doc of postId, else []
   page: { kind: 'front' | 'home' | 'single' | 'page' | 'archive' | 'search' | '404'; path: string;
-          post: PostView | null; archive?: TemplateContext['query']['archive']; search?: string } | null;
+          post: PostView | null; archive?: TemplateContext['query']['archive']; search?: string;
+          query?: Record<string, string> } | null;
                                              // the site page being rendered, also inside its template parts;
-                                             // null in the editor, feeds and email
+                                             // null in the editor, feeds and email; query: the request's query
+                                             // string, which core/post-list reads its page number from
   tokens: ThemeTokens;                       // palette, spacing, fontSizes, widths of the active theme
   registry: BlockRegistry;                   // the block definitions renderDocument looks types up in
   media(id: number): MediaInfo | undefined;
@@ -1583,7 +1589,7 @@ applied when a document is read and when it is saved.
 
 | Name | Type | Default | Notes |
 |---|---|---|---|
-| `site_url` | origin, no trailing slash | the browser's origin during install | base of every absolute URL (canonical, hreflang, feeds, sitemaps, mail links); `FOLIO_PUBLIC_URL` overrides it and locks the field (15.4) |
+| `site_url` | origin, no trailing slash | the browser's origin during install | base of every absolute URL (canonical, hreflang, feeds, sitemaps, mail links), never the request's `Host` (while it is empty those links stay relative); `FOLIO_PUBLIC_URL` overrides it and locks the field (15.4) |
 | `site_title` | string | set by the install wizard | per language |
 | `site_tagline` | string | `''` | per language |
 | `site_logo_media_id`, `site_icon_media_id` | int or null | null | |
@@ -1625,6 +1631,7 @@ applied when a document is read and when it is saved.
 | `mail_from_name`, `mail_from_address` | string | `''` (site title, admin_email) | |
 | `site_secret` | base64, 32 bytes | made at first start | never in an API response, export or log |
 | `cache_epoch` | int | 0 | bumped by `folio cache clear`; core and the cache plugin compare it on each request and drop what they cached before it |
+| `demo_content_at` | int or null | null | internal: when the demo seed, `folio demo` or the wizard's "Load demo posts" added the demo content (15.4); while it is set, `folio demo` adds nothing |
 | `installed_at`, `update_available`, `update_last_request_at`, `update_last_seen_run` | int, object, int, string | | internal: install time, the last check result `{version, checkedAt}`, the time of the last Update now (for the 10 min limit) and the id of the last finished run reported through `update.finished` (13.15) |
 
 Plugin settings are not options: they live in `plugin_kv` under `$settings` (9.4).
@@ -1894,7 +1901,7 @@ Content (`api/posts.ts`, `api/revisions.ts`, `api/search.ts`, `api/embed.ts`, W4
 | Method | Path | Capability | Request -> response |
 |---|---|---|---|
 | GET | `/api/v1/post-types`, `/api/v1/taxonomies` | edit_posts | -> registries (names, labels, supports, capabilityType, taxonomies, hierarchical) |
-| GET | `/api/v1/posts` | public for published; other statuses need `edit_*` of the type | `?type&status&lang&author&term&search&parent&sticky&translationGroup&orderBy&order&page&perPage` -> list of `PostSummary` |
+| GET | `/api/v1/posts` | public for published; other statuses need `edit_*` of the type | `?type&status&lang&author&term&search&parent&sticky&translationGroup&orderBy&order&page&perPage` -> list of `PostSummary`. `search` leaves out password-protected posts the user may not edit (`edit_post`), as the site search does: their excerpt is indexed but hidden |
 | POST | `/api/v1/posts` | `edit_*` of the type | `{type, lang?, title?, doc?, templateId?, parentId?}` -> 201 `Post` (status `auto-draft`) |
 | GET | `/api/v1/posts/:id` | read_post (edit_post with `context=edit`) | -> `Post` plus, in edit context, `autosave: {...} \| null` and `lock` |
 | PATCH | `/api/v1/posts/:id` | edit_post (+ publish_post when publishing) | `If-Match` + `PostInput` -> `{post, revisionId, warnings}`; 409, 422 |
@@ -1935,7 +1942,7 @@ Media (`api/media.ts`, W5):
 |---|---|---|---|
 | GET | `/api/v1/media` | upload_files | `?kind&month&search&attachedTo&ids&page&perPage` -> list of `Media` |
 | POST | `/api/v1/media` | upload_files | multipart field `file` plus `title?`, `alt?`, `attachTo?` -> 201 `Media`; 413, 415, 422, 507 |
-| GET | `/api/v1/media/:id` | upload_files | -> `Media` with `usage` |
+| GET | `/api/v1/media/:id` | upload_files | -> `Media` with `usage`; a post the caller may not read (`read_post`) is listed with its id and an empty title, here and in the 409 `in_use` of `DELETE` |
 | PATCH | `/api/v1/media/:id` | edit_media | `{title?, alt?, caption?, description?, attachedPostId?, focal?: {x, y}}` -> `Media`; a focal change queues regeneration of the cropped sizes |
 | DELETE | `/api/v1/media/:id` | delete_media | `?force=1`; without it 409 `in_use` when used -> 204 |
 | POST | `/api/v1/media/:id/edit` | edit_media | `{rotate?: 0 \| 90 \| 180 \| 270, flip?: 'h' \| 'v' \| null, crop?: {x, y, width, height} \| null}` (crop in pixels of the current image, after rotate) -> `Media`; JPEG, PNG and WebP only, else 409 `not_editable`; a crop box outside the image is a 422 (13.6) |
@@ -2251,7 +2258,8 @@ plus every language `url_prefix`.
    blocks.
 7. Render nunjucks; apply `response.html`; compute CSP from `ctx.scriptHashes` and `csp.directives`; set
    headers (`http.headers`); send; fire `response.page_sent` (9.7) with `cacheable` decided by core: a GET,
-   no session cookie, no `Set-Cookie`, status 200, 301 or 404, not a preview, not password protected,
+   no signed-in user and no session cookie (`folio_sid` or `__Host-folio_sid`, known to the server or not), no
+   `Set-Cookie`, status 200, 301 or 404, not a preview, not password protected,
    `ctx.cache.private` not set and `res.locals.folioPrivate` not set (9.10).
 
 `HeadItem` (shared type):
@@ -2768,8 +2776,9 @@ interface PluginApi {
   antiforgery: { issue(purpose: string): string;
                  verify(token: string, purpose: string, o?: { minAgeMs?: number; maxAgeMs?: number }): boolean;
                  age(token: string, purpose: string): number | null };   // ms since issue; null when not valid
-  icons: { svg(name: PublicIcon | SocialService, o?: { size?: number; label?: string }): SafeHtml };
-                                 // inline SVG from @folio/shared/icons; aria-hidden unless a label is given
+  icons: { svg(name: PublicIcon | SocialService, o?: { size?: number; label?: string; set?: 'public' | 'social' }): SafeHtml };
+                                 // inline SVG from @folio/shared/icons; aria-hidden unless a label is given;
+                                 // set 'social' for a service name, since `x` is both a PublicIcon and a service
   spam: { check(c: SpamContext): Promise<SpamVerdict> };         // runs core checks, then the spam.check filter
   audit: { log(action: string, target?: string, detail?: string, userId?: number | null): void };
                                  // no core table (D62): fires audit.logged {source, action, target, detail, userId,
@@ -2872,7 +2881,8 @@ interface MenuItemNode { id?: number; kind: 'custom' | 'home' | 'post' | 'term' 
                          titleAttr: string; target: '' | '_blank'; rel: string; classes: string;
                          children: MenuItemNode[] }                       // the menu_items row as a tree (5.1)
 interface AdminMenuItem { id: string; label: string; href: string; icon?: IconKey; badge?: number;
-                          position: number; children: AdminMenuItem[] }   // label already translated
+                          description?: string;                           // the help bubble's sentence (13.1)
+                          position: number; children: AdminMenuItem[] }   // label and description translated
 type PatternSummary = Pattern;     // 10.3; a row of GET /api/v1/patterns carries `doc`, which the inserter inserts
 type ThemeTokens = ThemeManifest['tokens'];                               // after the parent and child merge (8.6.3)
 type ImageSizeName = 'thumbnail' | 'medium' | 'large' | 'xlarge' | 'full' | string;   // D19 plus media.image_sizes
@@ -3035,9 +3045,9 @@ Actions:
 | `editor.text_action_run` | `{id, user, context, postId}` | a text action started (12.15); no text in the payload |
 | `mail.sent` | `{message, transport, messageId}` | |
 | `mail.failed` | `{message, transport, error}` | |
-| `request.finished` | `{area, method, path, status, lang, userId, ip, userAgent, referrer, durationMs, contentType, servedBy}` | every request, from `res.on('finish')`, cache hits included; `servedBy` is `res.locals.folioServedBy` when a middleware set it (9.10), else `core` |
+| `request.finished` | `{area, method, path, status, lang, userId, ip, userAgent, referrer, durationMs, contentType, servedBy}` | every request, from `res.on('finish')`, cache hits included; `servedBy` is `res.locals.folioServedBy` when a middleware set it (9.10), else `core`; `path` and `referrer` are redacted (15.6) |
 | `response.page_sent` | `{path, query, lang, status, html, headers, cacheable, maxAgeS, startedAt}` (`query`: the raw query string without `?`, `''` when none; `startedAt`: when the request arrived, ms) | after a site page is rendered by core |
-| `site.not_found` | `{path, lang, referrer, ip}` | before the 404 page renders |
+| `site.not_found` | `{path, lang, referrer, ip}` | before the 404 page renders; `path` and `referrer` are redacted (15.6) |
 | `language.added`, `language.removed` | `{code}` | |
 | `job.finished` | `{job}` | |
 
@@ -4392,6 +4402,8 @@ to the slot, waits for `[data-drop-indicator]` with the expected `data-parent` a
   this revision" restores the To side as a new revision with reason `restore`.
 - Preview: `POST /api/v1/posts/:id/preview` with the unsaved state returns a 1 h URL `/preview/<token>`; it opens
   in a named window (`folio-preview-<id>`), reused on later previews. The device buttons apply to the canvas only.
+  The token is a bearer secret, so every visit checks again that the post is not in the trash and that the user who
+  made the token may still `edit_post` it; otherwise the URL answers the 404 page.
 
 ### 12.12 Translation mode
 
@@ -4468,6 +4480,19 @@ user menu with the colour scheme toggle), a skip link, one live region and a toa
 collapses into a drawer. Every screen has a page title (`document.title` "Pages ‹ Site title"), an `h1`, and
 keyboard access to every control, and follows the accessibility rules of 13.11.
 
+Every side menu entry, groups and sub-entries alike, has a help bubble with one sentence on what the screen is
+for. The text is the key `shell.menu_help.<entry id>` (hyphens as underscores) in `locales/admin/shell/`, and
+reaches `SideMenu` as `AdminMenuItem.description`. A group that shows its one visible entry in its place (a
+subscriber's Profile) takes that entry's text, and plugin pages in the server menu (9.6, 9.8) can bring their own.
+`SideMenu` wraps each described link in the UI kit's `Tooltip`, linked with `aria-describedby`: keyboard focus
+shows it at once and keeps it until focus moves on, a resting pointer shows it after 400 ms, it stays while the
+pointer is on it, and Escape hides it (WCAG 1.4.13). A click or tap that focuses the link counts as the pointer.
+It opens beside the menu, right of it in left-to-right languages and left of it in right-to-left ones, so it never
+covers the entry. On a screen narrower than 600 px there is no room beside the drawer, so the bubble opens below
+the entry, shows on keyboard focus only and lets the pointer through to the entries it lies over.
+
+![The side menu with the help bubble of Pages open](screenshots/menu-help.jpg)
+
 | Route | Screen | Capability | Notes |
 |---|---|---|---|
 | `/admin/login` | Login | public | login, 2FA challenge (fields from the challenge kinds), lost password (login or email), reset form at `/admin/login/reset?token=`, a link to the privacy page when one is set; follows the system colour scheme |
@@ -4530,7 +4555,11 @@ Admin language and formats: `t()` everywhere, dates through `formatDate` in the 
 6. Submit runs one transaction: options, the default language row, the admin user, "Uncategorized", a sample
    page and post in the default language (blank site only), activation of `backup` when ticked, then the starter
    import as a job. `setup-code.txt` is deleted, the code is wiped from memory, the admin is logged in and lands
-   on the dashboard with a welcome panel.
+   on the dashboard with a welcome panel. "Load demo posts" then adds the demo media, pages and posts of
+   `folio demo` (13.9) by the new administrator, after the transaction, and, since the site is new, makes the
+   demo Home the front page and Journal the posts page, as the demo seed does (15.4); without them no link on
+   the site leads to the demo pages until menus arrive. If that fails, the site stays installed, the log says so
+   and `folio demo` can add them later.
 7. After install, `/install` answers 404. A database with users never shows the wizard, even if
    `setup-code.txt` exists.
 
@@ -4762,6 +4791,7 @@ Delete), bulk Move to trash, Restore, Delete permanently and Attach to (13.4). D
 | `backup [--out <dir>]` | `VACUUM INTO <dir>/folio.sqlite` plus a copy of `uploads/` (default `/data/backups/cli-<YYYYMMDD-HHMM>/`); works with every plugin off; the update helper calls it with `--out /data/backups/pre-update-<ts>` |
 | `restore <path>` | stages a `backup` folder or a backup-plugin zip in `/data/restore-pending/`; applied at the next start after a pre-restore snapshot |
 | `migrate --status` | lists applied and pending migrations, core and plugin |
+| `demo` | adds the demo media, 4 pages and 5 posts of `packages/server/demo/` (15.4) to an installed site, by the first administrator who can sign in, in the default language; creates no account or password and leaves the front page and other options alone; refuses (exit 1) when the site is not installed, and adds nothing when `demo_content_at` is set |
 | `plugins list`, `plugins deactivate <id>` | recover from a plugin that breaks the admin (takes effect at the next start) |
 
 ### 13.10 Scheduled tasks
@@ -4776,7 +4806,8 @@ autosaves older than 30 days), `core.sessions_cleanup` (hourly), `core.trash_pur
 pending privacy requests expire after 72 h; zips are deleted when their download link expires),
 `core.webhook_deliveries_purge` (daily: deliveries older than 14 days), `core.import_cleanup` (hourly: WXR uploads
 in `/data/import/` and exports in `/data/exports/` older than 24 h),
-`core.wal_checkpoint` (hourly: `PRAGMA wal_checkpoint(TRUNCATE)` when the WAL is over 64 MB),
+`core.tmp_cleanup` (hourly: files and folders in `/data/tmp/` older than 24 h, left by uploads and imports that
+did not finish), `core.wal_checkpoint` (hourly: `PRAGMA wal_checkpoint(TRUNCATE)` when the WAL is over 64 MB),
 `core.optimize` (daily: `PRAGMA optimize`). Jobs (`jobs` table, `server/src/runtime/jobs.ts`, W3) are long work
 with progress (starter import, WXR import, site export, privacy export and erase, media regenerate, plugin jobs)
 and run in the same process, yielding between steps: one at a time in the `default` lane, and up to 4 webhook
@@ -5099,7 +5130,9 @@ All responses: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origi
 `X-Frame-Options: SAMEORIGIN`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy: camera=(),
 microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()`, no `X-Powered-By`. `Strict-Transport-
 Security: max-age=31536000` only when `FOLIO_HSTS=1` (an operator choice, since a wrong HSTS locks people out).
-API responses: `Cache-Control: no-store`. Admin HTML: `no-store`.
+API responses: `Cache-Control: no-store`. Admin HTML: `no-store`. `/preview/:token` pages: `Referrer-Policy:
+no-referrer`, since the token in the URL is a bearer secret and the page's own stylesheets, images and scripts
+would send it in `Referer`; plugins cannot change it through `http.headers`.
 
 ### 14.6 Content Security Policy
 
@@ -5303,7 +5336,9 @@ CMD ["node", "packages/server/dist/index.js"]
   writable path.
 - `docker/folio-cli.sh` (W0) becomes `/usr/local/bin/folio`, so `docker compose exec folio folio <command>` runs
   the CLI (13.9). Its whole body is `#!/bin/sh` and `exec node /app/packages/server/dist/cli.js "$@"`; it writes
-  nothing outside `/data`, so it works with `read_only: true`.
+  nothing outside `/data`, so it works with `read_only: true`. `docker exec` can start it with umask 0000, so
+  `cli.js` and `index.ts` add 022 to the umask before they write (`restrictUmask` in `paths.ts`): nothing under
+  `/data` is group- or world-writable.
 - `.dockerignore`: `node_modules`, `**/dist`, `.data`, `e2e/test-results`, `docs/screenshots`, `.git`.
 - Image size goal: the layers above `node:22-trixie-slim` stay under 125 MB unpacked. A limit on the whole image
   would mostly measure the base, which is about 257 MB unpacked on amd64 by itself. The figure is the sum of the
@@ -5404,7 +5439,7 @@ server already sends `X-Accel-Buffering: no`.
 | `FOLIO_ALLOW_PRIVATE_WEBHOOKS` | `0` | `1` lets webhooks deliver to loopback, RFC 1918, `100.64.0.0/10` and `fc00::/7` addresses (9.11) |
 | `FOLIO_IMPORT_MAX_MB` | `256` | largest WXR file for Tools > Import (13.16) |
 | `ANTHROPIC_API_KEY` | unset | read by the ai-assistant plugin only (it overrides the plugin's key setting); never sent to the browser or written to a log; site health shows only whether it is set. Compose passes it through `env_file` |
-| `FOLIO_DEMO` | `0` | `1` seeds demo content and a `demo` administrator at first start, skipping the wizard (e2e, screenshots, staging); never on a public site |
+| `FOLIO_DEMO` | `0` | `1` seeds demo content and a `demo` administrator at first start, skipping the wizard (e2e, screenshots, staging); never on a public site. `folio demo` adds the same content to a site that is already installed, without accounts (13.9) |
 | `FOLIO_DEMO_PASSWORD` | unset | required with `FOLIO_DEMO=1`; the server refuses to start without it |
 | `FOLIO_TAG` | `main` | image tag in compose |
 | `FOLIO_COMMIT` | `unknown` | build argument, shown in site health |
@@ -5416,8 +5451,8 @@ server already sends `X-Accel-Buffering: no`.
 
 Start order (`server/src/index.ts`):
 
-1. Parse config; check `/data` is writable; create the folders in 3.1 (`privacy/` with mode 700); read
-   `FOLIO_SAFE_MODE` and `/data/safe-mode`.
+1. Parse config; add 022 to the umask; check `/data` is writable; create the folders in 3.1 (`privacy/` with mode
+   700); read `FOLIO_SAFE_MODE` and `/data/safe-mode`.
 2. Apply a pending restore from `/data/restore-pending/` (9.11), moving the current database to
    `backups/replaced-<ts>.sqlite`.
 3. Open the database with the pragmas in 5 (WAL, `foreign_keys`, `busy_timeout 5000`, `synchronous NORMAL`).
@@ -5448,6 +5483,8 @@ job's `AbortSignal` (the job is marked `failed` with "interrupted" if it does no
 - Request log at `info`: method, path (query removed), status, duration, request id, `servedBy` (`core`,
   `cache`). `/healthz` and static files log at `debug`. A path that carries a token (`/api/v1/auth/token/:token`,
   `/preview/:token`) is written with `:token` in its place, here and in `request.finished` and `site.not_found`.
+  Their `referrer` keeps only the origin and that redacted path of the `Referer` header, without the query (which
+  can hold a token too, as in `/admin/login/reset?token=`); a value that is not an http or https URL becomes `''`.
 - Plugin errors log at `error` with the plugin id and land in `plugin_errors` (last 50 per plugin).
 - No secrets, no bodies, no cookies, no email addresses; IPs at `debug` only (14.9). This covers
   `ANTHROPIC_API_KEY`, application passwords, webhook secrets and every token; privacy requests are logged by id.
@@ -5679,6 +5716,7 @@ Install, login, dashboard and lists:
 | `install-setup-code.jpg` | wizard step with the setup code field |
 | `install-starting-point.jpg` | wizard step with the 6 starter sites |
 | `login.jpg` | admin login |
+| `menu-help.jpg` | the side menu with the help bubble of Pages open beside it |
 | `login-two-factor.jpg` | the login asking for the two-factor code (security plugin active) |
 | `set-password.jpg` | the "Set your password" screen from an invite link, with the strength meter |
 | `lost-password.jpg` | the lost-password form on the login screen, which takes a login or an email address, after sending ("If the account exists, a link is on its way") |

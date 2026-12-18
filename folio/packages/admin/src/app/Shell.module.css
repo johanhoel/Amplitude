@@ -122,6 +122,13 @@
   outline-offset: -2px;
 }
 
+/* An entry with a help text sits inside the Tooltip's anchor span. The span takes the whole row, so the bubble
+   opens beside the menu and never over the entry. The selector depends on Tooltip's markup (its anchor is a span
+   right inside the li); test/app/side-menu-help.test.tsx fails if that changes. */
+.menu li > span {
+  display: block;
+}
+
 .icon {
   display: inline-flex;
   flex: none;

@@ -14,6 +14,11 @@ export interface ErrorDetail {
   key?: string;
   vars?: Record<string, string | number>;
   blockId?: string;
+  /**
+   * More fields for the detail, copied as they are after `path`, `message` and `blockId` (which they cannot
+   * replace): the 409 of 12.10 adds `version`, `updatedAt` and `updatedBy`.
+   */
+  extra?: Record<string, unknown>;
 }
 
 /**
