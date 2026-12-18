@@ -29,6 +29,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run check
+      # Some unit tests drive a headless Chromium (embed.js, the base theme layout checks).
+      - run: npx playwright install --with-deps chromium
       - run: npm test -- --coverage
       - name: Upload the coverage report
         if: always()
