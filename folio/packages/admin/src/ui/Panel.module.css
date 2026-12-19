@@ -1,0 +1,61 @@
+.panel {
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+}
+
+.panelTitle {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--fo-border-subtle);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.body + .body {
+  border-top: 1px solid var(--fo-border-subtle);
+}
+
+.bodyTitle {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--fo-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--fo-surface-alt);
+}
+
+.toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.chevron,
+.chevronOpen {
+  flex: none;
+  transition: transform 120ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.content {
+  padding: 0.25rem 1rem 1rem;
+}

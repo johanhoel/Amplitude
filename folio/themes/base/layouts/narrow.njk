@@ -1,0 +1,10 @@
+{% extends "layouts/document.njk" %}
+{% block chrome %}
+{{ part('topbar') }}{{ part('header') }}
+<main id="main" tabindex="-1" class="site-main site-main-narrow"
+      {%- if post and post.lang != site.lang %} lang="{{ post.lang }}"{% endif %}>
+  {% include "partials/untranslated.njk" %}
+  {% block content %}{% endblock %}
+</main>
+{{ part('footer') }}
+{% endblock %}

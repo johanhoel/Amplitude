@@ -1,0 +1,34 @@
+{# Step 1 (PLAN 13.2): the wizard language and the setup code. #}
+{% extends "layout.njk" %}
+{% block content %}
+<div class="panel">
+  <p class="step">{{ t('install.step', { current: 1, total: 2 }) }}</p>
+  <h1>{{ t('install.code.heading') }}</h1>
+  <p>{{ t('install.code.intro') }}</p>
+  <form method="get" action="/install" class="inline">
+    <div class="field">
+      <label for="wizard-lang">{{ t('install.field.wizard_language') }}</label>
+      <select id="wizard-lang" name="lang">
+        {% for l in wizardLanguages %}<option value="{{ l.code }}"{% if l.code == lang %} selected{% endif %}>{{ l.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="secondary">{{ t('install.action.change_language') }}</button>
+  </form>
+</div>
+<div class="panel">
+  {% include "errors.njk" %}
+  <form method="post" action="/install" novalidate>
+    <input type="hidden" name="_token" value="{{ token }}">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <div class="field">
+      <label for="code">{{ t('install.field.setup_code') }}</label>
+      <input type="text" id="code" name="code" class="code" required autocomplete="off" autocapitalize="characters"
+        spellcheck="false" maxlength="20" aria-describedby="code-help{% if errors.code %} code-error{% endif %}"
+        {% if errors.code %}aria-invalid="true"{% endif %}>
+      <span class="help" id="code-help">{{ t('install.field.setup_code_help') }}</span>
+      {% if errors.code %}<span class="field-error" id="code-error">{{ errors.code }}</span>{% endif %}
+    </div>
+    <button type="submit">{{ t('install.action.continue') }}</button>
+  </form>
+</div>
+{% endblock %}

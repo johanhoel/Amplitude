@@ -1,0 +1,18 @@
+{
+  "editor.screen.loading": "Opening the editor",
+  "editor.screen.creating": "Creating a new draft",
+  "editor.screen.not_found": "This post does not exist or was deleted for good.",
+  "editor.screen.forbidden": "You may not edit this post.",
+  "editor.screen.retry": "Try again",
+  "editor.screen.dashboard": "Go to the dashboard",
+  "editor.screen.back": "Back to the list",
+  "editor.screen.back_to": "All {list}",
+  "editor.screen.document_title": "Edit {title}",
+  "editor.screen.document_title_new": "New {type}",
+  "editor.screen.leave_title": "Leave the editor?",
+  "editor.screen.leave_text": "Some changes are not saved yet. They stay in this browser, and the editor offers them the next time you open this page.",
+  "editor.screen.leave": "Leave",
+  "editor.screen.revision_restored": "The revision is restored and saved.",
+  "editor.screen.revision_unsaved": "The revision is in the editor but not saved yet. Save to keep it.",
+  "editor.screen.revision_failed": "The revision could not be loaded."
+}

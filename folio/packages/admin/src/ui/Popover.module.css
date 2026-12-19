@@ -1,0 +1,94 @@
+.popover {
+  z-index: 120;
+  min-width: 10rem;
+  max-width: min(28rem, calc(100vw - 16px));
+  max-height: min(28rem, calc(100vh - 16px));
+  overflow: auto;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  box-shadow: var(--fo-shadow);
+}
+
+.popover:focus {
+  outline: none;
+}
+
+.padded {
+  padding: 0.75rem;
+}
+
+/* Menu */
+.menu {
+  padding: 0.25rem 0;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 32px;
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--fo-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus {
+  background: var(--fo-selected-bg);
+  outline: none;
+}
+
+.menuItem:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: -2px;
+}
+
+.menuItem[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.menuItem svg {
+  flex: none;
+}
+
+.menuDanger {
+  color: var(--fo-danger);
+}
+
+.menuCheck {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+}
+
+.separator {
+  height: 1px;
+  margin: 0.25rem 0;
+  border: 0;
+  background: var(--fo-border-subtle);
+}
+
+/* Tooltip */
+.tooltipAnchor {
+  display: inline-flex;
+}
+
+.tooltip {
+  z-index: 130;
+  max-width: 18rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--fo-radius);
+  background: var(--fo-tooltip-bg);
+  color: var(--fo-tooltip-text);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}

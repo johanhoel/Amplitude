@@ -1,0 +1,21 @@
+{
+  "editor.dnd.lift": "{block} er plukket opp. Posisjon {position} av {count} {where}.",
+  "editor.dnd.lift_new": "{block} er plukket opp.",
+  "editor.dnd.move": "{block} flyttet til posisjon {position} av {count} {where}.",
+  "editor.dnd.drop": "{block} sluppet på posisjon {position} av {count} {where}.",
+  "editor.dnd.cancel": "Flyttingen ble avbrutt. {block} er tilbake på posisjon {position} av {count} {where}.",
+  "editor.dnd.cancel_new": "Flyttingen ble avbrutt. {block} ble ikke lagt til.",
+  "editor.dnd.refused": "{block} kan ikke plasseres i {parent}.",
+
+  "editor.dnd.where": "i {parent}",
+  "editor.dnd.where_root": "på siden",
+  "editor.dnd.page": "siden",
+  "editor.dnd.column": "{columns}, kolonne {position}",
+  "editor.dnd.blocks": {
+    "one": "{count} blokk",
+    "other": "{count} blokker"
+  },
+
+  "editor.dnd.instructions": "Trykk på mellomrom for å flytte blokken. Velg plassering med piltastene, og trykk deretter på mellomrom for å slippe den der eller på Escape for å avbryte.",
+  "editor.dnd.role_description": "flyttbar blokk"
+}

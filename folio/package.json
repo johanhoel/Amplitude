@@ -1,0 +1,54 @@
+{
+  "name": "folio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Folio: a self-hosted CMS with a block editor, themes, plugins and content in several languages",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12 <23"
+  },
+  "workspaces": [
+    "packages/*",
+    "plugins/*"
+  ],
+  "scripts": {
+    "build": "tsc -b && npm run build --workspace @folio/admin && node scripts/write-version.mjs",
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc -b . packages/shared/test packages/plugin-api/test packages/server/test e2e && tsc --noEmit -p packages/admin && tsc --noEmit -p packages/admin/tsconfig.node.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "screenshots": "playwright test e2e/screenshots",
+    "check": "npm run i18n:check && node scripts/check-templates.mjs && node scripts/check-migrations.mjs && node scripts/check-plugins.mjs && node scripts/check-screenshots.mjs && node scripts/check-docs.mjs",
+    "i18n:check": "node scripts/i18n-check.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.66.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.20.8",
+    "@types/nunjucks": "^3.2.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/sanitize-html": "^2.16.2",
+    "@types/semver": "^7.8.0",
+    "@types/supertest": "^6.0.3",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^27.4.0",
+    "supertest": "^7.3.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "1.66.1"
+  }
+}

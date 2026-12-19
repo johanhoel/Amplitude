@@ -1,0 +1,39 @@
+{% extends layoutFile %}
+{% block content %}
+{% if post and query.kind != 'home' and query.kind != 'front' %}
+{% set hideAuthor = true %}
+<article class="entry entry-{{ post.type }}">
+  <header class="entry-header site-measure">
+    <h1 class="entry-title">{{ post.title }}</h1>
+    {% include "partials/post-meta.njk" %}
+  </header>
+  <div class="fo-content entry-content">
+    {% if post.passwordForm %}{% include "partials/password-form.njk" %}{% else %}{{ post.content }}{% endif %}
+  </div>
+</article>
+{% include "partials/comments.njk" %}
+{% else %}
+{% if post %}
+<header class="archive-header site-wide">
+  <h1 class="archive-title">{{ post.title }}</h1>
+</header>
+{% elif query.archive %}
+<header class="archive-header site-wide">
+  <h1 class="archive-title">{{ query.archive.title }}</h1>
+</header>
+{% elif query.kind == '404' %}
+<div class="site-measure">
+  <h1 class="entry-title">{{ t('not_found.title') }}</h1>
+  <p>{{ t('not_found.text') }}</p>
+</div>
+{% else %}
+<h1 class="site-sr">{{ site.title }}</h1>
+{% endif %}
+{% if posts.length %}
+{% include "partials/post-list.njk" %}
+{% include "partials/pagination.njk" %}
+{% elif query.kind != '404' %}
+<p class="archive-empty site-measure">{{ t('archive.empty') }}</p>
+{% endif %}
+{% endif %}
+{% endblock %}

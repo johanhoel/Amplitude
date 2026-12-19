@@ -1,0 +1,21 @@
+{
+  "editor.dnd.lift": "{block} er samlet op. Position {position} af {count} {where}.",
+  "editor.dnd.lift_new": "{block} er samlet op.",
+  "editor.dnd.move": "{block} flyttet til position {position} af {count} {where}.",
+  "editor.dnd.drop": "{block} sluppet på position {position} af {count} {where}.",
+  "editor.dnd.cancel": "Flytningen blev annulleret. {block} er tilbage på position {position} af {count} {where}.",
+  "editor.dnd.cancel_new": "Flytningen blev annulleret. {block} blev ikke tilføjet.",
+  "editor.dnd.refused": "{block} kan ikke placeres i {parent}.",
+
+  "editor.dnd.where": "i {parent}",
+  "editor.dnd.where_root": "på siden",
+  "editor.dnd.page": "siden",
+  "editor.dnd.column": "{columns}, kolonne {position}",
+  "editor.dnd.blocks": {
+    "one": "{count} blok",
+    "other": "{count} blokke"
+  },
+
+  "editor.dnd.instructions": "Tryk på mellemrum for at flytte blokken. Vælg placering med piletasterne, og tryk derefter på mellemrum for at slippe den der eller på Escape for at annullere.",
+  "editor.dnd.role_description": "flytbar blok"
+}

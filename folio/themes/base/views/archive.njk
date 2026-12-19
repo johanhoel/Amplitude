@@ -1,0 +1,15 @@
+{% extends layoutFile %}
+{% block content %}
+<header class="archive-header site-wide">
+  {% if query.archive.author and query.archive.author.avatarUrl %}<img class="archive-avatar" src="{{ query.archive.author.avatarUrl | safe_url }}" alt="" width="96" height="96">{% endif %}
+  <h1 class="archive-title">{{ query.archive.title }}</h1>
+  {% if query.archive.description %}<p class="archive-description">{{ query.archive.description }}</p>{% endif %}
+  {% if query.archive.author and query.archive.author.bio %}<p class="archive-bio">{{ query.archive.author.bio }}</p>{% endif %}
+</header>
+{% if posts.length %}
+{% include "partials/post-list.njk" %}
+{% include "partials/pagination.njk" %}
+{% else %}
+<p class="archive-empty site-measure">{{ t('archive.empty') }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+// The plugin-api tests, checked by npm run typecheck without output.
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": true,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "references": [{ "path": ".." }]
+}

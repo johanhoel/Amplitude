@@ -1,0 +1,93 @@
+.area {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 140;
+  pointer-events: none;
+}
+
+[dir='rtl'] .area {
+  right: 1rem;
+  left: auto;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border: 1px solid var(--fo-border);
+  border-left-width: 4px;
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  box-shadow: var(--fo-shadow);
+  pointer-events: auto;
+}
+
+.icon {
+  flex: none;
+}
+
+.message {
+  flex: 1;
+  margin: 0;
+}
+
+.action {
+  min-height: var(--fo-target-min);
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--fo-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.close {
+  flex: none;
+}
+
+.info {
+  border-left-color: var(--fo-notice-info-accent);
+}
+
+.info .icon {
+  color: var(--fo-notice-info-accent);
+}
+
+.success {
+  border-left-color: var(--fo-notice-success-accent);
+}
+
+.success .icon {
+  color: var(--fo-notice-success-accent);
+}
+
+.warning {
+  border-left-color: var(--fo-notice-warning-accent);
+}
+
+.warning .icon {
+  color: var(--fo-notice-warning-accent);
+}
+
+.error {
+  border-left-color: var(--fo-notice-error-accent);
+}
+
+.error .icon {
+  color: var(--fo-notice-error-accent);
+}

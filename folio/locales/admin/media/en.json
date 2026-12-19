@@ -1,0 +1,10 @@
+{
+  "media.errors.svg_refused": "SVG files can carry scripts, so they cannot be uploaded.",
+  "media.errors.type_not_allowed": "This type of file cannot be uploaded.",
+  "media.errors.type_mismatch": "The file does not contain what its .{ext} extension says.",
+  "media.errors.unreadable_image": "The image could not be read. The file may be damaged.",
+  "media.errors.image_too_large": "The image is {width} x {height} pixels. The limit is {limit} pixels in total.",
+  "media.errors.post_not_found": "That post does not exist or is in the trash.",
+  "media.errors.used_in": "Used in {title}.",
+  "media.errors.duplicate": "This file was uploaded before, as media item {id}."
+}

@@ -1,0 +1,13 @@
+// @folio/shared runs in Node, the browser and plugins. The DOM lib is here for WebCrypto, TextEncoder
+// and URL, which Node 22 has as globals too; eslint.config.js bans node:* imports and DOM-only globals.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    "lib": ["ES2023", "DOM"],
+    "types": []
+  },
+  "include": ["src"]
+}

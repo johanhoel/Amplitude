@@ -1,0 +1,16 @@
+{
+  "editor.list_view.title": "List view",
+  "editor.list_view.close": "Close list view",
+  "editor.list_view.help": "Arrow keys move between blocks; Right and Left open and close containers. Enter selects the block on the page and Space picks it up to move it. F2 renames its anchor, Shift+F10 opens its menu, and Ctrl+Shift+Up or Down moves it one place.",
+  "editor.list_view.empty": "The page has no blocks yet.",
+  "editor.list_view.empty_container": "Empty",
+  "editor.list_view.expand": "Expand",
+  "editor.list_view.collapse": "Collapse",
+  "editor.list_view.options": "Options for {block}",
+  "editor.list_view.rename": "Rename",
+  "editor.list_view.rename_label": "Anchor of {block}",
+  "editor.list_view.anchor_invalid": "An anchor starts with a letter and holds only lowercase letters, digits and hyphens.",
+  "editor.list_view.move_up": "Move up",
+  "editor.list_view.move_down": "Move down",
+  "editor.list_view.move_to": "Move to"
+}

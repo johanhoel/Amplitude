@@ -1,0 +1,125 @@
+/* The phase 1 dashboard (PLAN 13.1). */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 72rem;
+}
+
+.heading {
+  margin: 0;
+}
+
+.welcome {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--fo-target-min);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  color: var(--fo-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.action:hover {
+  border-color: var(--fo-primary);
+  color: var(--fo-primary);
+}
+
+.action:focus-visible,
+.count:focus-visible,
+.draftTitle:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.counts,
+.drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.count {
+  display: inline-block;
+  padding: 0.35rem 0;
+  color: var(--fo-link);
+}
+
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--fo-border-subtle);
+}
+
+.draft:last-child {
+  border-bottom: 0;
+}
+
+.draftTitle {
+  color: var(--fo-link);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.draftMeta {
+  color: var(--fo-text-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 781px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section {
+    padding: 0.75rem 1rem 1rem;
+  }
+}

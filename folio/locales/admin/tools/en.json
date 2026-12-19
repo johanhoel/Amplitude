@@ -1,0 +1,8 @@
+{
+  "tools.menu.index": "Available tools",
+  "tools.menu.site_health": "Site health",
+  "tools.menu.privacy": "Privacy",
+  "tools.menu.webhooks": "Webhooks",
+  "tools.menu.import": "Import",
+  "tools.menu.export": "Export"
+}

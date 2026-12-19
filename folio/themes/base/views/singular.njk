@@ -1,0 +1,17 @@
+{% extends layoutFile %}
+{% block content %}
+{% set hideAuthor = true %}
+<article class="entry entry-{{ post.type }}">
+  <header class="entry-header site-measure">
+    <h1 class="entry-title">{{ post.title }}</h1>
+    {% include "partials/post-meta.njk" %}
+  </header>
+  {% if theme.settings.showFeaturedImage and post.featuredImage %}
+  <figure class="entry-image site-wide">{{ image(post.featuredImage, 'xlarge', {loading: 'eager'}) }}</figure>
+  {% endif %}
+  <div class="fo-content entry-content">
+    {% if post.passwordForm %}{% include "partials/password-form.njk" %}{% else %}{{ post.content }}{% endif %}
+  </div>
+</article>
+{% include "partials/comments.njk" %}
+{% endblock %}

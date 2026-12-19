@@ -1,0 +1,12 @@
+// Solution file: `tsc -b` builds every server-side project in dependency order.
+// The admin uses Bundler resolution and is checked on its own: tsc --noEmit -p packages/admin.
+// Each bundled plugin adds a reference here: { "path": "plugins/<id>" }.
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared" },
+    { "path": "packages/plugin-api" },
+    { "path": "packages/server" },
+    { "path": "packages/server/demo" }
+  ]
+}

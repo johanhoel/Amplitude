@@ -1,0 +1,21 @@
+{
+  "editor.dnd.lift": "Picked up {block}. Position {position} of {count} {where}.",
+  "editor.dnd.lift_new": "Picked up {block}.",
+  "editor.dnd.move": "{block} moved to position {position} of {count} {where}.",
+  "editor.dnd.drop": "{block} dropped at position {position} of {count} {where}.",
+  "editor.dnd.cancel": "Move canceled. {block} is back at position {position} of {count} {where}.",
+  "editor.dnd.cancel_new": "Move canceled. {block} was not added.",
+  "editor.dnd.refused": "{block} cannot go into {parent}.",
+
+  "editor.dnd.where": "in {parent}",
+  "editor.dnd.where_root": "on the page",
+  "editor.dnd.page": "the page",
+  "editor.dnd.column": "{columns}, column {position}",
+  "editor.dnd.blocks": {
+    "one": "{count} block",
+    "other": "{count} blocks"
+  },
+
+  "editor.dnd.instructions": "To move this block, press Space. Choose a place with the arrow keys, then press Space to drop it there or Escape to cancel.",
+  "editor.dnd.role_description": "movable block"
+}

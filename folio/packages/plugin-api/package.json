@@ -1,0 +1,15 @@
+{
+  "name": "@folio/plugin-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Types for Folio plugin authors, definePlugin() and the plugin testing kit",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./testing": { "types": "./dist/testing.d.ts", "default": "./dist/testing.js" }
+  },
+  "dependencies": {
+    "@folio/shared": "0.1.0",
+    "zod": "^4.6.7"
+  }
+}

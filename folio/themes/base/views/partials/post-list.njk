@@ -1,0 +1,9 @@
+{% set cardsLayout = listLayout or theme.settings.blogLayout %}
+<div class="cards-area site-wide">
+<div class="cards cards-{{ cardsLayout }} cards-cols-{{ theme.settings.blogColumns }}">
+{% for item in posts %}
+{% set eagerImage = loop.first %}
+{% include "partials/post-card.njk" %}
+{% endfor %}
+</div>
+</div>

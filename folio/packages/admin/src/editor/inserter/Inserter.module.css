@@ -1,0 +1,183 @@
+/* The block library panel and the quick inserter (PLAN 12.8). Every item is a button well over 24x24. */
+
+.library {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  border-right: 1px solid var(--fo-border-subtle);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+}
+
+.libraryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.25rem 1rem;
+}
+
+.libraryTitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.search {
+  width: 100%;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filters > .search {
+  flex: 1 1 12rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--fo-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.grid,
+.quickGrid,
+.mediaGrid {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid,
+.quickGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mediaGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.item,
+.mediaItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--fo-radius);
+  background: none;
+  color: var(--fo-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.item:hover,
+.mediaItem:hover {
+  border-color: var(--fo-border);
+  background: var(--fo-surface-alt);
+}
+
+.item:focus-visible,
+.mediaItem:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 1px;
+}
+
+.item[data-dragging],
+.mediaItem[data-dragging] {
+  opacity: 0.5;
+}
+
+.itemIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+}
+
+.itemTitle {
+  font-size: 0.85rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.itemOwner {
+  color: var(--fo-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.mediaItem {
+  align-items: stretch;
+  padding: 0.25rem;
+}
+
+.mediaThumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  color: var(--fo-text-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.mediaName {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(20rem, calc(100vw - 2rem));
+}
+
+.none {
+  margin: 0;
+  color: var(--fo-text-muted);
+}
+
+.browseAll {
+  align-self: stretch;
+}

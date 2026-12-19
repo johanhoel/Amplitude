@@ -1,0 +1,27 @@
+{
+  "name": "@folio/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Folio block model, renderer, core blocks, field schemas, capabilities and i18n: runs in Node, the browser and plugins",
+  "type": "module",
+  "exports": {
+    "./schema": { "types": "./dist/schema/index.d.ts", "default": "./dist/schema/index.js" },
+    "./richtext": { "types": "./dist/richtext/index.d.ts", "default": "./dist/richtext/index.js" },
+    "./render": { "types": "./dist/render/index.d.ts", "default": "./dist/render/index.js" },
+    "./registry": { "types": "./dist/registry/index.d.ts", "default": "./dist/registry/index.js" },
+    "./blocks": { "types": "./dist/blocks/index.d.ts", "default": "./dist/blocks/index.js" },
+    "./fields": { "types": "./dist/fields/index.d.ts", "default": "./dist/fields/index.js" },
+    "./caps": { "types": "./dist/caps/index.d.ts", "default": "./dist/caps/index.js" },
+    "./i18n": { "types": "./dist/i18n/index.d.ts", "default": "./dist/i18n/index.js" },
+    "./lang": { "types": "./dist/lang/index.d.ts", "default": "./dist/lang/index.js" },
+    "./templates": { "types": "./dist/templates/index.d.ts", "default": "./dist/templates/index.js" },
+    "./hooks": { "types": "./dist/hooks/index.d.ts", "default": "./dist/hooks/index.js" },
+    "./icons": { "types": "./dist/icons/index.d.ts", "default": "./dist/icons/index.js" },
+    "./util": { "types": "./dist/util/index.d.ts", "default": "./dist/util/index.js" },
+    "./css/blocks.css": "./css/blocks.css"
+  },
+  "dependencies": {
+    "diff": "^9.0.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,16 @@
+// The shared tests, checked by npm run typecheck without output. They import @folio/shared through its package
+// exports, so they see the built declarations as a plugin or the server would.
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": true,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "references": [{ "path": ".." }]
+}

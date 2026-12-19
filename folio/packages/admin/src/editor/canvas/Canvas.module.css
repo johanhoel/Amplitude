@@ -1,0 +1,233 @@
+/* The editor canvas (PLAN 12.1, 12.4). Block markup comes from the site's stylesheets inside .fo-content; these
+   rules only draw the editor's own chrome: outlines, handles, the + buttons, previews and notices. Outlines never
+   change a block's size, so the canvas lays out like the site. */
+
+/* The canvas is the theme's page (13.17): the theme's page color and text, in the light scheme, with the admin's
+   light tokens for the editor parts drawn on it (Canvas.tsx sets data-scheme="light"), whatever the admin's scheme.
+   --fo-color-base is the page background every theme defines (8.6). */
+.canvas {
+  position: relative;
+  min-height: 100%;
+  padding: 2rem 3rem 6rem;
+  background: var(--fo-color-base, var(--fo-surface));
+  color: var(--fo-color-contrast, var(--fo-text));
+}
+
+.noSelect,
+.noSelect * {
+  user-select: none;
+}
+
+.content {
+  container-type: inline-size;
+  margin: 0 auto;
+  width: 100%;
+  min-height: 12rem;
+  transition: max-width 0.2s ease;
+}
+
+/* The preview widths of PLAN 2.3 and 4.10: tablet 820 px, mobile 390 px. */
+.content[data-device='tablet'] {
+  max-width: 820px;
+}
+
+.content[data-device='mobile'] {
+  max-width: 390px;
+}
+
+.chromeLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chromeLayer > * {
+  pointer-events: auto;
+}
+
+/* Block state. */
+
+.block {
+  outline-offset: 2px;
+}
+
+.block:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+}
+
+.hovered {
+  outline: 1px dashed var(--fo-border);
+}
+
+.selected,
+.selected:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
+.error,
+.error:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-danger);
+}
+
+/* Hover chrome: the drag handle and "add after", at the block's top left. */
+
+.chrome {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  margin-left: -4px;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  box-shadow: var(--fo-shadow);
+  z-index: 20;
+}
+
+.handle,
+.chromeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--fo-target-min);
+  min-height: var(--fo-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--fo-radius);
+  background: transparent;
+  color: var(--fo-text);
+  cursor: pointer;
+}
+
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle:hover,
+.chromeButton:hover {
+  background: var(--fo-surface-alt);
+}
+
+/* Appenders and empty containers. */
+
+.appender {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--fo-target-min);
+  min-height: var(--fo-target-min);
+  margin: 0.5rem auto;
+  padding: 0;
+  border: 1px solid var(--fo-border);
+  border-radius: 50%;
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  cursor: pointer;
+}
+
+.appender:hover {
+  border-color: var(--fo-primary);
+  color: var(--fo-primary);
+}
+
+.startAppender {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--fo-text-muted);
+  font: inherit;
+  text-align: start;
+  cursor: text;
+}
+
+.emptyArea {
+  min-height: 48px;
+  border: 1px dashed var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+}
+
+/* Server previews (plugin and dynamic blocks). */
+
+.preview {
+  position: relative;
+  min-height: 3rem;
+}
+
+.previewFrame {
+  display: block;
+  width: 100%;
+  height: 3rem;
+  border: 0;
+}
+
+.previewOverlay {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+
+.previewStatus {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--fo-text-muted);
+}
+
+/* Unknown blocks (inactive plugin). */
+
+.unknown {
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+}
+
+.unknownText {
+  margin: 0 0 0.5rem;
+}
+
+.unknownActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Notices. */
+
+.notices {
+  position: sticky;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: 100%;
+  margin: 1rem auto 0;
+  z-index: 30;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-left: 4px solid var(--fo-notice-info-accent);
+  border-radius: var(--fo-radius);
+  background: var(--fo-notice-info-bg);
+  color: var(--fo-text);
+  box-shadow: var(--fo-shadow);
+  font-family: var(--fo-font);
+}
+
+.noticeError {
+  border-left-color: var(--fo-notice-error-accent);
+  background: var(--fo-notice-error-bg);
+}

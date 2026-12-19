@@ -1,0 +1,9 @@
+{% extends layoutFile %}
+{% block content %}
+<div class="not-found site-measure">
+  <h1 class="entry-title">{{ t('not_found.title') }}</h1>
+  <p>{{ t('not_found.text') }}</p>
+  {% include "partials/search-form.njk" %}
+  <p><a class="not-found-home" href="{{ url('home') }}">{{ t('not_found.home') }}</a></p>
+</div>
+{% endblock %}

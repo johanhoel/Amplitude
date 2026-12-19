@@ -1,0 +1,21 @@
+{
+  "editor.dnd.lift": "{block} nostettu. Paikka {position}/{count} {where}.",
+  "editor.dnd.lift_new": "{block} nostettu.",
+  "editor.dnd.move": "{block} siirretty paikkaan {position}/{count} {where}.",
+  "editor.dnd.drop": "{block} pudotettu paikkaan {position}/{count} {where}.",
+  "editor.dnd.cancel": "Siirto peruttiin. {block} on taas paikassa {position}/{count} {where}.",
+  "editor.dnd.cancel_new": "Siirto peruttiin. Lohkoa {block} ei lisätty.",
+  "editor.dnd.refused": "Lohkoa {block} ei voi sijoittaa kohteeseen {parent}.",
+
+  "editor.dnd.where": "kohteessa {parent}",
+  "editor.dnd.where_root": "sivulla",
+  "editor.dnd.page": "sivu",
+  "editor.dnd.column": "{columns}, sarake {position}",
+  "editor.dnd.blocks": {
+    "one": "{count} lohko",
+    "other": "{count} lohkoa"
+  },
+
+  "editor.dnd.instructions": "Siirrä lohkoa painamalla välilyöntiä. Valitse paikka nuolinäppäimillä ja pudota se painamalla välilyöntiä tai peru painamalla Escape-näppäintä.",
+  "editor.dnd.role_description": "siirrettävä lohko"
+}

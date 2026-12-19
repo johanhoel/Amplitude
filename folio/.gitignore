@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+/version.json
+
+# Local data from npm run dev
+.data/
+
+# Test output
+test-results/
+playwright-report/
+coverage/
+
+# Settings with secrets, and the update helper's folder next to the compose file (15.3)
+.env
+.env.staging
+/update/

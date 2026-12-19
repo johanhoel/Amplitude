@@ -1,0 +1,18 @@
+/* Layout of the kit demo page only. */
+.kit {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.kit > section {
+  margin-bottom: 2.5rem;
+}
+
+.kit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}

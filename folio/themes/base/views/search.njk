@@ -1,0 +1,16 @@
+{% extends layoutFile %}
+{% block content %}
+{% set listLayout = 'list' %}
+{% set cardExcerpt = true %}
+<header class="archive-header site-wide">
+  <h1 class="archive-title">{% if request.search %}{{ t('search.title', {query: request.search}) }}{% else %}{{ t('search.label') }}{% endif %}</h1>
+  {% include "partials/search-form.njk" %}
+  {% if posts.length %}<p class="search-count">{{ t('search.count', {count: query.total}) }}</p>{% endif %}
+</header>
+{% if posts.length %}
+{% include "partials/post-list.njk" %}
+{% include "partials/pagination.njk" %}
+{% elif request.search %}
+<p class="archive-empty site-measure">{{ t('search.none') }}</p>
+{% endif %}
+{% endblock %}

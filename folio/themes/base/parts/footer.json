@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "blocks": [
+    {
+      "type": "core/section",
+      "attrs": {
+        "innerWidth": "wide",
+        "spacing": {
+          "padding": [
+            "l",
+            "0",
+            "l",
+            "0"
+          ]
+        },
+        "className": "site-footer"
+      },
+      "inner": [
+        {
+          "type": "core/columns",
+          "attrs": {
+            "ratios": [
+              2,
+              1,
+              1
+            ],
+            "stackBelow": "tablet"
+          },
+          "inner": [
+            {
+              "type": "core/column",
+              "inner": [
+                {
+                  "type": "core/site-title"
+                },
+                {
+                  "type": "core/site-tagline",
+                  "attrs": {
+                    "color": {
+                      "text": "muted"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "core/column",
+              "inner": [
+                {
+                  "type": "core/navigation",
+                  "attrs": {
+                    "location": "footer",
+                    "orientation": "vertical",
+                    "collapse": "never"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "core/column",
+              "inner": [
+                {
+                  "type": "core/navigation",
+                  "attrs": {
+                    "location": "social",
+                    "orientation": "vertical",
+                    "collapse": "never"
+                  }
+                },
+                {
+                  "type": "core/language-switcher",
+                  "attrs": {
+                    "style": "list"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "core/divider"
+        },
+        {
+          "type": "core/paragraph",
+          "attrs": {
+            "fontSize": "small",
+            "color": {
+              "text": "muted"
+            },
+            "text": [
+              {
+                "type": "text",
+                "text": "© "
+              },
+              {
+                "type": "token",
+                "attrs": {
+                  "name": "core/year"
+                }
+              },
+              {
+                "type": "text",
+                "text": " "
+              },
+              {
+                "type": "token",
+                "attrs": {
+                  "name": "core/site-title"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

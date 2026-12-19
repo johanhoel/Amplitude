@@ -1,0 +1,183 @@
+/* Spinner */
+.spinner {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.spinner svg {
+  animation: fo-spin 0.8s linear infinite;
+}
+
+/* With reduced motion the arc stands still; the label says it is loading. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner svg {
+    animation: none;
+  }
+}
+
+.spinnerTrack {
+  stroke: var(--fo-border-subtle);
+}
+
+.spinnerArc {
+  stroke: var(--fo-primary);
+}
+
+@keyframes fo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Empty state */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+
+.emptyIcon {
+  color: var(--fo-text-muted);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.emptyText {
+  max-width: 36rem;
+  color: var(--fo-text-muted);
+}
+
+.emptyText > p {
+  margin: 0;
+}
+
+.emptyAction {
+  margin-top: 0.5rem;
+}
+
+/* Status chip: text says the status; the edge color only repeats it. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border: 1px solid;
+  border-radius: 999px;
+  color: var(--fo-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.chip-neutral {
+  border-color: var(--fo-chip-neutral-accent);
+  background: var(--fo-chip-neutral-bg);
+}
+
+.chip-info {
+  border-color: var(--fo-notice-info-accent);
+  background: var(--fo-notice-info-bg);
+}
+
+.chip-success {
+  border-color: var(--fo-notice-success-accent);
+  background: var(--fo-notice-success-bg);
+}
+
+.chip-warning {
+  border-color: var(--fo-notice-warning-accent);
+  background: var(--fo-notice-warning-bg);
+}
+
+.chip-error {
+  border-color: var(--fo-notice-error-accent);
+  background: var(--fo-notice-error-bg);
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+}
+
+.paginationCount {
+  color: var(--fo-text-muted);
+}
+
+.paginationControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.paginationPage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0.25rem;
+}
+
+.paginationInput {
+  width: 3.5rem;
+  min-height: 32px;
+  text-align: center;
+}
+
+/* Search */
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.searchField {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 0.6rem;
+  color: var(--fo-text-muted);
+  pointer-events: none;
+}
+
+[dir='rtl'] .searchIcon {
+  right: 0.6rem;
+  left: auto;
+}
+
+.searchInput {
+  padding-left: 2rem;
+  padding-right: 2.25rem;
+}
+
+[dir='rtl'] .searchInput {
+  padding-right: 2rem;
+  padding-left: 2.25rem;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.searchClear {
+  position: absolute;
+  right: 0.3rem;
+}
+
+[dir='rtl'] .searchClear {
+  right: auto;
+  left: 0.3rem;
+}

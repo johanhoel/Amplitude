@@ -1,0 +1,7 @@
+<form class="search-form" role="search" method="get" action="{{ url('search') }}">
+  <label class="search-field">
+    <span class="search-label">{{ t('search.label') }}</span>
+    <input class="search-input" type="search" name="s" value="{{ request.search or '' }}" maxlength="200">
+  </label>
+  <button class="search-button" type="submit">{{ t('search.button') }}</button>
+</form>

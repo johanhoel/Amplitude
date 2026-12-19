@@ -1,0 +1,86 @@
+{
+  "v": 1,
+  "blocks": [
+    {
+      "type": "core/section",
+      "attrs": {
+        "innerWidth": "wide",
+        "spacing": {
+          "padding": [
+            "s",
+            "0",
+            "s",
+            "0"
+          ]
+        },
+        "className": "site-header"
+      },
+      "inner": [
+        {
+          "type": "core/group",
+          "attrs": {
+            "layout": "row",
+            "justify": "space-between",
+            "align": "center",
+            "className": "site-header-bar"
+          },
+          "inner": [
+            {
+              "type": "core/group",
+              "attrs": {
+                "layout": "row",
+                "gap": "s",
+                "align": "center",
+                "className": "site-brand"
+              },
+              "inner": [
+                {
+                  "type": "core/site-logo",
+                  "attrs": {
+                    "width": 40,
+                    "fallbackToTitle": false
+                  }
+                },
+                {
+                  "type": "core/site-title"
+                }
+              ]
+            },
+            {
+              "type": "core/navigation",
+              "attrs": {
+                "location": "primary",
+                "collapse": "mobile",
+                "className": "site-nav"
+              }
+            },
+            {
+              "type": "core/buttons",
+              "attrs": {
+                "className": "site-header-actions"
+              },
+              "inner": [
+                {
+                  "type": "core/button",
+                  "attrs": {
+                    "variant": "fill",
+                    "size": "s",
+                    "className": "site-header-cta",
+                    "label": [
+                      {
+                        "$t": "part.header.cta"
+                      }
+                    ],
+                    "href": {
+                      "$link": "page:contact"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

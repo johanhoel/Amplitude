@@ -1,0 +1,957 @@
+/*
+ * Layout rules for the core blocks (PLAN 4.10), served at /_folio/blocks.css to the site and the editor canvas.
+ * Grids, widths, spacing, alignment and visibility only; themes set color and type. Breakpoints are widths of the
+ * nearest .fo-content container (mobile up to 600px, tablet 601 to 1024px, desktop above), never media queries,
+ * so the editor's device buttons show what a phone shows. Logical properties throughout.
+ */
+
+/* Containers and widths ------------------------------------------------------------------------------------- */
+
+.fo-content {
+  container: fo-content / inline-size;
+  --fo-gutter: var(--fo-space-m, 1.5rem);
+}
+
+/* Blocks in a flow (the content area, a section, a cover) run at the content width, centered, with a gutter on
+   narrow screens; `fo-w-wide` and `fo-w-full` widen them, and a section's innerWidth widens its children. */
+:where(.fo-content, .fo-section-inner, .fo-cover-inner) > * {
+  box-sizing: border-box;
+  max-inline-size: min(var(--fo-content-width, 42rem), 100% - 2 * var(--fo-gutter, 1.5rem));
+  margin-inline: auto;
+}
+
+:where(.fo-section.fo-inner-wide > .fo-section-inner) > * {
+  max-inline-size: min(var(--fo-wide-width, 72rem), 100% - 2 * var(--fo-gutter, 1.5rem));
+}
+
+:where(.fo-section.fo-inner-full > .fo-section-inner) > * {
+  max-inline-size: none;
+}
+
+:where(.fo-content, .fo-section-inner, .fo-cover-inner) > .fo-w-content {
+  max-inline-size: min(var(--fo-content-width, 42rem), 100% - 2 * var(--fo-gutter, 1.5rem));
+}
+
+:where(.fo-content, .fo-section-inner, .fo-cover-inner) > .fo-w-wide,
+:where(.fo-content, .fo-section-inner, .fo-cover-inner) > .fo-divider-wide {
+  max-inline-size: min(var(--fo-wide-width, 72rem), 100% - 2 * var(--fo-gutter, 1.5rem));
+}
+
+:where(.fo-content, .fo-section-inner, .fo-cover-inner) > .fo-w-full {
+  max-inline-size: none;
+}
+
+/* A block whose root is a list starts without the browser's list margins. It comes before the flow rules, which
+   have the same (zero) specificity, so in a flow the gap below wins. */
+:where(ul.fo-social-links) {
+  margin-block: 0;
+}
+
+/* Flow spacing between siblings; bands of full width touch. */
+:where(.fo-content, .fo-section-inner, .fo-cover-inner, .fo-column) > * {
+  margin-block: 0;
+}
+
+:where(.fo-content, .fo-section-inner, .fo-cover-inner, .fo-column) > * + * {
+  margin-block-start: var(--fo-flow, var(--fo-space-m, 1.5rem));
+}
+
+:where(.fo-content, .fo-section-inner) > .fo-w-full + .fo-w-full {
+  margin-block-start: 0;
+}
+
+:where(.fo-group, .fo-columns, .fo-buttons) > * {
+  margin: 0;
+}
+
+/* Style attributes (PLAN 4.3) ------------------------------------------------------------------------------- */
+
+.fo-has-text {
+  color: var(--fo-text);
+}
+
+.fo-has-bg {
+  background-color: var(--fo-bg);
+}
+
+.fo-cover,
+.fo-has-bg.fo-has-text {
+  --fo-focus: currentColor;
+}
+
+.fo-has-padding {
+  box-sizing: border-box;
+  padding-block-start: var(--fo-pt, 0);
+  padding-inline-end: var(--fo-pr, 0);
+  padding-block-end: var(--fo-pb, 0);
+  padding-inline-start: var(--fo-pl, 0);
+}
+
+.fo-has-margin {
+  margin-block-start: var(--fo-mt, 0);
+  margin-block-end: var(--fo-mb, 0);
+}
+
+.fo-ta-start {
+  text-align: start;
+}
+
+.fo-ta-center {
+  text-align: center;
+}
+
+.fo-ta-end {
+  text-align: end;
+}
+
+@container fo-content (width <= 600px) {
+  .fo-hide-mobile {
+    display: none !important;
+  }
+}
+
+@container fo-content (600px < width <= 1024px) {
+  .fo-hide-tablet {
+    display: none !important;
+  }
+}
+
+@container fo-content (width > 1024px) {
+  .fo-hide-desktop {
+    display: none !important;
+  }
+}
+
+/* Text visible to screen readers only. */
+.fo-sr {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.fo-min-h-50vh {
+  min-block-size: 50vh;
+  min-block-size: 50svh;
+}
+
+.fo-min-h-75vh {
+  min-block-size: 75vh;
+  min-block-size: 75svh;
+}
+
+.fo-min-h-100vh {
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+}
+
+/* Text blocks ----------------------------------------------------------------------------------------------- */
+
+.fo-drop-cap::first-letter {
+  float: inline-start;
+  font-size: 3.2em;
+  line-height: 0.85;
+  margin-block-start: 0.05em;
+  margin-inline-end: 0.08em;
+}
+
+.fo-quote cite {
+  display: block;
+}
+
+.fo-code {
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.fo-code.fo-code-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fo-table {
+  overflow-x: auto;
+}
+
+.fo-table > table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+:where(.fo-table-striped) > table > tbody > tr:nth-child(odd) {
+  background-color: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+/* Layout blocks --------------------------------------------------------------------------------------------- */
+
+.fo-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.fo-section.fo-valign-center {
+  justify-content: center;
+}
+
+.fo-section.fo-valign-bottom {
+  justify-content: flex-end;
+}
+
+.fo-section-inner {
+  inline-size: 100%;
+}
+
+.fo-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fo-gap, 0);
+}
+
+.fo-group.fo-layout-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.fo-group.fo-layout-row.fo-nowrap {
+  flex-wrap: nowrap;
+}
+
+.fo-group.fo-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--fo-grid-cols, 3), minmax(0, 1fr));
+}
+
+.fo-group.fo-justify-center {
+  justify-content: center;
+}
+
+.fo-group.fo-justify-end {
+  justify-content: flex-end;
+}
+
+.fo-group.fo-justify-space-between {
+  justify-content: space-between;
+}
+
+.fo-group.fo-align-start {
+  align-items: start;
+}
+
+.fo-group.fo-align-center {
+  align-items: center;
+}
+
+.fo-group.fo-align-end {
+  align-items: end;
+}
+
+@container fo-content (600px < width <= 1024px) {
+  .fo-group.fo-layout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container fo-content (width <= 600px) {
+  .fo-group.fo-layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fo-columns {
+  display: grid;
+  grid-template-columns: var(--fo-cols, 1fr 1fr);
+  gap: var(--fo-gap, 2rem);
+}
+
+.fo-columns > * {
+  min-inline-size: 0;
+}
+
+.fo-columns.fo-valign-top {
+  align-items: start;
+}
+
+.fo-columns.fo-valign-center {
+  align-items: center;
+}
+
+.fo-columns.fo-valign-bottom {
+  align-items: end;
+}
+
+.fo-columns.fo-valign-stretch {
+  align-items: stretch;
+}
+
+@container fo-content (width <= 600px) {
+  .fo-columns.fo-stack-mobile,
+  .fo-columns.fo-stack-tablet {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fo-columns.fo-stack-mobile.fo-reverse-on-stack,
+  .fo-columns.fo-stack-tablet.fo-reverse-on-stack {
+    flex-direction: column-reverse;
+  }
+
+  /* Stacked, an empty column holds nothing but a gap (a footer column whose menu is not set yet). */
+  .fo-columns.fo-stack-mobile > .fo-column:empty,
+  .fo-columns.fo-stack-tablet > .fo-column:empty {
+    display: none;
+  }
+}
+
+@container fo-content (600px < width <= 1024px) {
+  .fo-columns.fo-stack-tablet {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fo-columns.fo-stack-tablet.fo-reverse-on-stack {
+    flex-direction: column-reverse;
+  }
+
+  .fo-columns.fo-stack-tablet > .fo-column:empty {
+    display: none;
+  }
+}
+
+.fo-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.fo-column.fo-valign-top {
+  justify-content: flex-start;
+  align-self: start;
+}
+
+.fo-column.fo-valign-center {
+  justify-content: center;
+  align-self: center;
+}
+
+.fo-column.fo-valign-bottom {
+  justify-content: flex-end;
+  align-self: end;
+}
+
+/* The cover: the image and overlay fill it behind the inner blocks. Text color defaults the theme may change. */
+.fo-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+:where(.fo-cover) {
+  color: #ffffff;
+}
+
+:where(.fo-cover.fo-text-dark) {
+  color: var(--fo-color-contrast, #111111);
+}
+
+.fo-cover > picture {
+  display: contents;
+}
+
+.fo-cover-img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+}
+
+.fo-cover-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--fo-overlay, #000000);
+  opacity: var(--fo-overlay-opacity, 0.4);
+}
+
+.fo-cover-inner {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-block: var(--fo-space-l, 2rem);
+}
+
+.fo-cover.fo-pos-top-start,
+.fo-cover.fo-pos-top-center,
+.fo-cover.fo-pos-top-end {
+  justify-content: flex-start;
+}
+
+.fo-cover.fo-pos-bottom-start,
+.fo-cover.fo-pos-bottom-center,
+.fo-cover.fo-pos-bottom-end {
+  justify-content: flex-end;
+}
+
+.fo-cover:is(.fo-pos-top-start, .fo-pos-center-start, .fo-pos-bottom-start) > .fo-cover-inner > * {
+  margin-inline: var(--fo-gutter, 1.5rem) auto;
+}
+
+.fo-cover:is(.fo-pos-top-end, .fo-pos-center-end, .fo-pos-bottom-end) > .fo-cover-inner > * {
+  margin-inline: auto var(--fo-gutter, 1.5rem);
+}
+
+.fo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fo-space-s, 0.75rem);
+}
+
+.fo-buttons.fo-justify-center {
+  justify-content: center;
+}
+
+.fo-buttons.fo-justify-end {
+  justify-content: flex-end;
+}
+
+.fo-buttons.fo-justify-space-between {
+  justify-content: space-between;
+}
+
+@container fo-content (width <= 600px) {
+  .fo-buttons.fo-stack-mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.fo-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-block-size: 24px;
+  min-inline-size: 24px;
+  padding: 0.6em 1.2em;
+  text-align: center;
+}
+
+.fo-button.fo-button-s {
+  padding: 0.4em 0.85em;
+  font-size: 0.875em;
+}
+
+.fo-button.fo-button-l {
+  padding: 0.8em 1.6em;
+  font-size: 1.125em;
+}
+
+.fo-button.fo-button-link {
+  padding-inline: 0;
+}
+
+.fo-button.fo-button-full {
+  flex: 1 1 100%;
+  inline-size: 100%;
+}
+
+.fo-spacer {
+  block-size: var(--fo-spacer, 2rem);
+}
+
+.fo-divider {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 0;
+  border: 0;
+  border-block-start: 1px solid;
+  color: inherit;
+}
+
+.fo-divider.fo-has-text {
+  color: var(--fo-text);
+}
+
+.fo-divider.fo-divider-dots {
+  block-size: auto;
+  border: 0;
+  text-align: center;
+  line-height: 1;
+}
+
+.fo-divider.fo-divider-dots::before {
+  content: "\00b7\2003\00b7\2003\00b7";
+  content: "\00b7\2003\00b7\2003\00b7" / "";
+  font-size: 1.5em;
+}
+
+/* Media blocks ---------------------------------------------------------------------------------------------- */
+
+:where(.fo-image, .fo-gallery, .fo-post-list, .fo-site-logo) img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+:where(.fo-image, .fo-gallery-item, .fo-post-list-image) picture {
+  display: contents;
+}
+
+.fo-image {
+  box-sizing: border-box;
+}
+
+.fo-image.fo-align-start,
+.fo-image.fo-align-center,
+.fo-image.fo-align-end {
+  inline-size: fit-content;
+}
+
+.fo-image.fo-align-start {
+  margin-inline-end: auto;
+  margin-inline-start: 0;
+}
+
+.fo-image.fo-align-center {
+  margin-inline: auto;
+}
+
+.fo-image.fo-align-end {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+
+.fo-image.fo-has-aspect img {
+  inline-size: 100%;
+  aspect-ratio: var(--fo-aspect, auto);
+  object-fit: cover;
+}
+
+.fo-image.fo-rounded img {
+  border-radius: var(--fo-radius, 0.5rem);
+}
+
+.fo-image > a {
+  display: block;
+}
+
+.fo-gallery-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--fo-gallery-cols, 3), minmax(0, 1fr));
+  gap: var(--fo-gap, 0.75rem);
+}
+
+@container fo-content (600px < width <= 1024px) {
+  .fo-gallery-items {
+    grid-template-columns: repeat(var(--fo-gallery-cols-tablet, 3), minmax(0, 1fr));
+  }
+}
+
+@container fo-content (width <= 600px) {
+  .fo-gallery-items {
+    grid-template-columns: repeat(var(--fo-gallery-cols-mobile, 1), minmax(0, 1fr));
+  }
+}
+
+.fo-gallery-item {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.fo-gallery-item > figure {
+  margin: 0;
+}
+
+.fo-gallery.fo-crop .fo-gallery-item img {
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.fo-video video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.fo-audio audio {
+  display: block;
+  inline-size: 100%;
+}
+
+.fo-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fo-space-s, 0.75rem);
+}
+
+.fo-file-button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
+/* Embeds: the figure keeps its aspect ratio (inline style); the placeholder is a centered column that fills it and
+   grows when its text needs more room, and the frame from /_folio/embed.js fills the same box. */
+.fo-embed {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.fo-embed-ph {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fo-space-s, 0.75rem);
+  padding: var(--fo-space-m, 1.5rem);
+  text-align: center;
+}
+
+.fo-embed-ph > p {
+  margin: 0;
+  max-inline-size: 32rem;
+}
+
+.fo-embed-ph > button,
+.fo-embed-ph > a {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
+.fo-embed > iframe {
+  flex: 1 1 0;
+  display: block;
+  inline-size: 100%;
+  min-block-size: 0;
+  border: 0;
+}
+
+/* With a caption the figure drops its ratio and the box above the caption keeps it. */
+.fo-embed:has(> figcaption) {
+  aspect-ratio: auto !important;
+}
+
+.fo-embed:has(> figcaption) > :not(figcaption) {
+  flex: none;
+}
+
+.fo-embed.fo-aspect-16-9 > :not(figcaption) {
+  aspect-ratio: 16 / 9;
+}
+
+.fo-embed.fo-aspect-4-3 > :not(figcaption) {
+  aspect-ratio: 4 / 3;
+}
+
+.fo-embed.fo-aspect-1-1 > :not(figcaption) {
+  aspect-ratio: 1 / 1;
+}
+
+.fo-embed.fo-aspect-9-16 > :not(figcaption) {
+  aspect-ratio: 9 / 16;
+}
+
+/* Widgets and site blocks ----------------------------------------------------------------------------------- */
+
+.fo-post-list-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--fo-post-cols, 3), minmax(0, 1fr));
+  gap: var(--fo-space-l, 2rem);
+}
+
+.fo-post-list.fo-layout-list .fo-post-list-items {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fo-post-list.fo-layout-featured .fo-post-list-item:first-child {
+  grid-column: 1 / -1;
+}
+
+@container fo-content (600px < width <= 1024px) {
+  .fo-post-list:not(.fo-layout-list) .fo-post-list-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container fo-content (width <= 600px) {
+  .fo-post-list .fo-post-list-items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fo-post-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fo-space-xs, 0.5rem);
+  min-inline-size: 0;
+}
+
+.fo-post-list-item > * {
+  margin: 0;
+}
+
+.fo-post-list-image img {
+  inline-size: 100%;
+  aspect-ratio: var(--fo-aspect, 16 / 9);
+  object-fit: cover;
+}
+
+.fo-post-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.75em;
+}
+
+.fo-post-list-more {
+  align-self: flex-start;
+}
+
+.fo-post-list-pagination {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--fo-space-s, 0.75rem);
+  margin-block-start: var(--fo-space-l, 2rem);
+}
+
+.fo-post-list-pagination > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
+.fo-post-list-next {
+  margin-inline-start: auto;
+}
+
+.fo-site-logo img {
+  inline-size: var(--fo-logo-width, 120px);
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.fo-site-logo > a {
+  display: inline-block;
+}
+
+/* Navigation: the list, dropdown submenus as <details>, and the menu toggle for phone containers. */
+.fo-navigation ul,
+.fo-language-switcher ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fo-nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fo-space-xs, 0.5rem) var(--fo-space-m, 1.5rem);
+}
+
+.fo-navigation.fo-nav-vertical .fo-nav-list {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.fo-navigation.fo-justify-center .fo-nav-list {
+  justify-content: center;
+}
+
+.fo-navigation.fo-justify-end .fo-nav-list {
+  justify-content: flex-end;
+}
+
+.fo-nav-item {
+  position: relative;
+}
+
+.fo-nav-item > a,
+.fo-nav-sub > summary,
+.fo-nav-toggle > summary,
+.fo-lang-list a,
+.fo-lang-dropdown > summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  min-inline-size: 24px;
+  padding-block: 0.25em;
+}
+
+.fo-nav-sub > summary,
+.fo-nav-toggle > summary,
+.fo-lang-dropdown > summary {
+  cursor: pointer;
+  list-style: none;
+  gap: 0.5em;
+}
+
+.fo-nav-sub > summary::-webkit-details-marker,
+.fo-nav-toggle > summary::-webkit-details-marker,
+.fo-lang-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fo-nav-sub > summary::after,
+.fo-lang-dropdown > summary::after {
+  content: "";
+  inline-size: 0.4em;
+  block-size: 0.4em;
+  margin-block-start: -0.25em;
+  border-inline-end: 2px solid;
+  border-block-end: 2px solid;
+  transform: rotate(45deg);
+}
+
+.fo-nav-sub[open] > summary::after,
+.fo-lang-dropdown[open] > summary::after {
+  margin-block-start: 0.25em;
+  transform: rotate(225deg);
+}
+
+.fo-nav-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fo-space-xs, 0.5rem);
+  padding-inline-start: 1em;
+}
+
+/* Dropdowns of a horizontal menu float below their item; nested ones and vertical menus stay in the flow. */
+.fo-navigation:not(.fo-nav-vertical) > .fo-nav-wide > .fo-nav-list > .fo-nav-item > .fo-nav-sub > .fo-nav-sublist,
+.fo-navigation.fo-collapse-never:not(.fo-nav-vertical) > .fo-nav-list > .fo-nav-item > .fo-nav-sub > .fo-nav-sublist {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 20;
+  min-inline-size: 12rem;
+  padding: var(--fo-space-s, 0.75rem);
+  background-color: var(--fo-nav-sub-bg, var(--fo-color-base, Canvas));
+  color: var(--fo-nav-sub-text, var(--fo-color-contrast, CanvasText));
+}
+
+.fo-nav-toggle > .fo-nav-list {
+  flex-direction: column;
+  align-items: stretch;
+  margin-block-start: var(--fo-space-s, 0.75rem);
+}
+
+.fo-navigation.fo-collapse-mobile > .fo-nav-toggle {
+  display: none;
+}
+
+@container fo-content (width <= 600px) {
+  .fo-navigation.fo-collapse-mobile > .fo-nav-toggle {
+    display: block;
+  }
+
+  .fo-navigation.fo-collapse-mobile > .fo-nav-wide {
+    display: none;
+  }
+}
+
+.fo-lang-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.75em;
+}
+
+.fo-lang-dropdown {
+  position: relative;
+}
+
+.fo-lang-dropdown > .fo-lang-list {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 20;
+  flex-direction: column;
+  min-inline-size: 10rem;
+  padding: var(--fo-space-s, 0.75rem);
+  background-color: var(--fo-nav-sub-bg, var(--fo-color-base, Canvas));
+  color: var(--fo-nav-sub-text, var(--fo-color-contrast, CanvasText));
+}
+
+.fo-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fo-space-xs, 0.5rem);
+}
+
+.fo-search > label:not(.fo-sr) {
+  flex-basis: 100%;
+}
+
+.fo-search > input[type="search"] {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.fo-social-links {
+  list-style: none;
+  /* No margins here: the flow rules give it the gap above and center it like other blocks. */
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fo-space-xs, 0.5rem);
+}
+
+.fo-social-link > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
+.fo-social-links.fo-style-pill .fo-social-link > a {
+  padding: 0.35em 0.85em;
+  border: 1px solid;
+  border-radius: 999px;
+}
+
+.fo-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+/* Editor markers of renderDocument (PLAN 4.7): an unknown block type and a block whose attributes failed. */
+.fo-unknown-block,
+.fo-block-error {
+  box-sizing: border-box;
+  padding: var(--fo-space-s, 0.75rem);
+  border: 1px dashed;
+  font-size: 0.875em;
+}
+
+.fo-block-error {
+  border-color: #b42318;
+}

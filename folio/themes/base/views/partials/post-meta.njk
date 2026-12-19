@@ -1,0 +1,10 @@
+{% set entry = item or post %}
+{% set metaAuthor = theme.settings.showAuthor and not hideAuthor %}
+{% set metaComments = entry.commentCount > 0 %}
+{% if theme.settings.showDate or metaAuthor or metaComments %}
+<p class="entry-meta">
+  {%- if theme.settings.showDate %}<time class="entry-date" datetime="{{ entry.dateIso }}">{{ entry.dateText }}</time>{% endif %}
+  {%- if metaAuthor %} <a class="entry-author" href="{{ entry.author.url | safe_url }}">{{ t('post.by_author', {name: entry.author.name}) }}</a>{% endif %}
+  {%- if metaComments %} <a class="entry-comments" href="{{ entry.url }}#comments">{{ t('comments.title', {count: entry.commentCount}) }}</a>{% endif -%}
+</p>
+{% endif %}

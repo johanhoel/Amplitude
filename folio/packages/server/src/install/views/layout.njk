@@ -1,0 +1,17 @@
+{# The wizard page frame (PLAN 13.2): no scripts, its own stylesheet, every string through t(). #}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ title }} - {{ t('install.title') }}</title>
+<link rel="stylesheet" href="/_folio/install.css">
+</head>
+<body>
+<main class="install">
+<p class="install__brand">{{ t('install.brand') }}</p>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>
