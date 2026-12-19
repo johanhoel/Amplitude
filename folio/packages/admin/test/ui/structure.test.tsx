@@ -13,7 +13,7 @@ import { Spinner } from '../../src/ui/Spinner';
 import { StatusChip } from '../../src/ui/StatusChip';
 import { Tabs } from '../../src/ui/Tabs';
 import { ToastArea, ToastProvider, useToast } from '../../src/ui/Toast';
-import { Toolbar, ToolbarSeparator } from '../../src/ui/Toolbar';
+import { Toolbar, ToolbarSeparator, focusToolbar } from '../../src/ui/Toolbar';
 
 afterEach(() => {
   cleanup();
@@ -28,7 +28,7 @@ const TABS = [
 ];
 
 describe('Tabs', () => {
-  it('has one tab stop, labelled panels and arrow keys that skip disabled tabs', () => {
+  it('has one tab stop, labeled panels and arrow keys that skip disabled tabs', () => {
     render(<Tabs label="Settings" tabs={TABS} />);
     const tab = (name: string) => screen.getByRole('tab', { name });
     expect(screen.getByRole('tablist', { name: 'Settings' })).toBeTruthy();
@@ -83,6 +83,31 @@ describe('Toolbar', () => {
     expect(document.activeElement).toBe(button('Bold'));
     fireEvent.keyDown(button('Bold'), { key: 'ArrowLeft' });
     expect(document.activeElement).toBe(button('Link'));
+  });
+
+  it('leaves the Tab order with tabStop false, and focusToolbar enters at the control used last', () => {
+    render(
+      <Toolbar label="Block tools" tabStop={false}>
+        <IconButton icon={Bold} label="Bold" />
+        <IconButton icon={Italic} label="Italic" />
+      </Toolbar>,
+    );
+    const toolbar = screen.getByRole('toolbar', { name: 'Block tools' });
+    const bold = screen.getByRole('button', { name: 'Bold' });
+    const italic = screen.getByRole('button', { name: 'Italic' });
+    expect([bold.tabIndex, italic.tabIndex]).toEqual([-1, -1]);
+    expect(focusToolbar(toolbar)).toBe(true);
+    expect(document.activeElement).toBe(bold);
+    fireEvent.keyDown(bold, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(italic);
+    expect([bold.tabIndex, italic.tabIndex]).toEqual([-1, -1]);
+    bold.blur();
+    italic.blur();
+    expect(focusToolbar(toolbar)).toBe(true);
+    expect(document.activeElement).toBe(italic);
+    expect(focusToolbar(toolbar, 'first')).toBe(true);
+    expect(document.activeElement).toBe(bold);
+    expect(focusToolbar(null)).toBe(false);
   });
 
   it('follows the reading direction in right-to-left text', () => {
@@ -233,7 +258,7 @@ describe('Toast', () => {
     );
   }
 
-  it('shows a toast in the labelled area, announces it and removes it after the timeout', () => {
+  it('shows a toast in the labeled area, announces it and removes it after the timeout', () => {
     vi.useFakeTimers();
     render(
       <Shell>

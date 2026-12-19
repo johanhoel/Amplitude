@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { createUser } from '../../src/auth/invites.js';
 import { signIn, type TestSite } from '../support.js';
 
-export const USER_PASSWORD = 'a long and quiet harbour evening';
+export const USER_PASSWORD = 'a long and quiet harbor evening';
 
 export async function makeUser(login: string, role: Role): Promise<User> {
   const { user } = await createUser(

@@ -1,5 +1,5 @@
 // Admin translations (PLAN 11.1, 12.13, 13.1). The admin loads GET /api/v1/i18n/bundle for the user's admin
-// language before the first render; the English catalogs of locales/admin/*/en.json are bundled in as the text
+// language before the first render; the English catalogs of locales/admin/**/en.json are bundled in as the text
 // shown when the bundle cannot load, and as the last fallback for a key the bundle lacks.
 // useT() keeps its name: every screen calls it.
 import {
@@ -35,7 +35,7 @@ export interface AdminI18n {
   formatNumber(n: number, opts?: Intl.NumberFormatOptions): string;
 }
 
-const englishFiles = import.meta.glob<Record<string, Message>>('../../../../locales/admin/*/en.json', {
+const englishFiles = import.meta.glob<Record<string, Message>>('../../../../locales/admin/**/en.json', {
   eager: true,
   import: 'default',
 });

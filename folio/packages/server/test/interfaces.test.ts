@@ -22,7 +22,8 @@ import { addAction } from '../src/runtime/hooks.js';
 import { queryPosts } from '../src/site/query.js';
 import { activeTheme } from '../src/themes/loader.js';
 import { resolveTemplateForPost } from '../src/templates/registry.js';
-import { installSite, makeSite, type TestSite } from './support.js';
+import { EDITOR_FEATURES } from '../src/api/posts.js';
+import { installSite, makeSite, signIn, type TestSite } from './support.js';
 
 let site: TestSite;
 
@@ -93,5 +94,24 @@ describe('3.5 stubs', () => {
     const res = await request(site.app).get('/no-such-page/');
     expect(res.status).toBe(404);
     await vi.waitFor(() => expect(seen).toEqual(['en']));
+  });
+});
+
+describe('the features of GET /api/v1/editor/context', () => {
+  it('are on exactly for the routes the server serves, so the editor never asks for a 501', async () => {
+    await installSite(site);
+    const { agent, csrf } = await signIn(site);
+    const context = await agent.get('/api/v1/editor/context');
+    expect(context.status).toBe(200);
+    expect(context.body.features).toEqual(EDITOR_FEATURES);
+    const routes: Record<keyof typeof EDITOR_FEATURES, () => Promise<request.Response>> = {
+      tokens: () => agent.get('/api/v1/tokens'),
+      blockRender: () => agent.post('/api/v1/blocks/render').set('X-Folio-CSRF', csrf).send({ block: { id: 'b_x000000001', type: 'core/paragraph', attrs: {} } }),
+      users: () => agent.get('/api/v1/users'),
+    };
+    for (const [feature, call] of Object.entries(routes)) {
+      const res = await call();
+      expect(res.status === 501, `${feature} answers ${res.status}`).toBe(!context.body.features[feature]);
+    }
   });
 });

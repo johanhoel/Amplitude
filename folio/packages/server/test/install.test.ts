@@ -63,6 +63,8 @@ describe('install wizard', () => {
     const form = await agent.get('/install/site?lang=en');
     expect(form.status).toBe(200);
     expect(form.text).toContain('Administrator account');
+    // TZ unset: UTC is offered and chosen, not the first zone of the list (Africa/Abidjan).
+    expect(form.text).toContain('<option value="UTC" selected>UTC</option>');
     expect(form.text).toMatch(/id="start-starter"[^>]*disabled/);
     const token = hiddenField(form.text, '_token');
     const fields = {

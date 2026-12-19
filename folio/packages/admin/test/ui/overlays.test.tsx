@@ -41,7 +41,7 @@ function PopoverDemo({ onClose }: { onClose?: (reason: string) => void }) {
 }
 
 describe('Popover', () => {
-  it('opens as a labelled dialog, focuses its first control and returns focus on Escape', () => {
+  it('opens as a labeled dialog, focuses its first control and returns focus on Escape', () => {
     const onClose = vi.fn();
     render(<PopoverDemo onClose={onClose} />);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -200,6 +200,36 @@ describe('layers', () => {
     fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(openLayerCount()).toBe(0);
+  });
+});
+
+describe('Modal focus', () => {
+  it('keeps focus in the field being typed in when the dialog re-renders', () => {
+    function Demo() {
+      const [alt, setAlt] = useState('');
+      const [caption, setCaption] = useState('');
+      return (
+        <Modal open onClose={() => undefined} title="Media details">
+          <label>
+            Alt text <input value={alt} onChange={(event) => setAlt(event.target.value)} />
+          </label>
+          <label>
+            Caption <input value={caption} onChange={(event) => setCaption(event.target.value)} />
+          </label>
+        </Modal>
+      );
+    }
+    render(<Demo />);
+    const alt = screen.getByRole('textbox', { name: 'Alt text' });
+    const caption = screen.getByRole('textbox', { name: 'Caption' });
+    expect(document.activeElement).toBe(alt);
+    caption.focus();
+    fireEvent.change(caption, { target: { value: 'M' } });
+    expect(document.activeElement).toBe(caption);
+    fireEvent.change(caption, { target: { value: 'Morning light' } });
+    expect(document.activeElement).toBe(caption);
+    expect((caption as HTMLInputElement).value).toBe('Morning light');
+    expect((alt as HTMLInputElement).value).toBe('');
   });
 });
 

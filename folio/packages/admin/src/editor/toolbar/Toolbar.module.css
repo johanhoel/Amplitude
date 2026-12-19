@@ -1,0 +1,158 @@
+/* The block toolbar and the top bar (PLAN 12.8, 12.10). Controls come from the UI kit and stay 24x24 at least. */
+
+.blockToolbar {
+  z-index: 25;
+  box-shadow: var(--fo-shadow);
+  border-radius: var(--fo-radius);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+}
+
+.blockToolbar [role='toolbar'] {
+  flex-wrap: nowrap;
+}
+
+.switcher svg:last-child:not(:first-child) {
+  display: none;
+}
+
+.altBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: var(--fo-target-min);
+  padding: 0 0.5em;
+  border: 1px solid var(--fo-notice-warning-accent);
+  border-radius: var(--fo-radius);
+  background: var(--fo-notice-warning-bg);
+  color: var(--fo-text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.altBadge:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 1px;
+}
+
+/* Top bar. */
+
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: var(--fo-bar-height);
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--fo-border-subtle);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+}
+
+.topStart,
+.topEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.topStart [role='toolbar'] {
+  border-color: transparent;
+}
+
+.primaryToggle[aria-pressed='false'] {
+  background: var(--fo-primary);
+  color: var(--fo-on-primary);
+}
+
+.devices {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.devices [aria-pressed='true'] {
+  background: var(--fo-text);
+  color: var(--fo-surface);
+}
+
+.topStart [aria-pressed='true'] {
+  background: var(--fo-text);
+  color: var(--fo-surface);
+}
+
+.topEnd > [aria-pressed='true'] {
+  background: var(--fo-text);
+  color: var(--fo-surface);
+}
+
+.divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 0;
+  background: var(--fo-border-subtle);
+}
+
+.status {
+  min-width: 6rem;
+  color: var(--fo-text-muted);
+  white-space: nowrap;
+}
+
+.saveErrors {
+  flex-basis: 100%;
+}
+
+.errorList,
+.altList {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.errorList li,
+.altList li {
+  margin: 0.25rem 0;
+}
+
+.linkButton {
+  display: inline;
+  min-height: var(--fo-target-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fo-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkButton:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+/* Pre-publish panel. */
+
+.publishFacts {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.publishFacts div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.publishFacts dt {
+  min-width: 7rem;
+  font-weight: 600;
+}
+
+.publishFacts dd {
+  margin: 0;
+}

@@ -13,7 +13,7 @@ import { initI18n } from '../../src/i18n/catalogs.js';
 import { resetPasswordAttempts } from '../../src/site/password.js';
 import { installSite, makeSite, type TestSite } from '../support.js';
 
-export const OTHER_PASSWORD = 'a long and quiet harbour evening';
+export const OTHER_PASSWORD = 'a long and quiet harbor evening';
 
 export interface SiteFixture {
   site: TestSite;
@@ -28,7 +28,7 @@ export async function siteFixture(): Promise<SiteFixture> {
   const site = await makeSite();
   initI18n({ db: site.db, log: site.log, dataDir: site.dir });
   const admin = await installSite(site, {
-    siteTitle: 'Harbour Notes',
+    siteTitle: 'Harbor Notes',
     tagline: 'Notes from the quay',
     login: 'keeper',
     email: 'keeper@site.test',

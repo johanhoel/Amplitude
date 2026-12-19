@@ -1,5 +1,5 @@
 // Style attributes to classes and custom properties (PLAN 4.3, 4.8 rule 3). Values are enum members, integers
-// and regex-checked colours only; anything else is dropped, so no free CSS reaches a page.
+// and regex-checked colors only; anything else is dropped, so no free CSS reaches a page.
 import type { BlockDef } from '../registry/types.js';
 import {
   ANCHOR_RE,
@@ -19,7 +19,7 @@ const VALUE_CHARS = /^[a-zA-Z0-9 .,%#()/*+_-]*$/;
 const FUNCTIONS = /([a-zA-Z-]+)\s*\(/g;
 const ALLOWED_FUNCTIONS = new Set(['var', 'calc', 'min', 'max', 'clamp']);
 
-/** True when a value may go into a style attribute: plain tokens, numbers, hex colours and var/calc/min/max/clamp. */
+/** True when a value may go into a style attribute: plain tokens, numbers, hex colors and var/calc/min/max/clamp. */
 export function isSafeCssValue(value: string): boolean {
   if (value.length > 200 || !VALUE_CHARS.test(value)) return false;
   for (const m of value.matchAll(FUNCTIONS)) {
@@ -50,7 +50,7 @@ export function blockClass(type: string): string {
   return ns === 'core' ? `fo-${name ?? ''}` : `fo-${ns ?? ''}-${name ?? ''}`;
 }
 
-/** A ColorRef as a CSS value: `var(--fo-color-<slug>)` or the hex colour. Null when it fails both checks. */
+/** A ColorRef as a CSS value: `var(--fo-color-<slug>)` or the hex color. Null when it fails both checks. */
 export function colorValue(ref: ColorRef | undefined): string | null {
   if (ref === undefined) return null;
   if (HEX_COLOR_RE.test(ref)) return ref;

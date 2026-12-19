@@ -48,7 +48,7 @@ describe('GET /api/v1/media', () => {
 
   it('filters by kind, search, month, attachment and ids', async () => {
     const post = addPost(site, { authorId: 1 });
-    const harbour = await uploaded(admin, 'harbour.png', { alt: 'Boats at rest' });
+    const harbor = await uploaded(admin, 'harbor.png', { alt: 'Boats at rest' });
     const attached = await uploaded(admin, 'market.png', { attachTo: String(post) });
     const pdf = await upload(admin, Buffer.from('%PDF-1.4\n%%EOF\n'), 'menu.pdf');
     expect(pdf.status).toBe(201);
@@ -56,12 +56,12 @@ describe('GET /api/v1/media', () => {
 
     expect(await ids('kind=document')).toEqual([pdf.body.id]);
     expect(await ids('kind=image,document')).toHaveLength(3);
-    expect(await ids('search=boats')).toEqual([harbour.id]);
+    expect(await ids('search=boats')).toEqual([harbor.id]);
     expect(await ids('search=MARKET')).toEqual([attached.id]);
     expect(await ids('search=%25')).toEqual([]);
     expect(await ids(`attachedTo=${post}`)).toEqual([attached.id]);
-    expect(await ids('attachedTo=0')).toEqual([pdf.body.id, harbour.id]);
-    expect(await ids(`ids=${harbour.id},${pdf.body.id}`)).toEqual([pdf.body.id, harbour.id]);
+    expect(await ids('attachedTo=0')).toEqual([pdf.body.id, harbor.id]);
+    expect(await ids(`ids=${harbor.id},${pdf.body.id}`)).toEqual([pdf.body.id, harbor.id]);
     const now = new Date();
     const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
     expect(await ids(`month=${month}`)).toHaveLength(3);
@@ -97,8 +97,8 @@ describe('GET /api/v1/media/:id', () => {
   it('leaves out the titles of posts the caller may not read (6.3 read_post)', async () => {
     await makeUser('arne', 'author');
     const author = await signInAs(site, 'arne');
-    const m = await uploaded(admin, 'harbour.png');
-    const open = addPost(site, { authorId: 1, title: 'Harbour open day', status: 'published' });
+    const m = await uploaded(admin, 'harbor.png');
+    const open = addPost(site, { authorId: 1, title: 'Harbor open day', status: 'published' });
     const hidden = addPost(site, { authorId: 1, title: 'Secret merger', status: 'private' });
     const draftPage = addPost(site, { authorId: 1, title: 'Unannounced page', type: 'page' });
     site.db.prepare('INSERT INTO media_usage (post_id, media_id) VALUES (?, ?), (?, ?), (?, ?)').run(open, m.id, hidden, m.id, draftPage, m.id);
@@ -106,13 +106,13 @@ describe('GET /api/v1/media/:id', () => {
     const theirs = await author.agent.get(`/api/v1/media/${m.id}`);
     expect(theirs.status).toBe(200);
     expect(theirs.body.usage).toEqual([
-      { postId: open, title: 'Harbour open day' },
+      { postId: open, title: 'Harbor open day' },
       { postId: hidden, title: '' },
       { postId: draftPage, title: '' },
     ]);
     // The administrator may read them all.
     const mine = await admin.agent.get(`/api/v1/media/${m.id}`);
-    expect(mine.body.usage.map((u: { title: string }) => u.title)).toEqual(['Harbour open day', 'Secret merger', 'Unannounced page']);
+    expect(mine.body.usage.map((u: { title: string }) => u.title)).toEqual(['Harbor open day', 'Secret merger', 'Unannounced page']);
 
     // The 409 of a delete names such a post by its id only.
     const own = await uploaded(author, 'own.png');

@@ -22,7 +22,7 @@ interface Challenge {
 /**
  * Login at /admin/login (PLAN 13.1, 13.11, D44): a login or an email address and the password, with the
  * autocomplete tokens password managers need, then the challenge step when a plugin asks for a second factor
- * (9.11). It follows the system colour scheme. Lost password and the privacy link come in P2.
+ * (9.11). It follows the system color scheme. Lost password and the privacy link come in P2.
  */
 export function LoginScreen() {
   const t = useT();
@@ -132,7 +132,10 @@ function PasswordForm({ onChallenge }: { onChallenge(challenge: Challenge): void
   );
 }
 
-/** Field types the challenge step can show before SchemaForm exists (P1): one-line codes. */
+/**
+ * Field types the challenge step shows: one-line codes (a TOTP code, a recovery code). It renders these few inputs
+ * itself rather than through SchemaForm, so the login screen imports only the controls it shows.
+ */
 const CODE_FIELD_TYPES = new Set(['text', 'number', 'integer', 'secret']);
 
 /** Challenge and field labels arrive translated (core translates plugin text, 9.6); '=' marks literal text. */

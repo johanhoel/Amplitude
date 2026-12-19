@@ -1,5 +1,5 @@
 /*
- * Base theme: type, colour and spacing of blocks (templates.md 3.5). Loaded on the site and in the editor canvas.
+ * Base theme: type, color and spacing of blocks (templates.md 3.5). Loaded on the site and in the editor canvas.
  * Every rule sits under .fo-content and names tokens only, so child themes restyle through tokens. Layout, widths
  * and grids are in blocks.css.
  */
@@ -89,7 +89,7 @@
   outline-offset: 2px;
 }
 
-/* Areas with their own colours: links and outline or link buttons take the text colour of the area. */
+/* Areas with their own colors: links and outline or link buttons take the text color of the area. */
 .fo-content :where(.fo-cover, .fo-has-bg.fo-has-text) a:not(.fo-button-fill) {
   color: currentColor;
 }
@@ -203,7 +203,7 @@
 }
 
 /* The fade runs into hover and focus only. On the button itself it also ran at page load, from the browser's link
-   blue to the button's own colours, so a white label on a cover showed blue for a moment. */
+   blue to the button's own colors, so a white label on a cover showed blue for a moment. */
 .fo-content .fo-button:is(:hover, :focus-visible) {
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }

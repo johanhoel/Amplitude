@@ -27,6 +27,8 @@ export interface ServerOptions {
   password?: string;
   /** Extra FOLIO_* variables or TZ, such as `{FOLIO_ALLOW_PRIVATE_WEBHOOKS: '1'}`. */
   env?: Record<string, string>;
+  /** Start the server's clock at this time, such as FIXED_TIME (e2e-server.mjs --clock). Default: the real clock. */
+  clock?: string;
 }
 
 /** What e2e-server.mjs prints once the server answers. */
@@ -90,6 +92,7 @@ export async function startServer(opts: ServerOptions): Promise<FolioServer> {
   const args = [serverScript, '--stop-on-stdin-end'];
   if (password !== null) args.push('--demo', '--password', password);
   for (const [key, value] of Object.entries(opts.env ?? {})) args.push('--env', `${key}=${value}`);
+  if (opts.clock !== undefined) args.push('--clock', opts.clock);
   if (process.env['FOLIO_E2E_VERBOSE'] === '1') args.push('--verbose');
 
   const child = spawn(process.execPath, args, { stdio: ['pipe', 'pipe', 'pipe'] });
@@ -124,21 +127,30 @@ export async function startServer(opts: ServerOptions): Promise<FolioServer> {
 export interface DemoServer {
   url: string;
   password: string;
+  /** The server's FOLIO_DATA_DIR, for a spec that must write what the API refuses (helpers/database.ts). */
+  dataDir: string;
+}
+
+/** The worker options a project sets in playwright.config.ts. */
+export interface ServerWorkerOptions {
+  /** The worker's demo server starts its clock at this time; the screenshots project sets FIXED_TIME (17.1). */
+  serverClock: string | undefined;
 }
 
 /**
  * The fixture every spec except the install specs uses: `import {test, expect} from '../helpers/server.js'`.
  * The demo content (packages/server/demo) arrives in P1; until then the fixture fails with that message.
  */
-export const test = base.extend<Record<never, never>, { folio: DemoServer }>({
+export const test = base.extend<Record<never, never>, { folio: DemoServer } & ServerWorkerOptions>({
+  serverClock: [undefined, { scope: 'worker', option: true }],
   folio: [
-    async ({}, use) => {
-      const server = await startServer({ demo: true });
+    async ({ serverClock }, use) => {
+      const server = await startServer({ demo: true, clock: serverClock });
       try {
         if (!server.installed || server.password === null) {
           throw new Error('The demo site (FOLIO_DEMO=1, packages/server/demo) is not implemented until P1');
         }
-        await use({ url: server.url, password: server.password });
+        await use({ url: server.url, password: server.password, dataDir: server.dataDir });
       } finally {
         await server.stop();
       }

@@ -1,9 +1,17 @@
-import type { BlockEditModule } from '../editor/api';
+// core/column (PLAN 4.5, 12.7): one column of core/columns; its children render straight into it.
+import type { ColumnAttrs } from '@folio/shared/blocks';
+import { defineModule, mod, useAttrs, useRootProps } from './common';
 
-/** Edit module for `core/column` (PLAN 12.5). W2 writes Edit, Inspector and Toolbar in P1; until then the canvas shows an empty root. */
-export const columnEdit: BlockEditModule = {
+export const columnEdit = defineModule<ColumnAttrs>({
   type: 'core/column',
-  Edit({ shellProps }) {
-    return <div {...shellProps} className={`fo-column ${shellProps.className}`} />;
+  Edit(p) {
+    const a = useAttrs(p);
+    const root = useRootProps(p, a, { class: [mod('valign', a.vAlign, 'inherit')] });
+    const { InnerBlocks } = p;
+    return (
+      <div {...root}>
+        <InnerBlocks />
+      </div>
+    );
   },
-};
+});

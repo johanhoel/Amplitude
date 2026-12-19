@@ -1,7 +1,7 @@
 // Open layers (dialogs, popovers, menus, tooltips) in the order they opened (PLAN 13.11). Escape closes the newest
 // one only, a dialog traps Tab only while no newer dialog is open, and a popover opened inside a dialog renders
 // inside that dialog's element, so aria-modal does not hide it from screen readers.
-import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useMemo, type ReactNode } from 'react';
 
 interface Layer {
   id: string;
@@ -45,7 +45,8 @@ export interface LayerHandle {
   isTop(): boolean;
 }
 
-/** Puts a layer on the stack while `open` is true. */
+/** Puts a layer on the stack while `open` is true. The handle keeps its identity across renders, so effects that
+ * list it as a dependency (the Modal focus effect) do not rerun on every render. */
 export function useLayer(open: boolean, options: LayerOptions = {}): LayerHandle {
   const id = useId();
   const escape = useEffectEvent(() => options.onEscape?.());
@@ -71,7 +72,7 @@ export function useLayer(open: boolean, options: LayerOptions = {}): LayerHandle
     }
     return false;
   }, [id]);
-  return { isTop, isTopModal };
+  return useMemo(() => ({ isTop, isTopModal }), [isTop, isTopModal]);
 }
 
 /** The number of open layers; tests use it to check that everything closed. */

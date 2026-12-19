@@ -25,12 +25,12 @@ function cookieOf(res: request.Response): string {
 
 describe('password-protected posts', () => {
   it('shows the form instead of the body, and nothing of the body in lists, meta or search', async () => {
-    const saved = await f.save({ title: 'Locked', password: 'open sesame', excerpt: 'Secret excerpt', doc: doc(paragraph('Hidden harbour words.')) });
+    const saved = await f.save({ title: 'Locked', password: 'open sesame', excerpt: 'Secret excerpt', doc: doc(paragraph('Hidden harbor words.')) });
     const page = await request(f.app).get(pathOf(saved));
     expect(page.status).toBe(200);
     expect(page.text).toContain('<form class="password-form" method="post"');
     expect(page.text).toContain('This content is protected');
-    expect(page.text).not.toContain('Hidden harbour words.');
+    expect(page.text).not.toContain('Hidden harbor words.');
     expect(page.text).not.toContain('Secret excerpt');
     const home = await request(f.app).get('/');
     expect(home.text).toContain('Locked');
@@ -40,7 +40,7 @@ describe('password-protected posts', () => {
   });
 
   it('unlocks with the right password for this post only, and locks again after a new password', async () => {
-    const saved = await f.save({ title: 'Locked', password: 'open sesame', doc: doc(paragraph('Hidden harbour words.')) });
+    const saved = await f.save({ title: 'Locked', password: 'open sesame', doc: doc(paragraph('Hidden harbor words.')) });
     const other = await f.save({ title: 'Also locked', password: 'open sesame', doc: doc(paragraph('Other words.')) });
     const path = pathOf(saved);
     const page = await request(f.app).get(path);
@@ -62,14 +62,14 @@ describe('password-protected posts', () => {
     const cookie = cookieOf(right);
 
     const open = await request(f.app).get(path).set('Cookie', cookie);
-    expect(open.text).toContain('Hidden harbour words.');
+    expect(open.text).toContain('Hidden harbor words.');
     expect(open.headers['cache-control']).toBe('private, no-store');
     const stillLocked = await request(f.app).get(pathOf(other)).set('Cookie', cookie);
     expect(stillLocked.text).not.toContain('Other words.');
 
     await f.save({ id: saved.post.id, title: 'Locked', password: 'a new one' } as never);
     const relocked = await request(f.app).get(path).set('Cookie', cookie);
-    expect(relocked.text).not.toContain('Hidden harbour words.');
+    expect(relocked.text).not.toContain('Hidden harbor words.');
   });
 
   it('refuses a missing or forged form token', async () => {
@@ -93,10 +93,10 @@ describe('password-protected posts', () => {
   });
 
   it('a forged cookie does not unlock', async () => {
-    const saved = await f.save({ title: 'Locked', password: 'open sesame', doc: doc(paragraph('Hidden harbour words.')) });
+    const saved = await f.save({ title: 'Locked', password: 'open sesame', doc: doc(paragraph('Hidden harbor words.')) });
     const forged = `folio_pp_${saved.post.id}=${Date.now() + 1000}.AAAA`;
     const res = await request(f.app).get(pathOf(saved)).set('Cookie', forged);
-    expect(res.text).not.toContain('Hidden harbour words.');
+    expect(res.text).not.toContain('Hidden harbor words.');
   });
 });
 

@@ -13,17 +13,17 @@ import { png, upload } from './helpers.js';
 
 const info: MediaInfo = {
   id: 7,
-  url: '/uploads/2026/12/harbour-x7k2p9.jpg',
+  url: '/uploads/2026/12/harbor-x7k2p9.jpg',
   mime: 'image/jpeg',
   width: 2400,
   height: 1600,
-  alt: 'Harbour',
+  alt: 'Harbor',
   focal: { x: 0.5, y: 0.5 },
   sizes: {
-    thumbnail: { file: '2026/12/harbour-x7k2p9-300x300.jpg', width: 300, height: 300, filesize: 1 },
-    medium: { file: '2026/12/harbour-x7k2p9-768x512.jpg', width: 768, height: 512, filesize: 1 },
-    large: { file: '2026/12/harbour-x7k2p9-1280x853.jpg', width: 1280, height: 853, filesize: 1 },
-    xlarge: { file: '2026/12/harbour-x7k2p9-1920x1280.jpg', width: 1920, height: 1280, filesize: 1 },
+    thumbnail: { file: '2026/12/harbor-x7k2p9-300x300.jpg', width: 300, height: 300, filesize: 1 },
+    medium: { file: '2026/12/harbor-x7k2p9-768x512.jpg', width: 768, height: 512, filesize: 1 },
+    large: { file: '2026/12/harbor-x7k2p9-1280x853.jpg', width: 1280, height: 853, filesize: 1 },
+    xlarge: { file: '2026/12/harbor-x7k2p9-1920x1280.jpg', width: 1920, height: 1280, filesize: 1 },
   },
   variants: {},
 };
@@ -31,10 +31,10 @@ const info: MediaInfo = {
 describe('imageSources', () => {
   it('gives the size as src with a srcset over every size of the same shape', () => {
     expect(imageSources(info, 'large')).toEqual({
-      src: '/uploads/2026/12/harbour-x7k2p9-1280x853.jpg',
+      src: '/uploads/2026/12/harbor-x7k2p9-1280x853.jpg',
       srcset:
-        '/uploads/2026/12/harbour-x7k2p9-768x512.jpg 768w, /uploads/2026/12/harbour-x7k2p9-1280x853.jpg 1280w, ' +
-        '/uploads/2026/12/harbour-x7k2p9-1920x1280.jpg 1920w, /uploads/2026/12/harbour-x7k2p9.jpg 2400w',
+        '/uploads/2026/12/harbor-x7k2p9-768x512.jpg 768w, /uploads/2026/12/harbor-x7k2p9-1280x853.jpg 1280w, ' +
+        '/uploads/2026/12/harbor-x7k2p9-1920x1280.jpg 1920w, /uploads/2026/12/harbor-x7k2p9.jpg 2400w',
       sizes: '(max-width: 1280px) 100vw, 1280px',
       width: 1280,
       height: 853,
@@ -49,8 +49,8 @@ describe('imageSources', () => {
   it('keeps the cropped thumbnail out of a wide srcset, and the wide sizes out of the thumbnail', () => {
     expect(imageSources(info, 'xlarge').srcset).not.toContain('300x300');
     expect(imageSources(info, 'thumbnail')).toMatchObject({
-      src: '/uploads/2026/12/harbour-x7k2p9-300x300.jpg',
-      srcset: '/uploads/2026/12/harbour-x7k2p9-300x300.jpg 300w',
+      src: '/uploads/2026/12/harbor-x7k2p9-300x300.jpg',
+      srcset: '/uploads/2026/12/harbor-x7k2p9-300x300.jpg 300w',
       width: 300,
       height: 300,
     });
@@ -84,8 +84,8 @@ describe('imageSources', () => {
       sources: [{ type: 'image/webp', srcset: `${ctx.media.url.replace(/\.jpg$/, '.webp')} 2400w` }],
     }));
     const out = await filteredImageSources(info, 'large');
-    expect(out.sources).toEqual([{ type: 'image/webp', srcset: '/uploads/2026/12/harbour-x7k2p9.webp 2400w' }]);
-    expect(out.src).toBe('/uploads/2026/12/harbour-x7k2p9-1280x853.jpg');
+    expect(out.sources).toEqual([{ type: 'image/webp', srcset: '/uploads/2026/12/harbor-x7k2p9.webp 2400w' }]);
+    expect(out.src).toBe('/uploads/2026/12/harbor-x7k2p9-1280x853.jpg');
   });
 });
 
@@ -121,8 +121,8 @@ describe('serveUploads', () => {
     site = await makeSite();
     const root = site.paths.uploads;
     mkdirSync(join(root, '2026', '12'), { recursive: true });
-    writeFileSync(join(root, '2026', '12', 'harbour-x7k2p9.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0]));
-    writeFileSync(join(root, '2026', '12', 'harbour-x7k2p9-768x512.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0]));
+    writeFileSync(join(root, '2026', '12', 'harbor-x7k2p9.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0]));
+    writeFileSync(join(root, '2026', '12', 'harbor-x7k2p9-768x512.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0]));
     writeFileSync(join(root, '2026', '12', 'menu-abc123.pdf'), '%PDF-1.4\n');
     writeFileSync(join(root, '2026', '12', 'notes-abc123.txt'), 'plain words');
     writeFileSync(join(root, '2026', '12', 'clip-abc123.mp4'), Buffer.alloc(16));
@@ -142,14 +142,14 @@ describe('serveUploads', () => {
   const SANDBOX = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox";
 
   it('serves images inline with nosniff and the sandbox CSP; sizes cache for a year', async () => {
-    const original = await request(app).get('/uploads/2026/12/harbour-x7k2p9.jpg');
+    const original = await request(app).get('/uploads/2026/12/harbor-x7k2p9.jpg');
     expect(original.status).toBe(200);
     expect(original.headers['content-type']).toBe('image/jpeg');
     expect(original.headers['x-content-type-options']).toBe('nosniff');
     expect(original.headers['content-security-policy']).toBe(SANDBOX);
     expect(original.headers['content-disposition']).toBeUndefined();
     expect(original.headers['cache-control']).toBe('public, max-age=86400');
-    const size = await request(app).get('/uploads/2026/12/harbour-x7k2p9-768x512.jpg');
+    const size = await request(app).get('/uploads/2026/12/harbor-x7k2p9-768x512.jpg');
     expect(size.headers['cache-control']).toBe('public, max-age=31536000, immutable');
     const video = await request(app).get('/uploads/2026/12/clip-abc123.mp4');
     expect(video.headers['content-type']).toBe('video/mp4');
@@ -189,7 +189,7 @@ describe('serveUploads', () => {
   });
 
   it('answers only GET and HEAD', async () => {
-    expect((await request(app).head('/uploads/2026/12/harbour-x7k2p9.jpg')).status).toBe(200);
-    expect((await request(app).post('/uploads/2026/12/harbour-x7k2p9.jpg')).status).toBe(405);
+    expect((await request(app).head('/uploads/2026/12/harbor-x7k2p9.jpg')).status).toBe(200);
+    expect((await request(app).post('/uploads/2026/12/harbor-x7k2p9.jpg')).status).toBe(405);
   });
 });

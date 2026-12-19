@@ -128,7 +128,7 @@ Font sizes:
 
 Every theme defines the eight required slugs (8.6.2) in this order. Name keys are `palette.<slug>` ("Background",
 "Surface", "Text", "Muted text", "Border", "Accent", "Text on accent", "Second accent"). `accent-2` is for
-decoration (dividers, highlights, chart bars, icon colour); it is never used for body text.
+decoration (dividers, highlights, chart bars, icon color); it is never used for body text.
 
 | Theme | base | surface | contrast | muted | border | accent | accent-contrast | accent-2 |
 |---|---|---|---|---|---|---|---|---|
@@ -143,7 +143,7 @@ text). `border` is for decoration only (dividers, card edges, table lines): at a
 for anything a visitor must see to use a control (section 2.5).
 
 A W6 test (`packages/server/test/site/themes.test.ts`) computes these ratios from each merged `theme.json`, and
-again with each starter's `themeSettings` colours on top (section 7: `restaurant`, `portfolio`), and fails when:
+again with each starter's `themeSettings` colors on top (section 7: `restaurant`, `portfolio`), and fails when:
 
 | Pair | Minimum | Why | Lowest today |
 |---|---|---|---|
@@ -154,7 +154,7 @@ again with each starter's `themeSettings` colours on top (section 7: `restaurant
 | `accent` (focus ring) and `muted` (input border) on `base` and `surface` | 3 | non-text contrast (1.4.11) | 4.55 |
 
 The last row follows from the first two today; it is tested on its own so a change to one rule cannot drop the
-other. The embed placeholders of section 2.7 use only these pairs. No palette colour changed with the accessibility
+other. The embed placeholders of section 2.7 use only these pairs. No palette color changed with the accessibility
 work of section 2.5; any later change reruns this test.
 
 ### 2.4 Widths
@@ -167,10 +167,10 @@ work of section 2.5; any later change reruns this test.
 | `harbor` | `44rem` | `74rem` |
 | `fjord` | `38rem` | `68rem` |
 
-### 2.5 Accessibility and behaviour
+### 2.5 Accessibility and behavior
 
 The target is WCAG 2.2 AA (PLAN D59) for `base` and the four children: every view of section 3.3, every layout,
-every page template and pattern, with the plugins on and off. Colours are checked in section 2.3, images are in
+every page template and pattern, with the plugins on and off. Colors are checked in section 2.3, images are in
 section 2.6 and embeds in section 2.7; the checks that hold the rest are in section 10.
 
 Structure:
@@ -195,9 +195,9 @@ Focus and targets:
 
 - Focus outline on `:focus-visible`: `outline: 2px solid var(--fo-focus, var(--fo-color-accent)); outline-offset:
   2px`, never removed. `accent` reaches 3:1 against `base` and `surface` in every palette (section 2.3). Where the
-  background is something else, the ring takes the text colour of the area: `--fo-focus: currentColor` on
-  `.fo-cover`, on blocks that set both a background and a text colour (`fo-has-bg fo-has-text`, 4.3), and in the
-  header, footer and top bar when their background setting is `contrast` or `accent`. The text colour of those
+  background is something else, the ring takes the text color of the area: `--fo-focus: currentColor` on
+  `.fo-cover`, on blocks that set both a background and a text color (`fo-has-bg fo-has-text`, 4.3), and in the
+  header, footer and top bar when their background setting is `contrast` or `accent`. The text color of those
   areas reaches 4.5:1 on their background, so the ring reaches 3:1 there too.
 - Focus is never hidden behind a sticky header (2.4.11). With `headerSticky`, `site.css` gives the header a known
   block size, `--fo-header-height` (base: `4.5rem` for the `left` and `split` layouts, `8rem` for `centered`; the
@@ -230,19 +230,19 @@ Menus and the language switcher:
   hover or focus must be dismissible with Escape (1.4.13), which needs a script; `core/post-list` writes its item
   titles as `h3`.
 
-Motion, text and colour:
+Motion, text and color:
 
 - `prefers-reduced-motion: reduce` turns off every transition, `scroll-behavior: smooth` and studio's hover zoom.
-  No theme animates beyond 150 ms colour and transform transitions on hover and focus, and nothing moves on its
+  No theme animates beyond 150 ms color and transform transitions on hover and focus, and nothing moves on its
   own.
 - Nothing that holds text has a fixed height, so text grows to 200% and takes the 1.4.12 spacing overrides, and
   every view reflows at 320 CSS pixels without sideways scrolling (1.4.10).
 - Links in running text always carry an underline (1.4.1): `accent` against `contrast` is 2.55:1 to 3.08:1 in the
-  five palettes, so colour alone does not mark a link. The `linkUnderline` setting picks its weight: `always` (the
+  five palettes, so color alone does not mark a link. The `linkUnderline` setting picks its weight: `always` (the
   font's own underline) or `thin` (1px, offset `0.2em`, 2px on hover and focus). Navigation, buttons and cards
   carry no underline.
-- Areas with their own colours: inside `.fo-cover` and inside blocks with `fo-has-bg fo-has-text`, links and
-  `outline` and `link` buttons take the area's text colour (`currentColor`), and a `fill` button gets a 2px
+- Areas with their own colors: inside `.fo-cover` and inside blocks with `fo-has-bg fo-has-text`, links and
+  `outline` and `link` buttons take the area's text color (`currentColor`), and a `fill` button gets a 2px
   `currentColor` border, so nothing sits in `accent` on an `accent` or dark background. In the header, footer and
   top bar with a `contrast` background, `site.css` sets `--fo-color-muted` to `var(--fo-color-border)` (11.30:1 or
   more on `contrast`) and links to `base`; with an `accent` background, both to `accent-contrast`. Templates never
@@ -254,7 +254,7 @@ Motion, text and colour:
 - Cover text: `textColor: 'light'` is `#ffffff`, `dark` is `contrast`. Covers in templates keep their overlay dark
   enough for 4.5:1 (section 6).
 - No dark scheme for themes in v1. The admin has its own dark scheme (PLAN 13.17), and the editor canvas keeps the
-  theme's light colours.
+  theme's light colors.
 
 ### 2.6 Images
 
@@ -310,8 +310,8 @@ pattern or starter gets:
 Core renders every embed on the site as a placeholder until the visitor clicks (4.5, D63): `<figure class="fo-embed
 fo-embed--<provider>" style="aspect-ratio:<ratio>">` around `<div class="fo-embed-ph">` with a `<p>` naming the
 provider, a `<button data-folio-embed-load>` and an "Open on <provider>" link. The extra-blocks map uses the same
-markup through `ctx.embedPlaceholder()`. `blocks.css` (W2) lays the placeholder out as a centred column that fills
-the figure; themes give it colour and type in `content.css` (`child.css` for children):
+markup through `ctx.embedPlaceholder()`. `blocks.css` (W2) lays the placeholder out as a centered column that fills
+the figure; themes give it color and type in `content.css` (`child.css` for children):
 
 | Theme | Box | Text | Button | Link |
 |---|---|---|---|---|
@@ -350,7 +350,7 @@ parts and CSS and changes as little as it can.
 | Key | Value |
 |---|---|
 | `id`, `version`, `author` | `base`, `1.0.0`, `Folio` |
-| `name`, `description` | `manifest.name` "Base", `manifest.description` "A clean starting theme. Change colours, fonts, widths and the header on the Customize screen." |
+| `name`, `description` | `manifest.name` "Base", `manifest.description` "A clean starting theme. Change colors, fonts, widths and the header on the Customize screen." |
 | `requires.folio` | `>=1.0.0 <2.0.0` |
 | `screenshot` | `screenshot.jpg` |
 | `tokens` | section 2 (palette `base`, all eight font stacks, spacing, sizes, widths `42rem` and `72rem`) |
@@ -386,7 +386,7 @@ never is. Sections in the order shown:
 
 | Section | Key | Field | Default | Output |
 |---|---|---|---|---|
-| `colors` "Colours" | `colorBase`, `colorSurface`, `colorContrast`, `colorMuted`, `colorBorder`, `colorAccent`, `colorAccentContrast`, `colorAccent2` | color, `palette: false` (hex only) | `''` | cssVar `--fo-color-base` and so on |
+| `colors` "Colors" | `colorBase`, `colorSurface`, `colorContrast`, `colorMuted`, `colorBorder`, `colorAccent`, `colorAccentContrast`, `colorAccent2` | color, `palette: false` (hex only) | `''` | cssVar `--fo-color-base` and so on |
 | `typography` "Typography" | `fontBody` | select of the eight stacks, values `var(--fo-font-<slug>)` | `var(--fo-font-system-sans)` | cssVar `--fo-font-body` |
 | | `fontHeading` | same | `var(--fo-font-system-sans)` | cssVar `--fo-font-heading` |
 | | `headingWeight` | select `400`, `600`, `700`, `800` | `700` | cssVar `--fo-heading-weight` |
@@ -406,7 +406,7 @@ never is. Sections in the order shown:
 | | `showAuthor` | boolean | false | views |
 | | `sidebarPosition` | select `end`, `start` | `end` | bodyClass `fo-sidebar-{value}` |
 
-Colour and width settings default to `''`, which writes nothing (8.6.4), so a child's palette and widths apply until
+Color and width settings default to `''`, which writes nothing (8.6.4), so a child's palette and widths apply until
 someone picks a value. A child that wants another default for a setting with a non-empty default repeats the whole
 setting entry with the new default (settings merge by key, 8.6.3).
 
@@ -453,7 +453,7 @@ site.languages>})` in `<p class="site-notice" role="note">` when `post.lang` dif
 
 Views extend `layoutFile` and fill `content`. Block content always sits in its own `.fo-content` element so the
 width rules of `blocks.css` apply to its direct children; theme chrome around it (titles, meta, cards) uses
-`.site-measure` (max-width `--fo-content-width`, centred, inline padding `s`) or `.site-wide` (the same with
+`.site-measure` (max-width `--fo-content-width`, centered, inline padding `s`) or `.site-wide` (the same with
 `--fo-wide-width`).
 
 | View | Content |
@@ -503,7 +503,7 @@ section inner wide, pad s 0, className site-header
 ```
 
 `site.css` lays the bar out by the `headerLayout` class: `left` puts the brand at the start and the navigation at
-the end; `centered` stacks the brand over the navigation, both centred; `split` puts the brand at the start, the
+the end; `centered` stacks the brand over the navigation, both centered; `split` puts the brand at the start, the
 navigation in the middle and the button at the end. The button is hidden unless the layout is `split`; in the
 theme's file its link resolves to `#` (10.6), and starter sites that use `split` bring their own header part with a
 real link. With `headerSticky` the header part is `position: sticky; top: 0` with a bottom border.
@@ -544,15 +544,15 @@ group gap l
 
 ### 3.5 CSS
 
-- `assets/content.css`: type, colour and spacing of blocks under `.fo-content` (headings use `--fo-font-heading`
+- `assets/content.css`: type, color and spacing of blocks under `.fo-content` (headings use `--fo-font-heading`
   and `--fo-heading-weight`; body `--fo-font-body` at `--fo-body-size`, line height 1.6, headings 1.2); links in
   `accent`; buttons (`fill` in `accent` with `accent-contrast` text, `outline` with an `accent` border, radius from
   `buttonShape`); quotes with an `accent-2` start border; tables with `border` lines and `surface` stripes; code
   in `mono` on `surface`; and the classes core patterns and templates set through `className`: `eyebrow` (small
   uppercase label with letter spacing), `plan-highlight` (a 2px `accent` border) and `menu-table` (a table without
   rules, the price column right-aligned and never wrapped). It names tokens only, so children restyle through
-  tokens. It also holds the focus ring and `--fo-focus`, the area colour rules for covers and `fo-has-bg
-  fo-has-text` blocks, the cover text colours and the `muted` border on form fields (section 2.5), the `img` rules
+  tokens. It also holds the focus ring and `--fo-focus`, the area color rules for covers and `fo-has-bg
+  fo-has-text` blocks, the cover text colors and the `muted` border on form fields (section 2.5), the `img` rules
   (section 2.6) and the embed placeholder (section 2.7).
 - `assets/site.css`: skip link, header and footer backgrounds by class (`contrast` and `accent` backgrounds switch
   text and links to `base` and `accent-contrast`, and `--fo-color-muted` as section 2.5 says), the header layouts,
@@ -582,7 +582,7 @@ comes from `base`. A child's `styles` lists only its own files (`assets/child.cs
 
 ### 4.1 `journal`
 
-Blog and magazine: warm paper colours, serif text, a featured first post, a reading layout and a sidebar on
+Blog and magazine: warm paper colors, serif text, a featured first post, a reading layout and a sidebar on
 archives. `manifest.description` "A theme for writers: serif type, a featured post on the front page and a quiet
 reading layout."
 
@@ -595,7 +595,7 @@ reading layout."
 | settings repeated with new defaults | `fontBody` `var(--fo-font-system-serif)`, `fontHeading` `var(--fo-font-old-style)`, `headingWeight` `600`, `bodySize` `1.125rem`, `radius` `4px`, `headerLayout` `centered`, `blogLayout` `featured`, `blogColumns` `2`, `showAuthor` true |
 
 Layout `reading` (`layouts.reading` "Reading", `layouts/reading.njk`, parts topbar, header, footer, `postTypes:
-["post"]`): the post header centred (category label, the title at `huge`, meta), the featured image across the
+["post"]`): the post header centered (category label, the title at `huge`, meta), the featured image across the
 window up to 70vh tall, the content at `min(36rem, var(--fo-content-width))` with the body size a step up, no
 sidebar.
 
@@ -793,7 +793,7 @@ CSS: the top bar, a shadow on the sticky header (its height stays within base's 
 
 ### 4.4 `fjord`
 
-Minimal Nordic: pale grey-green, serif headings at normal weight, a lot of white space, the language switcher in
+Minimal Nordic: pale gray-green, serif headings at normal weight, a lot of white space, the language switcher in
 the header. Built for sites in several languages. `manifest.description` "A calm, minimal theme with serif
 headings and the language switcher in the header, for sites in more than one language."
 
@@ -861,7 +861,7 @@ section 6.
 ### 5.1 Hero
 
 ```
-hero-centered (hero) "Centred hero"
+hero-centered (hero) "Centered hero"
 section pad 2xl m, bg surface
   heading h1 huge, center                                              .title "Make something people remember"
   paragraph large, center, muted                                       .text [one sentence on the offer]
@@ -1070,7 +1070,7 @@ group row, justify space-between, align center, pad s m
   group row, gap s, align center: site-logo width 40, fallbackToTitle false; site-title
   navigation location primary, collapse mobile
 
-header-centered (header) "Centred header"
+header-centered (header) "Centered header"
 group gap xs, align center, pad m m
   site-title large, center
   navigation location primary, collapse mobile, justify center
@@ -1135,9 +1135,9 @@ Rules for all 21:
   sits under an `h2`. The outlines below follow this; `check-templates.mjs` enforces it on every template, pattern,
   part and starter page.
 - Covers with light text use `overlay contrast` at `overlayOpacity 65` or more. White text then reaches 4.5:1 over
-  the lightest colour of every art palette in every theme; the lowest case is 4.99:1 (fjord's `contrast` over
+  the lightest color of every art palette in every theme; the lowest case is 4.99:1 (fjord's `contrast` over
   ember's `#fff3e0`), where 45 gave 2.5:1 to 3.5:1. `check-templates.mjs` blends each cover's overlay, resolved in
-  all five palettes, over the lightest colour of its art's palette and fails below 4.5.
+  all five palettes, over the lightest color of its art's palette and fails below 4.5.
 - A block with an `accent` or `contrast` background never holds `muted` or `accent` text (section 2.5).
 - Images follow section 2.6; embeds and maps are click-to-load placeholders that keep the block's aspect ratio
   (section 2.7).
@@ -1412,7 +1412,7 @@ section inner wide, pad l m
   group grid 3, gap l
     x6 group gap xs
       image art:project-<n>, aspect 4/3, linkTo custom -> page:case-study, alt project.<n>.title
-      heading h2 medium: link -> page:case-study                       project.<n>.title "Harbour bakery", then [two or three words]
+      heading h2 medium: link -> page:case-study                       project.<n>.title "Harbor bakery", then [two or three words]
       paragraph small muted                                            project.<n>.tags [disciplines, "Brand · Website"]
 the blocks of pattern cta-split                                        cta.title "Have a project in mind?", cta.text, cta.button "Start a conversation" -> page:contact
 ```
@@ -1425,7 +1425,7 @@ to results, with images and a client quote." Links: `page:work`.
 ```
 cover art:project-1, overlay contrast, overlayOpacity 65, minHeight 75vh, contentPosition bottom-start
   paragraph small, className eyebrow                                   hero.eyebrow "Case study"
-  heading h1 huge                                                      hero.title "A new look for a harbour bakery"
+  heading h1 huge                                                      hero.title "A new look for a harbor bakery"
   paragraph large                                                      hero.text [one sentence: what was made for whom]
 section inner wide, pad l m                                            (facts)
   columns [1,1,1,1] stack tablet
@@ -1503,7 +1503,7 @@ the blocks of pattern cta-banner                                       book.titl
 ### 6.13 `event`
 
 Category `events`, scope `page`, layout `full-width`. Name "Event"; description "A page for a conference or
-festival: countdown, about, speakers, programme, venue and tickets." Links: `page:register`, `page:schedule`,
+festival: countdown, about, speakers, program, venue and tickets." Links: `page:register`, `page:schedule`,
 `page:venue`.
 
 ```
@@ -1512,7 +1512,7 @@ cover art:hero-5, overlay contrast, overlayOpacity 65, minHeight 75vh, contentPo
   heading h1 huge                                                      hero.title "Two days for people who make things"
   paragraph large                                                      hero.text [one sentence]
   button fill -> page:register                                         hero.primary "Get tickets"
-  button outline -> page:schedule                                      hero.secondary "See the programme"
+  button outline -> page:schedule                                      hero.secondary "See the program"
 section pad l m, bg surface                                            (countdown)
   extra-blocks/countdown target +90d 09:00, label                      countdown.label "Doors open in"
                          expiredText                                   countdown.expired "We are open. See you inside."
@@ -1531,12 +1531,12 @@ section inner wide, pad xl m                                           (speakers
       image art:avatar-<n>, aspect 1/1, rounded, size medium, decorative
       heading h3 medium                                                common.name.<n>
       paragraph small muted                                            speakers.<n>.topic [talk title]
-section inner wide, pad xl m, bg surface                               (programme)
-  heading h2                                                           programme.title "Day one at a glance"
+section inner wide, pad xl m, bg surface                               (program)
+  heading h2                                                           program.title "Day one at a glance"
   table headRow, striped, colAlign [start, start]
-    head row                                                           programme.head.time "Time", programme.head.session "Session"
-    x6 rows: "09:00", "09:30", "10:30", "12:00", "13:00", "15:00" |    programme.row.<n> [session]
-  button outline -> page:schedule                                      programme.button "Full programme"
+    head row                                                           program.head.time "Time", program.head.session "Session"
+    x6 rows: "09:00", "09:30", "10:30", "12:00", "13:00", "15:00" |    program.row.<n> [session]
+  button outline -> page:schedule                                      program.button "Full program"
 section inner wide, pad xl m                                           (venue)
   columns [1,1] center
     column
@@ -1643,7 +1643,7 @@ the blocks of pattern testimonial-single                               quote.tex
 ### 6.17 `course`
 
 Category `education`, scope `page`, layout `full-width`. Name "Course"; description "A course page with what
-people learn, the plan week by week, the teacher and how to enrol." Links: `page:contact`.
+people learn, the plan week by week, the teacher and how to enroll." Links: `page:contact`.
 
 ```
 section inner wide, pad xl m, bg surface                               (hero)
@@ -1652,7 +1652,7 @@ section inner wide, pad xl m, bg surface                               (hero)
       paragraph small muted, className eyebrow                         hero.eyebrow "Online course · 6 weeks"
       heading h1 xx-large                                              hero.title "Photography for beginners"
       paragraph large muted                                            hero.text [one sentence]
-      button fill -> #enrol                                            hero.primary "Enrol"
+      button fill -> #enroll                                           hero.primary "Enroll"
       button link -> #syllabus                                         hero.secondary "See the plan"
     column
       image art:card-3, aspect 4/3, rounded
@@ -1677,7 +1677,7 @@ section inner wide, pad xl m                                           (teacher)
 section pad l m                                                        (details)
   heading h2                                                           details.title "Course details"
   table headCol, colAlign [start, start], x4 rows                      details.<n>.label "Length" / "Format" / "Level" / "Price", details.<n>.value
-section #enrol: the blocks of pattern cta-banner                       enrol.title "Places are limited", enrol.text, enrol.button "Ask for a place" -> page:contact
+section #enroll: the blocks of pattern cta-banner                      enroll.title "Places are limited", enroll.text, enroll.button "Ask for a place" -> page:contact
 ```
 
 ### 6.18 `careers`
@@ -1906,7 +1906,7 @@ Pages:
 |---|---|---|---|
 | `home` | "Home", "home" | blocks below, layout `full-width` | front |
 | `work` | "Work", "work" | `core:portfolio-grid` | |
-| `case-study` | "Harbour bakery", "harbour-bakery" | `core:case-study` | parent `work` |
+| `case-study` | "Harbor bakery", "harbor-bakery" | `core:case-study` | parent `work` |
 | `services` | "Services", "services" | `core:services` | |
 | `contact` | "Contact", "contact" | `core:contact` | |
 | `privacy` | common | `core:privacy-policy` | privacy |
@@ -2047,7 +2047,7 @@ Pages:
 |---|---|---|---|
 | `home` | "Home", "home" | blocks below, layout `full-width` | front |
 | `work` | "Projects", "projects" | `core:portfolio-grid` | |
-| `case-study` | "Harbour bakery", "harbour-bakery" | `core:case-study` | parent `work` |
+| `case-study` | "Harbor bakery", "harbor-bakery" | `core:case-study` | parent `work` |
 | `about` | "About", "about" | `core:about` | |
 | `resume` | "Résumé", "resume" | `core:resume` | |
 | `contact` | "Contact", "contact" | `core:contact` | |
@@ -2079,7 +2079,7 @@ in `agency` with `header.cta` "Get in touch". Import creates 7 pages, 3 menus, a
 
 ### 7.6 `event` (theme `fjord`)
 
-Name "Event"; description "A conference or festival site with the programme, the venue, registration and a
+Name "Event"; description "A conference or festival site with the program, the venue, registration and a
 thank-you page." Recommended plugins `forms`, `cookie-consent`.
 
 | Setting | Value |
@@ -2092,13 +2092,13 @@ Pages:
 | Key | Title, slug | Source | Flags |
 |---|---|---|---|
 | `home` | "Home", "home" | `core:event` | front |
-| `schedule` | "Programme", "programme" | blocks below | |
+| `schedule` | "Program", "program" | blocks below | |
 | `venue` | "Venue", "venue" | blocks below | |
 | `register` | "Register", "register" | blocks below | |
 | `thank-you` | "Thank you", "thank-you" | `core:thank-you` (layout `landing`) | |
 | `privacy` | common | `core:privacy-policy` | privacy |
 
-Programme blocks:
+Program blocks:
 
 ```
 paragraph large                                                        page.schedule.lead [one sentence: talks in the main hall, workshops need a full pass]
@@ -2108,17 +2108,17 @@ x2 (day <n>)
     caption                                                            page.schedule.day.<n>.caption
     head row                                                           page.schedule.head.time "Time", .session "Session", .room "Room"
     x7 rows: "09:00" to "16:30" |                                      page.schedule.day.<n>.row.<m>.session | .room
-paragraph small muted                                                  page.schedule.note [the programme may still change]
+paragraph small muted                                                  page.schedule.note [the program may still change]
 button fill -> page:register                                           page.schedule.button "Register"
 ```
 
 Venue blocks:
 
 ```
-paragraph large                                                        page.venue.lead [one sentence: an old harbour warehouse by the water]
+paragraph large                                                        page.venue.lead [one sentence: an old harbor warehouse by the water]
 image art:card-8, wide, caption                                        page.venue.caption
 heading h2                                                             page.venue.address.title "Address"
-paragraph: page.venue.address.line_1, hardBreak, .line_2               "Harbour Hall, Example Quay 3" / "000 00 Hometown"
+paragraph: page.venue.address.line_1, hardBreak, .line_2               "Harbor Hall, Example Quay 3" / "000 00 Hometown"
 extra-blocks/map wide, height m, title                                 page.venue.map "Map to the venue"
   fallback: none
 heading h2                                                             page.venue.travel.title "Getting there"
@@ -2135,7 +2135,7 @@ Register blocks:
 paragraph large                                                        page.register.lead [one sentence: places are held for seven days until the invoice is paid]
 forms/form name register, redirect page:thank-you, privacyLink on
   fields: name (text, required, half), email (email, required, half),
-          org (text)                                                   page.register.field.org "Organisation"
+          org (text)                                                   page.register.field.org "Organization"
           ticket (radio, required)                                     page.register.field.ticket "Ticket", options
                                                                        page.register.field.ticket.<n> "Day pass, day one" / "Day pass, day two" / "Full pass"
           diet (textarea, rows 3)                                      page.register.field.diet "Food allergies or needs"
@@ -2168,14 +2168,14 @@ Every image that templates, patterns and starter sites bring is an abstract SVG 
 `scripts/gen-art.mjs` from `templates/art/art.json` (10.6). No photographs, people, faces, hands, animals,
 letters, numbers, logos or brands. Imported art is rasterized to JPEG at the SVG's width (at most 1920 px) and
 tagged `media.meta.core.art`, so a second import reuses it. The import (W11, `server/src/templates/`) also sets
-the media focal point (`focal_x`, `focal_y`, 13.6) from the piece's `focal` in `art.json`, and the centre when a
+the media focal point (`focal_x`, `focal_y`, 13.6) from the piece's `focal` in `art.json`, and the center when a
 folder's art has no `art.json` entry, so covers and cropped images keep the subject in view (section 2.6).
 
 ### 8.2 Palettes
 
-Five colours each, listed as background, then four from light to dark:
+Five colors each, listed as background, then four from light to dark:
 
-| Palette | Colours |
+| Palette | Colors |
 |---|---|
 | `dawn` | `#fde8d7` `#f6b38e` `#e07a5f` `#8d5a97` `#3d405b` |
 | `sea` | `#e0f2f1` `#80cbc4` `#26a69a` `#00695c` `#263238` |
@@ -2190,16 +2190,16 @@ Five colours each, listed as background, then four from light to dark:
 
 | Motif | Drawing | Focal point (`focal`) |
 |---|---|---|
-| `waves` | a vertical background gradient, then 5 to 7 bands from top to bottom, each a closed path along a sum of two sines with random phase and amplitude, filled with the palette from light to dark | centre |
-| `ridges` | a sky gradient, a circle for a low sun or moon, then 4 to 6 mountain silhouettes (paths through 12 to 20 random points, smoothed with quadratic curves), lighter as they recede | the centre of the sun or moon |
-| `orbits` | a flat background, 6 to 10 circles and arcs around two or three centres, stroked or filled with low opacity | the mean of the two or three centres |
-| `grid` | a 6 x 4 (or 4 x 4 for squares) grid of tiles, each a square, a circle, a half circle or a quarter circle in a palette colour, chosen by the seed | centre |
-| `blobs` | 5 to 8 overlapping ellipses with radial gradients and 0.6 to 0.9 opacity, some rotated | the mean of the ellipse centres, weighted by area |
-| `stripes` | 9 to 15 diagonal bands at one angle between 20 and 70 degrees, varied widths | centre |
-| `dots` | a field of circles on a jittered grid whose radius grows along one diagonal | two thirds of the way along that diagonal, towards the largest dots |
-| `plate` | a plate seen from above (two concentric circles with a soft shadow), with 3 to 6 organic shapes on it and a few small dots, on a table colour from the palette | centre (the plate's centre) |
-| `portrait` | a placeholder for a person without a face: a background colour, an arch or circle for the head and a rounded shape for the shoulders, two palette colours, no features | the centre of the head |
-| `mark` | an abstract logo: two or three of circle, square, triangle and quarter circle combined, in one or two colours, centred on a light background; no letters | centre |
+| `waves` | a vertical background gradient, then 5 to 7 bands from top to bottom, each a closed path along a sum of two sines with random phase and amplitude, filled with the palette from light to dark | center |
+| `ridges` | a sky gradient, a circle for a low sun or moon, then 4 to 6 mountain silhouettes (paths through 12 to 20 random points, smoothed with quadratic curves), lighter as they recede | the center of the sun or moon |
+| `orbits` | a flat background, 6 to 10 circles and arcs around two or three centers, stroked or filled with low opacity | the mean of the two or three centers |
+| `grid` | a 6 x 4 (or 4 x 4 for squares) grid of tiles, each a square, a circle, a half circle or a quarter circle in a palette color, chosen by the seed | center |
+| `blobs` | 5 to 8 overlapping ellipses with radial gradients and 0.6 to 0.9 opacity, some rotated | the mean of the ellipse centers, weighted by area |
+| `stripes` | 9 to 15 diagonal bands at one angle between 20 and 70 degrees, varied widths | center |
+| `dots` | a field of circles on a jittered grid whose radius grows along one diagonal | two thirds of the way along that diagonal, toward the largest dots |
+| `plate` | a plate seen from above (two concentric circles with a soft shadow), with 3 to 6 organic shapes on it and a few small dots, on a table color from the palette | center (the plate's center) |
+| `portrait` | a placeholder for a person without a face: a background color, an arch or circle for the head and a rounded shape for the shoulders, two palette colors, no features | the center of the head |
+| `mark` | an abstract logo: two or three of circle, square, triangle and quarter circle combined, in one or two colors, centered on a light background; no letters | center |
 
 ### 8.4 The list
 
@@ -2207,27 +2207,27 @@ Five colours each, listed as background, then four from light to dark:
 |---|---|---|---|---|---|---|
 | `hero-1` | 1920 x 1080 | ridges | sea | 101 | "Layered blue-green hills under a pale sky" | hero-cover, business-home |
 | `hero-2` | 1600 x 1200 | blobs | dawn | 102 | "Soft overlapping shapes in peach and violet" | hero-split, landing-product |
-| `hero-3` | 1920 x 1080 | waves | sand | 103 | "Sand-coloured waves in layers" | about |
+| `hero-3` | 1920 x 1080 | waves | sand | 103 | "Sand-colored waves in layers" | about |
 | `hero-4` | 1920 x 1080 | blobs | ember | 104 | "Warm orange and brown shapes on cream" | restaurant-menu, restaurant |
 | `hero-5` | 1920 x 1080 | orbits | night | 105 | "Blue circles and arcs on a dark background" | event |
 | `hero-6` | 1920 x 1080 | waves | dawn | 106 | "Peach and violet waves at dusk" | coming-soon |
 | `hero-7` | 1920 x 1080 | ridges | forest | 107 | "Green hills in layers" | nonprofit-donate |
-| `card-1` to `card-3` | 1200 x 900 | grid, stripes, dots | sea, slate, berry | 201 to 203 | "A grid of teal shapes", "Grey-blue diagonal stripes", "Pink dots growing in size" | features-three, landing-product, services, business-home (`card-2`), course (`card-3`) |
+| `card-1` to `card-3` | 1200 x 900 | grid, stripes, dots | sea, slate, berry | 201 to 203 | "A grid of teal shapes", "Gray-blue diagonal stripes", "Pink dots growing in size" | features-three, landing-product, services, business-home (`card-2`), course (`card-3`) |
 | `card-4` | 1200 x 900 | grid | dawn | 204 | "A grid of warm shapes" | features-alternating, landing-product |
 | `card-5` | 1200 x 900 | orbits | sea | 205 | "Teal circles" | features-alternating |
 | `card-6` | 1200 x 900 | ridges | sand | 206 | "Sandy hills" | contact-details, restaurant |
-| `card-7` | 1200 x 900 | blobs | slate | 207 | "Grey shapes overlapping" | case-study |
+| `card-7` | 1200 x 900 | blobs | slate | 207 | "Gray shapes overlapping" | case-study |
 | `card-8` | 1200 x 900 | waves | night | 208 | "Dark blue water at night" | event, event starter |
 | `card-9` | 1200 x 900 | ridges | forest | 209 | "Rows of green hills" | nonprofit-donate |
-| `project-1` to `project-6` | 1600 x 1200 | grid, orbits, stripes, blobs, dots, waves | ember, berry, sea, forest, slate, ember | 301 to 306 | "Abstract artwork in <colours>" for each | gallery-grid, portfolio-grid, case-study, agency, portfolio, studio's project-grid |
-| `avatar-1` to `avatar-6` | 600 x 600 | portrait | dawn, sea, forest, ember, berry, sand | 401 to 406 | "Placeholder portrait in <colour>" for each | team-grid, team, event, resume, course, testimonials, journal's about-author, business post 3 |
+| `project-1` to `project-6` | 1600 x 1200 | grid, orbits, stripes, blobs, dots, waves | ember, berry, sea, forest, slate, ember | 301 to 306 | "Abstract artwork in <colors>" for each | gallery-grid, portfolio-grid, case-study, agency, portfolio, studio's project-grid |
+| `avatar-1` to `avatar-6` | 600 x 600 | portrait | dawn, sea, forest, ember, berry, sand | 401 to 406 | "Placeholder portrait in <color>" for each | team-grid, team, event, resume, course, testimonials, journal's about-author, business post 3 |
 | `logo-1` to `logo-6` | 480 x 160 | mark | slate | 501 to 506 | "Placeholder logo" | logo-row, landing-product, event |
-| `post-1` to `post-8` | 1600 x 900 | ridges, grid, dots, waves, orbits, ridges, blobs, stripes | sea, sand, slate, slate, ember, dawn, forest, night | 601 to 608 | one line each describing the shapes and colours | blog-post-hero, business and blog posts |
-| `dish-1` to `dish-6` | 1200 x 1200 | plate | ember, forest, berry, sand, sea, dawn | 701 to 706 | "Abstract plate of food in <colour>" for each | restaurant-menu, restaurant |
+| `post-1` to `post-8` | 1600 x 900 | ridges, grid, dots, waves, orbits, ridges, blobs, stripes | sea, sand, slate, slate, ember, dawn, forest, night | 601 to 608 | one line each describing the shapes and colors | blog-post-hero, business and blog posts |
+| `dish-1` to `dish-6` | 1200 x 1200 | plate | ember, forest, berry, sand, sea, dawn | 701 to 706 | "Abstract plate of food in <color>" for each | restaurant-menu, restaurant |
 
-48 pieces. The alt texts describe what the image shows (shapes and colours), not what it stands for.
+48 pieces. The alt texts describe what the image shows (shapes and colors), not what it stands for.
 
-The pieces whose subject is off centre carry a `focal` other than the centre, worked out from the motif (section
+The pieces whose subject is off center carry a `focal` other than the center, worked out from the motif (section
 8.3): `hero-1`, `hero-2`, `hero-4`, `hero-5`, `hero-7`, `card-3`, `card-5`, `card-6`, `card-7`, `card-9`,
 `project-2`, `project-4`, `project-5`, `avatar-1` to `avatar-6`, `post-1`, `post-3`, `post-5`, `post-6` and
 `post-7`. The other 24 stay at `{x: 0.5, y: 0.5}`.
@@ -2308,7 +2308,7 @@ language files ship complete in v1 for that reason.
 |---|---|
 | `scripts/check-templates.mjs` (CI) | every file of section 5, 6 and 7 parses against its zod schema (`PageTemplateFile`, `PatternFile`, `StarterFile`); no literal text at translatable paths or in markers (10.6); every `$t` key exists in all five languages; every block type is a core block or carries a `$fallback` of core blocks; `$link` keys in starters name a page of that starter (or are `home`); no `$t` key in a starter page's blocks is that page's `title` or `slug` key; template `$link` keys are in the list of section 6; the art rules of section 8.5, `focal` included; the heading rule of section 6 on every template (by its layout), pattern (from its first level), part and starter page, counting plugin blocks at their documented level; every `core/image` and gallery item has a `$t` alt or is `decorative`, and no linked image is `decorative` (section 1.3); every cover with light text passes the overlay check of section 6 in all five palettes; no `muted` or `accent` text inside a block with an `accent` or `contrast` background; pattern `privacy-policy` and template `privacy-policy` hold the same blocks |
 | `npm run i18n:check` | the key rules of 11.1 and the slug rule of 9.3 |
-| `packages/server/test/site/themes.test.ts` (W6) | each theme's merged manifest has the required tokens and settings (8.6.2); the contrast table of section 2.3, for each theme and each starter's colours; every view of section 3.3 renders with an empty site, a post, a protected post, an archive, a search with and without results and a 404, and each has `<html lang>` set to the page language, one `main`, one `h1`, the skip link as the first link after the `site.body_open` output, and switcher links with `hreflang` and `lang`; no view uses `safe` or `autoescape false` (8.6.7); a static pass over each theme's CSS finds no `outline: none` or `outline: 0` except in a `:focus:not(:focus-visible)` rule, no `overflow: hidden` or fixed height on `.fo-embed-ph`, and no form field bordered with `--fo-color-border` |
+| `packages/server/test/site/themes.test.ts` (W6) | each theme's merged manifest has the required tokens and settings (8.6.2); the contrast table of section 2.3, for each theme and each starter's colors; every view of section 3.3 renders with an empty site, a post, a protected post, an archive, a search with and without results and a 404, and each has `<html lang>` set to the page language, one `main`, one `h1`, the skip link as the first link after the `site.body_open` output, and switcher links with `hreflang` and `lang`; no view uses `safe` or `autoescape false` (8.6.7); a static pass over each theme's CSS finds no `outline: none` or `outline: 0` except in a `:focus:not(:focus-visible)` rule, no `overflow: hidden` or fixed height on `.fo-embed-ph`, and no form field bordered with `--fo-color-border` |
 | `packages/server/test/templates/*.test.ts` (W11) | each of the 21 templates inserts into a page in Swedish with new ids, renders in every theme without errors, and with extra-blocks, forms and newsletter off renders its fallbacks (10.8); in each rendered template every `<img>` has `width` and `height`, and `srcset` and `sizes` unless its media has a single size (the logos), the first image-like block is eager and every later one lazy, and no cover writes a focal point of its own; imported art carries the `focal` of `art.json`; pattern `privacy-policy` inserted in Swedish gives the Swedish `common.privacy.*` text; each starter's plan matches its import (its `privacy` page made from `core:privacy-policy`), and a second import creates new pages and reuses art |
 | `e2e/a11y/themes.spec.ts` (W14, PLAN 16.3) | `@axe-core/playwright` with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, zero serious and zero critical violations, in all five themes: every view of section 3.3; every layout (`default`, `full-width`, `landing`, `sidebar`, `narrow`, journal's `reading`, studio's `canvas`) with the demo post; a page made from each of the 21 templates with the plugins on, and in `base` with them off so the fallbacks are checked too; a page holding every core pattern of section 5; and an embed placeholder for each provider. The same spec measures the 24 px targets of section 2.5; with `headerSticky` on, tabs through the demo home at 1280 x 800 and fails when a focused element is under the header or the header is taller than `--fo-header-height`; at 390 px opens the menu with Enter on its `summary` and checks that the `details` is open and its links take focus; checks that the skip link moves focus to `main`; and at 320 px wide finds no sideways scrolling |
 | `e2e/screenshots/` | `theme-*.jpg` (sections 3.7 and 4.5), the 21 template thumbnails (section 6.21), `starter-*.jpg` with the consent cookie of section 7.7 |

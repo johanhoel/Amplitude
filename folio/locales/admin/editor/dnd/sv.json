@@ -1,0 +1,21 @@
+{
+  "editor.dnd.lift": "{block} har lyfts upp. Position {position} av {count} {where}.",
+  "editor.dnd.lift_new": "{block} har lyfts upp.",
+  "editor.dnd.move": "{block} flyttat till position {position} av {count} {where}.",
+  "editor.dnd.drop": "{block} släppt på position {position} av {count} {where}.",
+  "editor.dnd.cancel": "Flytten avbröts. {block} är tillbaka på position {position} av {count} {where}.",
+  "editor.dnd.cancel_new": "Flytten avbröts. {block} lades inte till.",
+  "editor.dnd.refused": "{block} kan inte placeras i {parent}.",
+
+  "editor.dnd.where": "i {parent}",
+  "editor.dnd.where_root": "på sidan",
+  "editor.dnd.page": "sidan",
+  "editor.dnd.column": "{columns}, kolumn {position}",
+  "editor.dnd.blocks": {
+    "one": "{count} block",
+    "other": "{count} block"
+  },
+
+  "editor.dnd.instructions": "Tryck på mellanslag för att flytta blocket. Välj plats med piltangenterna och tryck sedan på mellanslag för att släppa det där eller på Escape för att avbryta.",
+  "editor.dnd.role_description": "flyttbart block"
+}

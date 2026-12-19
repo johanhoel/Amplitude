@@ -1,9 +1,13 @@
-import type { BlockEditModule } from '../editor/api';
+// core/language-switcher (PLAN 4.5, 12.6): links to the home page of each public content language, from the
+// editor context. It shows only when the site has more than one; the canvas says so until then.
+import type { LanguageSwitcherAttrs } from '@folio/shared/blocks';
+import { defineModule, mod, useAttrs } from './common';
+import { SiteBlock } from './site-block';
 
-/** Edit module for `core/language-switcher` (PLAN 12.5). W2 writes Edit, Inspector and Toolbar in P1; until then the canvas shows an empty root. */
-export const languageSwitcherEdit: BlockEditModule = {
+export const languageSwitcherEdit = defineModule<LanguageSwitcherAttrs>({
   type: 'core/language-switcher',
-  Edit({ shellProps }) {
-    return <div {...shellProps} className={`fo-language-switcher ${shellProps.className}`} />;
+  Edit(p) {
+    const a = useAttrs(p);
+    return <SiteBlock p={p} tag="nav" extra={{ class: [mod('style', a.style, 'list')] }} empty="blocks.language-switcher.empty" />;
   },
-};
+});

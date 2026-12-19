@@ -59,7 +59,7 @@ Contents
 | D8 | Hook names | Dotted names (`post.saved`, `site.head`), not WordPress names | Folio cannot run WordPress plugins, so WordPress names would promise compatibility it does not have; dotted names group by area and type-check in `FilterMap` |
 | D9 | Capabilities | WordPress capability names and meta-capability rules | Fine-grained, documented, and they can express "an author edits their own published post"; the ops plan's seven coarse capabilities cannot |
 | D10 | `unfiltered_html` | Administrators only | Site and admin share one origin, so an editor's script would be an administrator takeover |
-| D11 | html block without `unfiltered_html` | Sanitized on save (WordPress behaviour), not refused with 403; an unchanged block keeps its stored content | Editors can still paste simple markup, and an editor saving a page that holds an administrator's script block does not strip it |
+| D11 | html block without `unfiltered_html` | Sanitized on save (WordPress behavior), not refused with 403; an unchanged block keeps its stored content | Editors can still paste simple markup, and an editor saving a page that holds an administrator's script block does not strip it |
 | D12 | Unknown block types | Kept as opaque JSON, rendered as nothing, shown as a placeholder in the editor; no `core/missing` type is stored | Deactivating a plugin must not delete content |
 | D13 | Nesting depth | 8 levels, 2,000 blocks, 2 MB of JSON per document | Plugin containers (tabs, accordion) add two levels on top of section, columns, column and group |
 | D14 | Where templates live | Synced patterns and template parts are `posts` rows; starting-point templates and unsynced patterns are `templates` rows; built-ins stay in files | What is edited and translated over time gets revisions, locks and translation groups from core |
@@ -98,7 +98,7 @@ Contents
 | D47 | Revisions and autosaves | Revisions keep the last 50 plus every publish; autosaves live in their own table, one row per post and user | Autosaves overwrite; revisions stay append-only |
 | D48 | Concurrency | `posts.version` with `If-Match` (409 on a stale save) plus a courtesy lock with a 20 s heartbeat and a 60 s expiry (three missed beats); the editor sends the heartbeat every 20 s while the post is open, also in a hidden tab | The lock tells people; the version check prevents lost updates. The second addendum asks for 20 s, and 60 s frees a closed tab's lock within a minute |
 | D49 | Rendered HTML cache in `posts` | None; `content_text` only | Plugins filter rendering per request; the cache plugin caches whole pages |
-| D50 | Comment spam | Honeypot, signed time token and flood limit in core; scoring, blocklists and stats in the antispam plugin | Comments are safe with plugins off; the plugin adds judgement |
+| D50 | Comment spam | Honeypot, signed time token and flood limit in core; scoring, blocklists and stats in the antispam plugin | Comments are safe with plugins off; the plugin adds judgment |
 | D51 | Admin login rate limits | Core: 10 failures per IP per 15 min, 5 per login with backoff capped at 15 min; the security plugin can tighten them | The ops plan's limits; a lockout cannot keep the owner out for long |
 | D52 | Icons | Admin: a curated Lucide subset (ISC) behind fixed `IconKey` names; public icons (social, icon list) as SVG strings in `@folio/shared/icons` (Lucide, and Simple Icons CC0 for brands) | Plugins name icons without shipping a client build |
 | D53 | Admin data layer | `react-router` 7, `@tanstack/react-query` 5, CSS Modules | Common, small, and agents do not invent a router or cache each |
@@ -205,10 +205,10 @@ requests, but v1 code must not block them (for example, CSS uses logical propert
 
 | Feature | v1 | Later |
 |---|---|---|
-| Inline WYSIWYG rich text (TipTap 3): bold, italic, underline, strike, inline code, subscript, superscript, links (with nofollow/sponsored), markdown input rules, paste from Docs or Word | v1 | Text colour marks, footnotes |
+| Inline WYSIWYG rich text (TipTap 3): bold, italic, underline, strike, inline code, subscript, superscript, links (with nofollow/sponsored), markdown input rules, paste from Docs or Word | v1 | Text color marks, footnotes |
 | Drag and drop with dnd-kit: reorder, nest into containers and columns, drag from the block library, drag patterns, drag media tiles, drop OS files, multi-select drag, keyboard drag, auto-scroll, list view with its own drag | v1 | |
 | Nested layouts: section, group (stack, row, grid), columns 2-4 with ratio presets, cover | v1 | Columns inside columns |
-| Block toolbar, inspector (colour, spacing, width, font size, alignment, anchor, CSS class, hide on device), document panel | v1 | |
+| Block toolbar, inspector (color, spacing, width, font size, alignment, anchor, CSS class, hide on device), document panel | v1 | |
 | Undo and redo (one stack, typing coalesced per second) | v1 | |
 | Slash inserter, block library with search, "+" appenders, hover inserter | v1 | |
 | Responsive preview (desktop 100%, tablet 820 px, mobile 390 px) through container queries | v1 | |
@@ -233,7 +233,7 @@ requests, but v1 code must not block them (for example, CSS uses logical propert
 |---|---|---|
 | Themes with parent and child inheritance: `base` (parent) and `journal`, `studio`, `harbor`, `fjord` (children) | v1 | Grandchild themes |
 | Template hierarchy (WordPress order), nunjucks views with autoescape | v1 | |
-| Customize screen with live preview (site identity, colours, typography, widths, header layout, homepage) | v1 | |
+| Customize screen with live preview (site identity, colors, typography, widths, header layout, homepage) | v1 | |
 | Menus per language with a drag-and-drop tree builder and theme locations | v1 | Mega menus |
 | Theme install from a zip (with `FOLIO_ALLOW_FILE_MODS=1`), activate, delete | v1 | Theme directory |
 
@@ -260,7 +260,7 @@ requests, but v1 code must not block them (for example, CSS uses logical propert
 |---|---|---|
 | Upload (drag onto the library or the canvas), magic-byte sniffing, EXIF orientation applied and metadata stripped, image sizes with sharp, `srcset` | v1 | |
 | Library grid and list, filters by type and month, details modal (alt, caption, title, description), "Used in N posts", bulk trash, restore, delete and attach | v1 | Folders |
-| Focal point per image; crop, rotate and flip in the media library; restore original | v1 | Filters and colour edits |
+| Focal point per image; crop, rotate and flip in the media library; restore original | v1 | Filters and color edits |
 | Video, audio and file blocks for uploaded files | v1 | Transcoding |
 
 ### 2.9 Comments
@@ -304,7 +304,7 @@ requests, but v1 code must not block them (for example, CSS uses logical propert
 | WCAG 2.2 AA for the five themes, the admin and the editor; axe-core in CI on every theme view and the main admin screens (13.11, 16.3) | v1 | |
 | Keyboard drag and drop in the editor with screen-reader announcements, a single-pointer alternative for every drag, 24x24 px targets, alt text prompts | v1 | |
 | Command palette (Ctrl/Cmd+K): screens, commands and search across posts, pages, media and users (13.17) | v1 | |
-| Admin dark mode (system, light or dark per user); the editor canvas keeps the theme colours (13.17) | v1 | Dark schemes for themes |
+| Admin dark mode (system, light or dark per user); the editor canvas keeps the theme colors (13.17) | v1 | Dark schemes for themes |
 | Editor text actions: an Assist menu on selections, blocks, the title, the excerpt, fields and media alt text, with a suggestion the editor accepts or discards (12.15) | v1 | |
 | AI assistant: bundled plugin `ai-assistant` that registers text actions and a translation provider on the Claude API, off until a key is added | v1 | Chat, image generation, automatic changes |
 
@@ -323,7 +323,7 @@ folio/
   playwright.config.ts      @playwright/test 1.63.0 (exact); no webServer: the worker fixture in
                             e2e/helpers/server.ts starts one e2e-server.mjs per worker on port 0 (16.3)
   Dockerfile  .dockerignore  docker-compose.yml  docker-compose.staging.yml  .env.example
-  README.md  CHANGELOG.md  AGENTS.md  THIRD_PARTY.md (licences and attribution of files shipped from elsewhere)
+  README.md  CHANGELOG.md  AGENTS.md  THIRD_PARTY.md (licenses and attribution of files shipped from elsewhere)
   docs/
     PLAN.md                 this file
     plugins.md              one spec per bundled plugin (written from this file)
@@ -410,13 +410,14 @@ folio/
       src/main.tsx
       src/app/              router, layout, admin menu, notices, api client (CSRF, errors), auth screens,
                             i18n provider (t, formatDate), current user and can(), skip link, LiveRegion,
-                            CommandPalette.tsx (13.17), colour scheme switch
+                            CommandPalette.tsx (13.17), color scheme switch
       src/ui/               design tokens (light and dark sets), Button, Field, Modal, Popover, Tabs, Toast,
                             ListTable, SchemaForm (every FieldSchema type), Chart (SVG line and bar), JobProgress,
                             MediaPicker, PostPicker, icons.ts (IconKey -> Lucide)
       src/screens/          one folder per screen (section 13.1)
       src/editor/           store/ canvas/ dnd/ toolbar/ inspector/ inserter/ list-view/ document/
-                            history/ autosave/ translation/ templates/ preview/ assist/ (section 12)
+                            history/ autosave/ translation/ templates/ assist/ (section 12; preview and
+                            the device switch live in toolbar/)
       src/blocks/           one edit module per core block: <name>.tsx (Edit, Inspector)
       src/ext/              plugin admin pages renderer, resource views, window.Folio host object
   themes/
@@ -444,6 +445,7 @@ folio/
     fixtures/plugins/echo-assist/            a text action that echoes its input, for the Assist specs
     fixtures/update/*.json                   status.json files for settings-updates.spec.ts
     e2e-server.mjs
+    server-clock.mjs                         the screenshot server's fixed clock (17.1)
   scripts/                  plain Node 22 ESM (.mjs) or bash, no TS loader; scripts that need shared code
                             import the built @folio/shared, so `npm run check` runs after `npm run build`
     check-templates.mjs check-migrations.mjs check-screenshots.mjs check-plugins.mjs check-docs.mjs
@@ -542,14 +544,28 @@ line in this table in the same pull request.
 
 | Package | Dependencies |
 |---|---|
-| root | devDependencies: `typescript ~5.9.3`, `vitest ^3.2`, `@vitest/coverage-v8`, `@playwright/test 1.63.0` (exact), `supertest ^7`, `@axe-core/playwright ^4.14`, `jsdom`, `@testing-library/react ^16`, `eslint ^9`, `typescript-eslint ^8`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@types/*` |
+| root | devDependencies: `typescript ~5.9.3`, `vitest ^5.1`, `@vitest/coverage-v8 ^5.1`, `@playwright/test 1.63.0` (exact), `supertest ^7`, `@axe-core/playwright ^4.14`, `jsdom`, `@testing-library/react ^16`, `eslint ^9`, `typescript-eslint ^8`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@types/*` |
 | `@folio/shared` | `zod ^4`, `diff ^9` (jsdiff: word diff for revision compare; ESM, types bundled, no dependencies) |
-| `@folio/server` | `@folio/shared`, `@folio/plugin-api` (the manifest schema and error classes the extension loader uses, and the `PluginApi` types it implements), `express ^5.1`, `better-sqlite3 ^12`, `sharp ^0.34`, `nunjucks ^3.2.4`, `sanitize-html ^2.17`, `htmlparser2 ^10`, `zod ^4`, `multer ^2`, `yauzl ^3`, `yazl ^3` (privacy export and site export zips), `semver ^7` |
-| `@folio/admin` (all devDependencies) | `@folio/shared`, `react ^19`, `react-dom ^19`, `vite ^7`, `@vitejs/plugin-react`, `@tiptap/react ^3`, `@tiptap/pm ^3`, `@tiptap/starter-kit ^3`, `@tiptap/extensions ^3` (Placeholder), `@tiptap/suggestion ^3`, `@tiptap/extension-subscript ^3`, `@tiptap/extension-superscript ^3`, `@dnd-kit/core ^6.3`, `@dnd-kit/sortable ^10`, `@dnd-kit/utilities ^3`, `zustand ^5`, `immer ^10`, `@floating-ui/react-dom ^2`, `@tanstack/react-query ^5`, `react-router ^7`, `lucide-react` |
+| `@folio/server` | `@folio/shared`, `@folio/plugin-api` (the manifest schema and error classes the extension loader uses, and the `PluginApi` types it implements), `express ^5.1`, `better-sqlite3 ^12`, `sharp ^0.35.6`, `nunjucks ^3.2.4`, `sanitize-html ^2.17`, `htmlparser2 ^10`, `zod ^4`, `multer ^2`, `yauzl ^3`, `yazl ^3` (privacy export and site export zips), `semver ^7` |
+| `@folio/admin` (all devDependencies) | `@folio/shared`, `react ^19`, `react-dom ^19`, `vite ^7`, `@vitejs/plugin-react`, `@tiptap/react ^3`, `@tiptap/pm ^3`, `@tiptap/starter-kit ^3`, `@tiptap/extensions ^3` (Placeholder), `@tiptap/suggestion ^3`, `@tiptap/extension-subscript ^3`, `@tiptap/extension-superscript ^3`, `linkifyjs ^4.3` (the link schemes of 4.6 for typed addresses; the one TipTap's link extension uses), `@dnd-kit/core ^6.3`, `@dnd-kit/sortable ^10`, `@dnd-kit/utilities ^3`, `zustand ^5`, `immer ^10`, `@floating-ui/react-dom ^2`, `@tanstack/react-query ^5`, `react-router ^7`, `lucide-react` |
 | `@folio/plugin-api` | `@folio/shared`, `zod ^4`; mostly types, with a small runtime: the manifest schema (`parsePluginManifest`), `HttpError`, `ValidationError` and `definePlugin` |
 | plugins | pure-JS packages only (no native code): backup `yazl ^3`, `yauzl ^3`; smtp `nodemailer ^7`; security `qrcode ^1.5`; ai-assistant `@anthropic-ai/sdk ^1.22.0` (the official SDK; pure JS, so the no-native rule holds); activity-log and the others none |
 
 No other native module. better-sqlite3 and sharp ship glibc prebuilds for linux-x64 and linux-arm64.
+
+Upgrades since the table was first written, one line per package. After them `npm audit` reports no advisory.
+
+- `sharp` 0.34.5 to 0.35.6 (phase 1): libvips 8.18.8, which fixes CVE-2026-33327, CVE-2026-33328, CVE-2026-35590
+  and CVE-2026-35591, and the libheif and librsvg advisories against 0.34.5. Needs Node 20.9. Under ESM the types are
+  named exports (`import sharp, { type Metadata, type Sharp } from 'sharp'`). npm also installs
+  `@img/sharp-wasm32` (8.6 MB), a WebAssembly fallback that linux-x64 and linux-arm64 never load.
+- `vitest` 3.2.7 to 5.1.2 (phase 1): 4.0 dropped tinypool (two critical advisories) and 5.0 fixes the
+  `@vitest/mocker` advisories. Needs Node 22.12 and Vite 6.4, so the root `engines.node` is `>=22.12 <23`. Mocks
+  are now cleared before every test and inline projects inherit the root config; neither changed a result, and
+  every project runs the same tests as on 3.2.
+- `@vitest/coverage-v8` 3.2.7 to 5.1.2 (phase 1), with vitest: test-exclude, glob and minimatch (moderate
+  advisories) are gone. `coverage.extensions` was removed, so `coverage.include` names `*.{ts,tsx}`; the AST-based
+  remapping counts about 2 points fewer covered lines for the same tests.
 
 ### 3.5 Server module interfaces between workstreams
 
@@ -737,7 +753,7 @@ export interface ListJSON {                                          // field ki
 }                                                                    // lists nest at most 4 deep
 ```
 
-- Text alignment, heading level and colours are block attributes, never marks, so turning a paragraph into a
+- Text alignment, heading level and colors are block attributes, never marks, so turning a paragraph into a
   heading leaves the text untouched.
 - Tokens (from the fourth plan, replacing shortcodes): core registers `core/year`, `core/date` (args
   `style`), `core/site-title`; plugins add more. A token renders as escaped text. Brackets in text stay text.
@@ -778,7 +794,7 @@ export interface StyleAttrs {
 
 The renderer turns these into classes and custom properties, never free CSS: `fo-w-wide`, `fo-ta-center`,
 `fo-fs-<slug>`, `fo-hide-mobile`, `fo-has-text`, `fo-has-bg`, and `style="--fo-text:var(--fo-color-accent);
---fo-pt:var(--fo-space-m)"`. A hex colour is written as is after the regex check. Users never type CSS into a
+--fo-pt:var(--fo-space-m)"`. A hex color is written as is after the regex check. Users never type CSS into a
 block, which closes off CSS injection. Breakpoints are container widths: mobile up to 600 px, tablet 601 to
 1024 px, desktop above.
 
@@ -805,7 +821,7 @@ export interface BlockDef<A extends Record<string, unknown> = Record<string, unk
     deniedChildren?: BlockType[];
     minChildren?: number; maxChildren?: number;
     defaultInner?(): Block[];
-    editor?: 'flow' | 'tabs' | 'stack-labelled';   // how the editor lays out children of plugin containers
+    editor?: 'flow' | 'tabs' | 'stack-labeled';    // how the editor lays out children of plugin containers
     childLabel?: string;               // attr of each child shown as its tab or label bar ('label', 'title')
   };
   allowedParents?: (BlockType | 'root')[];
@@ -862,7 +878,7 @@ element has the class `fo-<name>` (`core/` dropped; plugin blocks `fo-<plugin>-<
 | `core/button` | `label: Inline = []` (marks bold, italic), `href: string = ''`, `newTab: boolean = false`, `rel: ('nofollow'\|'sponsored')[] = []`, `variant: 'fill' \| 'outline' \| 'link' = 'fill'`, `size: 's' \| 'm' \| 'l' = 'm'`, `fullWidth: boolean = false` | color, className | label | leaf; parent `core/buttons` |
 | `core/spacer` | `height: SpaceRef \| int 8-400 = 'l'` | className, hideOn | none | leaf |
 | `core/divider` | `style: 'line' \| 'dots' \| 'wide' = 'line'` | color, spacing, className, hideOn | none | leaf |
-| `core/image` | `mediaId: number \| null = null`, `externalUrl: string = ''` (an https URL used only when `mediaId` is null; WXR import keeps unreachable files this way, 13.16), `alt: string = ''` (max 500), `decorative: boolean = false`, `caption: Inline = []`, `linkTo: 'none' \| 'media' \| 'custom' = 'none'`, `href: string = ''`, `newTab: boolean = false`, `size: 'medium' \| 'large' \| 'xlarge' \| 'full' = 'large'`, `align: 'none' \| 'start' \| 'center' \| 'end' = 'none'`, `aspect: 'auto' \| '1/1' \| '4/3' \| '3/2' \| '16/9' \| '3/4' = 'auto'`, `rounded: boolean = false` | width, spacing, anchor, className, hideOn | alt, caption | leaf |
+| `core/image` | `mediaId: number \| null = null`, `externalUrl: string = ''` (must be empty on save; kept so documents written before stay valid, see the render notes), `alt: string = ''` (max 500), `decorative: boolean = false`, `caption: Inline = []`, `linkTo: 'none' \| 'media' \| 'custom' = 'none'`, `href: string = ''`, `newTab: boolean = false`, `size: 'medium' \| 'large' \| 'xlarge' \| 'full' = 'large'`, `align: 'none' \| 'start' \| 'center' \| 'end' = 'none'`, `aspect: 'auto' \| '1/1' \| '4/3' \| '3/2' \| '16/9' \| '3/4' = 'auto'`, `rounded: boolean = false` | width, spacing, anchor, className, hideOn | alt, caption | leaf |
 | `core/gallery` | `items: {mediaId: number, alt: string, caption: Inline}[] = []` (max 100), `columns: 2-6 = 3`, `crop: boolean = true`, `gap: SpaceRef = 's'`, `linkTo: 'none' \| 'media' = 'none'`, `size: 'medium' \| 'large' = 'medium'`, `caption: Inline = []` | width, spacing, anchor, className, hideOn | items.*.alt, items.*.caption, caption | leaf |
 | `core/video` | `mediaId: number \| null = null`, `posterId: number \| null = null`, `autoplay: boolean = false` (forces muted), `loop: boolean = false`, `muted: boolean = false`, `controls: boolean = true`, `caption: Inline = []` | width, spacing, anchor, className, hideOn | caption | leaf |
 | `core/audio` | `mediaId: number \| null = null`, `loop: boolean = false`, `caption: Inline = []` | spacing, anchor, className, hideOn | caption | leaf |
@@ -899,8 +915,17 @@ Render notes the block files must follow:
 - Focal point: cover (always) and image (when `aspect` is not `auto`) write `style="object-position:X% Y%"` on
   the `<img>`, from the block's own `focal` (cover) or else the media focal point (`MediaInfo.focal`, 13.6).
   `style-src-attr` already allows it (14.6). A cover with `focal` null and no media focal of its own renders 50% 50%.
-- `core/image` with `mediaId` null and a non-empty `externalUrl` renders a plain `<img src>` (no `srcset`,
-  `width` or `height`); `img-src https:` already allows it. An `externalUrl` that is not https renders nothing.
+- Images come from the media library only (decided in phase 1). An image at another site's address would make
+  every reader's browser call that host when the page opens, which is the request embeds hold back until a
+  click (14.9). So a save with a non-empty `externalUrl` on `core/image` is a 422 at `attrs.externalUrl` with the
+  block id and the message `content.validation.external_image_not_allowed` (4.9 step 7), `core/image` with
+  `mediaId` null renders nothing whatever `externalUrl` holds, the
+  `post` sanitize policy drops an `<img>` whose `src` is not a path on this site (4.8), and the site CSP has
+  `img-src 'self' data:` (14.6). No other core block takes an image address. The inspector has no address field;
+  an older image block with an `externalUrl` shows a notice on the canvas ("This image is from another site.
+  Choose one from the media library.") with Replace, the media picker, which also clears `externalUrl`, and
+  Remove. Fetching an image from a URL into
+  the library, behind the outbound HTTP guard of 9.11 (`importRemote`), is a P3 item (18.6).
 - Embeds never store or render provider HTML. `parseEmbedUrl` (shared, pure) accepts youtube.com, youtu.be,
   vimeo.com, open.spotify.com, soundcloud.com, openstreetmap.org and Google Maps embed URLs and builds the iframe
   `src`: `https://www.youtube-nocookie.com/embed/<id>`, `https://player.vimeo.com/video/<id>?dnt=1`,
@@ -1055,7 +1080,7 @@ Themes never override block markup (D36). Theme CSS styles it.
    text are escaped by `html```; nothing is concatenated by hand.
 2. URLs go through `safeUrl` (4.6). Image `src` and `srcset` come from `ctx.imageSources`, never from attributes.
 3. CSS values come only from `blockAttrs()` and per-block `styleVars()` helpers that accept enum members, integers
-   and regex-checked colours.
+   and regex-checked colors.
 4. Rich text renders through `renderInline`. Stored rich text is JSON, so there is no HTML to sanitize.
 5. `core/html` is the only block that outputs stored markup:
    - On save, each html block is compared by id with the stored document (or, for a new translation, the
@@ -1071,7 +1096,8 @@ Themes never override block markup (D36). Theme CSS styles it.
    mark abbr cite q dl dt dd`; attributes `a[href title target rel]`, `img[src alt width height loading]`,
    `th/td[colspan rowspan scope]`, `abbr[title]` and `class` matching `/^[a-z0-9 _-]{0,100}$/`; schemes `http
    https mailto tel` and relative URLs; `allowProtocolRelative: false`; no `style`; `target="_blank"` adds
-   `rel="noopener noreferrer"`.
+   `rel="noopener noreferrer"`. An `img` keeps only a `src` that is a path on this site (`/uploads/...`, no
+   scheme, not `//` or `/\`), and an `img` without one is removed (4.5).
 7. Plugin output: `api.html```, `api.escape` and `api.sanitize(html, policy)` are the only ways a plugin builds
    markup. `scripts/check-plugins.mjs` fails a bundled plugin that imports `trustedHtml`.
 8. Nunjucks runs with `autoescape: true`. Block output enters templates as `SafeString` from core (8.4), so no
@@ -1090,7 +1116,8 @@ Used by posts, parts, synced patterns, templates and imports:
 4. `migrate()` old block versions.
 5. For known types, `def.attrs.parse` (strict: unknown keys fail). Unknown types: `attrs` must be a JSON object.
 6. `validateTree()`: `canInsert` for every parent and child, columns count equals `ratios.length`.
-7. html block trust (4.8), embed provider check, link check (4.6), `richText` marks allowed by the field.
+7. html block trust (4.8), embed provider check, no `externalUrl` on `core/image` (4.5), link check (4.6),
+   `richText` marks allowed by the field.
 8. Filter `post.before_save` (plugins may change the input or throw `api.ValidationError`).
 9. Derive `content_text` (plain text of translatable attributes, title excluded), `content_hash` (11.7),
    `media_usage` and `pattern_usage` rows.
@@ -1098,10 +1125,10 @@ Used by posts, parts, synced patterns, templates and imports:
 A 422 carries paths such as `doc.blocks[3].inner[1].attrs.level` and the block id; the editor outlines that block
 in red and selects it.
 
-### 4.10 Block CSS and responsive behaviour
+### 4.10 Block CSS and responsive behavior
 
 - `packages/shared/css/blocks.css`, served at `/_folio/blocks.css` and loaded by the site and the editor canvas,
-  holds layout rules only (grids, widths, spacing, alignment, visibility). Themes do colour and type.
+  holds layout rules only (grids, widths, spacing, alignment, visibility). Themes do color and type.
 - `.fo-content` sets `container: fo-content / inline-size`. Block CSS uses `@container fo-content (max-width:
   600px)` and `(max-width: 1024px)`, never media queries. The editor's device buttons (100%, 820 px, 390 px)
   then show what a phone shows, without an iframe.
@@ -1339,7 +1366,7 @@ CREATE TABLE media (
   id INTEGER PRIMARY KEY,
   author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   attached_post_id INTEGER REFERENCES posts(id) ON DELETE SET NULL,   -- "Uploaded to"
-  file TEXT NOT NULL UNIQUE,                 -- '2026/12/harbour-x7k2p9.jpg' under uploads/
+  file TEXT NOT NULL UNIQUE,                 -- '2026/12/harbor-x7k2p9.jpg' under uploads/
   original_name TEXT NOT NULL,               -- display only
   mime TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('image','video','audio','document','other')),
@@ -1739,7 +1766,7 @@ Application passwords (D61, 14.11):
 - A failure answers 401 `invalid_app_password` with `WWW-Authenticate: Basic realm="Folio API"`, and only when the
   header was sent; a request without credentials keeps the plain 401 `unauthenticated`.
 - Routes that need a recent confirm-password (14.3), application password management, password and email
-  changes and 2FA enrolment refuse Basic with 403 `session_required`.
+  changes and 2FA enrollment refuse Basic with 403 `session_required`.
 - Over plain http, Basic is accepted only from private addresses (loopback, RFC 1918, fc00::/7).
 - A verified password is cached in memory for 10 min under sha256(login:password); revoking clears the entry, so
   a revoke takes effect on the next request. Failures count on the same `login_throttle` keys as logins (7.6).
@@ -1901,7 +1928,7 @@ Content (`api/posts.ts`, `api/revisions.ts`, `api/search.ts`, `api/embed.ts`, W4
 | Method | Path | Capability | Request -> response |
 |---|---|---|---|
 | GET | `/api/v1/post-types`, `/api/v1/taxonomies` | edit_posts | -> registries (names, labels, supports, capabilityType, taxonomies, hierarchical) |
-| GET | `/api/v1/posts` | public for published; other statuses need `edit_*` of the type | `?type&status&lang&author&term&search&parent&sticky&translationGroup&orderBy&order&page&perPage` -> list of `PostSummary`. `search` leaves out password-protected posts the user may not edit (`edit_post`), as the site search does: their excerpt is indexed but hidden |
+| GET | `/api/v1/posts` | public for published; other statuses need `edit_*` of the type | `?type&status&lang&author&term&search&parent&sticky&translationGroup&orderBy&order&page&perPage&counts` -> list of `PostSummary`. `search` leaves out password-protected posts the user may not edit (`edit_post`), as the site search does: their excerpt is indexed but hidden. On a draft, pending, scheduled or trashed post that the user may list but not edit, `search` matches the title only, never the text or excerpt (`read_post`, 6.3), so the words of someone else's draft cannot be probed by prefix. `type=page` adds `frontPageGroup`: the translation group of the page set as the front page, or null when the front page lists the posts (the "Front page" label of 13.4). `counts=1` adds `counts`: for a signed-in user, the number of posts of the type (in `lang` when given, else in every language) in each status they may see, plus `all` and `mine` (the status views of 13.4 and the counts of the dashboard) |
 | POST | `/api/v1/posts` | `edit_*` of the type | `{type, lang?, title?, doc?, templateId?, parentId?}` -> 201 `Post` (status `auto-draft`) |
 | GET | `/api/v1/posts/:id` | read_post (edit_post with `context=edit`) | -> `Post` plus, in edit context, `autosave: {...} \| null` and `lock` |
 | PATCH | `/api/v1/posts/:id` | edit_post (+ publish_post when publishing) | `If-Match` + `PostInput` -> `{post, revisionId, warnings}`; 409, 422 |
@@ -1924,7 +1951,7 @@ Content (`api/posts.ts`, `api/revisions.ts`, `api/search.ts`, `api/embed.ts`, W4
 | GET | `/api/v1/search/admin` | read | `?q` (at least 2 characters) -> `{posts: [{id, type, title, status, editUrl}], media: [{id, title, thumbUrl}], users: [{id, displayName, login}]}`, up to 5 each, filtered per item by edit_post, upload_files and list_users (command palette, 13.17) |
 | GET | `/api/v1/embed/resolve` | edit_posts | `?url` -> `{provider, embedId, src, aspect}` or 422; covers the map providers (4.5) |
 | POST | `/api/v1/sanitize` | edit_posts | `{html}` -> `{html}` (html block preview, `post` policy) |
-| GET | `/api/v1/editor/context` | edit_posts | `?lang` -> `{site: {title, tagline, logo, icon, homeUrl}, menus: {[location]: MenuItemNode[]}, languages, socialDefaults}` (client-side rendering of site blocks, 12.6) |
+| GET | `/api/v1/editor/context` | edit_posts | `?lang` -> `{site: {title, tagline, logo, icon, homeUrl}, menus: {[location]: MenuItemNode[]}, languages, socialDefaults, features: {tokens, blockRender, users}}` (client-side rendering of site blocks, 12.6). `features` is true for each route the server serves (`GET /tokens`, `POST /blocks/render`, `GET /users`); the editor makes no request for one that is false or missing, so a phase that still answers it with 501 shows no failed request. In phase 1 all three are false (`EDITOR_FEATURES` in `server/src/api/posts.ts`; a test checks each flag against the route's answer) |
 
 Taxonomies (`api/terms.ts`, W4):
 
@@ -2464,8 +2491,8 @@ sites and plugin CSS can name them without knowing the theme:
   `--fo-font-<slug>`, `--fo-content-width`, `--fo-wide-width`.
 - `@font-face` rules for `fontFamilies[].files`.
 - Settings with `output.cssVar` write that property with the setting's value (validated by the field schema:
-  colours by regex, lengths from a select list). An empty value (`''` or `null`) writes nothing, so the token
-  value stays; that is how a colour setting defaults to the active theme's palette.
+  colors by regex, lengths from a select list). An empty value (`''` or `null`) writes nothing, so the token
+  value stays; that is how a color setting defaults to the active theme's palette.
 - `.fo-content .fo-fs-<slug>{font-size:var(--fo-size-<slug>)}` per font size.
 
 Settings with `output.bodyClass` add a class to `<body>` with `{value}` replaced (`fo-header-{value}` gives
@@ -2494,6 +2521,9 @@ The result passes the `part.blocks` filter, renders through `renderDocument`, an
 `<{tag} class="fo-content fo-part fo-part-<area>">` (tag from `areas.<area>.tag`; `header` and `footer` by
 default for those areas, `aside` for `sidebar`, else `div`). An area the layout turns off, or one the active
 theme does not define, renders nothing, so a parent's layouts may call `part('topbar')` for their children.
+Before rendering, a `core/column` of a part whose blocks all render nothing (a menu with no items, an empty
+widget) is left out with its ratio; when one column is left it renders as a group across the full width. A
+column with no blocks at all is a spacer and stays.
 
 #### 8.6.7 What a theme may not do
 
@@ -2506,7 +2536,7 @@ The look and the views of each theme are specified in `docs/templates.md`. The c
 
 | Theme | Parent | Slot | Areas | Layouts (at least) | Menu locations |
 |---|---|---|---|---|---|
-| `base` | none | light multipurpose, Customize-driven (colours, fonts, widths, header layout `left`, `centered`, `split`) | header, footer, sidebar | default, full-width, landing (no header or footer), sidebar, narrow | primary, footer, social |
+| `base` | none | light multipurpose, Customize-driven (colors, fonts, widths, header layout `left`, `centered`, `split`) | header, footer, sidebar | default, full-width, landing (no header or footer), sidebar, narrow | primary, footer, social |
 | `journal` | base | blog and magazine: post grid, featured post, reading layout, sidebar | base's + `topbar` | base's + `reading` | base's |
 | `studio` | base | agency and portfolio: bold type, full-bleed sections, project grid | base's | base's + `canvas` (no width limit) | base's |
 | `harbor` | base | business: top bar with contact details, services | base's + `topbar` | base's | base's + `topbar` |
@@ -3436,7 +3466,7 @@ have one, their public output. Each plugin's full spec (fields, tables, routes, 
 | `custom-fields` | Field groups (text, textarea, number, url, email, select, checkbox, date, color, image, rich text, repeater) attached to post types by rules, edited in an editor panel, stored as post meta, exposed to templates and through a `custom-fields/field` block | Advanced Custom Fields | content, blocks, resources, admin, db, routes.api, media |
 | `redirects` | 301, 302, 307 and 410 rules (exact, prefix, regex), automatic rule when a published path changes, 404 log with "Create redirect", hit counts, CSV import and export | Redirection | middleware, resources, admin, db, tasks, settings, webhooks |
 | `image-optimizer` | Re-encode on upload (quality), WebP and AVIF variants served with `<picture>` and `srcset`, maximum dimension, metadata removal, bulk optimize with progress, sanitized SVG upload | Smush, EWWW, Imagify, Safe SVG | media, jobs, tasks, settings, admin, db, routes.api |
-| `cookie-consent` | Consent banner and preferences (necessary, statistics, marketing), per-language texts, scripts held until consent, anonymised consent log, policy link | CookieYes, Complianz, Cookie Notice | consent, assets, routes.public, resources, db, tasks, settings, admin |
+| `cookie-consent` | Consent banner and preferences (necessary, statistics, marketing), per-language texts, scripts held until consent, anonymized consent log, policy link | CookieYes, Complianz, Cookie Notice | consent, assets, routes.public, resources, db, tasks, settings, admin |
 | `extra-blocks` | Accordion/FAQ (FAQPage JSON-LD), tabs, testimonials, pricing table, icon list, counters, countdown, alert, map (OpenStreetMap, always click-to-load through `ctx.embedPlaceholder`), team member, logo strip | Spectra, Kadence Blocks, Essential Addons | blocks, assets |
 | `content-types` | Custom post types and taxonomies made in the admin (labels, slug, hierarchical, supports, archive, menu icon) | Custom Post Type UI | content, resources, admin, db |
 | `tables` | Table manager with a grid editor and CSV import and export, table block with optional sort, search and pagination (small vanilla JS) | TablePress | resources, blocks, assets, admin, db, routes.api |
@@ -3776,7 +3806,7 @@ or is missing.
 letter (`\p{L}`) at a translatable path of a block (`BlockDef.translatable`, 4.4) or in a `Marker` field (`name`,
 `title`, `description`, `slug`, `label`, `excerpt`, `category`, `tags`): human text is always a `$t` marker. Literal
 punctuation and symbols (`© `, ` · `) and the values of non-text attributes (`level`, `variant`, `href` such as
-`#pricing`, slugs of palette colours) are fine.
+`#pricing`, slugs of palette colors) are fine.
 
 ### 10.7 Limits and safety
 
@@ -4010,11 +4040,11 @@ bare `/` with a matching header and no cookie), `slug`.
 
 | What | Domain and area |
 |---|---|
-| Skip link, live region texts, the command palette, the colour scheme toggle, the Assist menu, the set-password screen | `admin`, area `shell` |
+| Skip link, live region texts, the command palette, the color scheme toggle, the Assist menu, the set-password screen | `admin`, area `shell` |
 | Block mover and drag announcements, the suggestion popover, lock and take-over texts, revision compare, the pre-publish alt list | `admin`, area `editor` |
 | Alt warnings, the edit image mode, the focal point picker | `admin`, area `media` |
 | Embed editor labels, cover "Focal point" option | `admin`, area `blocks` |
-| Invite button and badge, Resend and Revoke, Profile > Application passwords, the colour scheme radio | `admin`, area `users` |
+| Invite button and badge, Resend and Revoke, Profile > Application passwords, the color scheme radio | `admin`, area `users` |
 | Tools > Privacy, Webhooks, Site health (check labels, messages and fix lines), Import, Export | `admin`, area `tools` |
 | Settings > Updates, "Empty trash after", "Create privacy policy page" | `admin`, area `settings` |
 | Bulk menus of the content, media, users, plugins lists | the list's own area (`content`, `media`, `users`, `plugins`) |
@@ -4050,7 +4080,7 @@ synced patterns and user templates; a `mode` prop changes what the document pane
 | `canvas/` | `Canvas.tsx`, `BlockShell.tsx` (selection outline, hover, toolbar anchor, drag handle), `BlockRenderer.tsx`, `ServerPreview.tsx`, `UnknownBlock.tsx`, `Appender.tsx` |
 | `rich-text/` | `RichText.tsx` (one live TipTap editor), `StaticInline.tsx`, `extensions.ts`, `keymap.ts`, `paste.ts`, `slash.ts`, `link-popover.tsx`, `token-node.ts` |
 | `dnd/` | `EditorDnd.tsx` (the one `DndContext`), `collision.ts`, `slots.ts`, `DropIndicator.tsx`, `DragChip.tsx`, `keyboard.ts`, `announcements.ts` |
-| `toolbar/` | block toolbar (with mover buttons and the Assist menu), top bar (undo, redo, list view, device, preview, Assist, save, publish) |
+| `toolbar/` | block toolbar (with mover buttons and the Assist menu), top bar (undo, redo, list view, device, preview, Assist, save, publish); `save.ts` also asks for preview tokens, and the top bar holds the device switch |
 | `inspector/` | block tab (`SchemaInspector`, core block inspectors, style panels), document tab |
 | `inserter/` | library panel (Blocks, Patterns, Media tabs), quick inserter popover |
 | `list-view/` | tree with drag, rename (anchor) and collapse |
@@ -4059,7 +4089,6 @@ synced patterns and user templates; a `mode` prop changes what the document pane
 | `autosave/` | server autosave, local copy, restore prompt |
 | `translation/` | language bar, source column, out-of-date banner |
 | `templates/` | "Choose a starting point" gallery, save-as-template dialog, part mode |
-| `preview/` | preview tokens, device switch |
 | `assist/` | `AssistMenu.tsx`, `SuggestionPopover.tsx` (stream, Stop, Replace, Insert below, Copy, Discard), `useTextActions.ts`, `stream.ts` (SSE client) (12.15) |
 | `api.ts` | the edit module contract (12.5) |
 
@@ -4104,7 +4133,14 @@ interface UiState {
 - TipTap's own undo is off (StarterKit `undoRedo: false`). Ctrl+Z always goes to the store; when an undo changes
   the attribute under the live text editor, the editor's content is replaced and the caret is put back at the
   same text offset when it still exists.
-- Selection is not in history. Undo selects the blocks its patches touched.
+- Selection is not in history. Undo selects the blocks its patches touched. When an undo or redo removes the
+  block that had focus (undoing an insert), focus goes to the nearest remaining block: the previous sibling, else
+  the next, else the parent, else the page's add-block button. Undo and redo also work with focus on the page body
+  or the canvas background; a dialog, the document panel's inputs and text fields outside the canvas keep the keys.
+- A block added by the inserter, the slash menu, an input rule or a paste gets the caret in its main text, or in
+  its first child's when it is a container of one text block type (Buttons). A block that shows no such field yet
+  (an image, gallery, video, audio, file or embed without its file) is selected and takes focus instead, so focus
+  never falls to the page body.
 - React components subscribe with selectors (`useBlock(id)`, `useChildren(id)`), so typing in one paragraph
   re-renders that paragraph only.
 
@@ -4128,8 +4164,11 @@ interface UiState {
   `trailingNode` and `undoRedo` set to false always (those are blocks or the store's job); `bulletList`,
   `orderedList`, `listItem` and `listKeymap` on only for `kind: 'list'` fields; marks the field does not allow set
   to false. StarterKit 3 already holds Link and Underline, so they are configured there and never added a second
-  time: `link` with `openOnClick: false`, `autolink: true`, `protocols: ['tel', 'folio']` and an `isAllowedUri`
-  that accepts only the link values of 4.6 (http, https, mailto, tel, `folio:`, `/` paths, `#` fragments).
+  time: `link` with `openOnClick: false`, `autolink: true`, `protocols` `tel` and `folio` (no `//` after the
+  colon) and an `isAllowedUri` that accepts only the link values of 4.6 (http, https, mailto, tel, `folio:`, `/`
+  paths, `#` fragments). linkify, which finds typed addresses, ignores schemes registered after it first reads
+  text, so `rich-text/extensions.ts` registers the two once when it loads, and the Link's create and destroy hooks
+  (which register them a tick after each editor starts and reset linkify when one closes) are off.
   Added: Subscript and Superscript (`@tiptap/extension-subscript`, `@tiptap/extension-superscript`),
   Placeholder (`@tiptap/extensions`), and Folio's `token` node (an inline atom showing the token label from
   `GET /api/v1/tokens`).
@@ -4190,8 +4229,8 @@ export interface BlockEditModule<A> {
 ```
 
 `admin/src/blocks/index.ts` maps all 31 core types to modules (written as stubs in phase 0, like 3.2). Style
-panels (colour, typography, spacing, border, width, alignment, visibility, anchor, class) are built from
-`supports` by `inspector/StylePanels.tsx`, so no block writes its own colour picker. Colour pickers offer the
+panels (color, typography, spacing, border, width, alignment, visibility, anchor, class) are built from
+`supports` by `inspector/StylePanels.tsx`, so no block writes its own color picker. Color pickers offer the
 theme's palette slugs first, then a custom hex field (a `ColorRef` takes either, 4.3).
 
 ### 12.6 Plugin, dynamic, site and unknown blocks
@@ -4204,7 +4243,7 @@ theme's palette slugs first, then a custom hex field (a `ColorRef` takes either,
   `SchemaInspector`, built from the block's `fields` with the same `SchemaForm` as plugin settings.
 - Plugin containers (`container` set): `GenericContainer` renders the children as normal editable blocks with
   `InnerBlocks`, laid out by `container.editor`: `flow` (children one after another), `tabs` (a tab strip of child
-  labels; the child list shows the active tab's blocks) or `stack-labelled` (each child with a label bar, used by
+  labels; the child list shows the active tab's blocks) or `stack-labeled` (each child with a label bar, used by
   accordion items). The container's own chrome is drawn by the editor from its fields, not from plugin markup.
 - Core dynamic blocks (`post-list`) use `ServerPreview` as well.
 - Site blocks (`site-title`, `site-tagline`, `site-logo`, `navigation`, `language-switcher`, `search`) render on
@@ -4287,7 +4326,7 @@ position:
   move a block one position without a drag. `announcements.ts` gives the shell's polite live region (13.11) one
   string per event, in the admin language: lift ("Picked up Heading. Position 3 of 12 in Columns, column 1"),
   move ("Heading moved to position 4 of 12 in Columns, column 2"), drop ("Heading dropped at position 4 of 12 in
-  Columns, column 2"), cancel ("Move cancelled. Heading is back at position 3 of 12 in Columns, column 1") and a
+  Columns, column 2"), cancel ("Move canceled. Heading is back at position 3 of 12 in Columns, column 1") and a
   refused slot ("Heading cannot go into Columns, column 2", for `canInsert`, `maxChildren` and `minChildren`
   refusals). Focus stays on the moved block's handle after a drop or cancel.
 - Single-pointer alternatives (WCAG 2.5.7): every drag in the editor also works without one. The block toolbar has
@@ -4316,6 +4355,9 @@ to the slot, waits for `[data-drop-indicator]` with the expected `data-parent` a
   Assist menu for blocks with rich text (12.15), and a menu with Duplicate, Insert before, Insert after, Move to,
   Copy, Group, Ungroup, Save as pattern, Remove. Every toolbar button, the drag handle and list view row controls
   are at least 24x24 CSS px (13.11).
+- Focus order: the toolbar's one Tab stop sits directly before the selected block, wherever the toolbar is drawn.
+  Shift+Tab from the block's first focusable element goes to the toolbar, and Tab from any toolbar control goes
+  back to the block; Alt+F10 also moves focus into the toolbar and Escape returns it to the block.
 - Alt text prompts: when a `core/image` (or gallery item) has empty `alt` and `decorative` false, the block
   toolbar shows a warning badge ("Image has no alt text") and the inspector a notice with the alt field focused
   on click. The media details modal shows the same notice (13.6). These are prompts, not errors: saving and
@@ -4367,9 +4409,10 @@ to the slot, waits for `[data-drop-indicator]` with the expected `data-parent` a
   (`PUT /api/v1/posts/:id/autosave`). It writes the `autosaves` row, never the post, so a published page does
   not change until Update. The top bar shows "Saved 14:02" or "Saving" or "Not saved: offline".
 - Local copy: every 1 s while dirty, `localStorage['folio:draft:<postId>:<userId>']` holds `{version, savedAt,
-  title, doc, meta}`; it is removed after a successful save or autosave. On open, a local copy newer than the
-  server's latest save or autosave offers "Restore the unsaved changes from <time>?" (Restore, Discard, Compare).
-  A server autosave newer than the post offers the same.
+  title, doc, meta}`; it is removed after a successful save or autosave. On open, a local copy whose content
+  differs from the post as loaded offers "Restore the unsaved changes from <time>?" (Restore, Discard, Compare),
+  whatever the times say, so the copy that Load theirs keeps is offered too. Otherwise a server autosave newer
+  than the post offers the same. A copy with the same content as the post is never offered.
 - A `beforeunload` prompt appears while changes are not on the server.
 - Conflicts: a 409 `conflict` opens a dialog with "Their version" and "Your version": "Load theirs"
   (your copy is kept as a local copy you can restore), "Overwrite" (repeats the save with the new version, needs
@@ -4396,7 +4439,7 @@ to the slot, waits for `[data-drop-indicator]` with the expected `data-parent` a
 - Compare two revisions: a "Compare any two" switch turns the slider into two handles, From and To (either may be
   the current document). The view calls `GET /api/v1/posts/:id/revisions/compare` and shows two panes side by
   side, rows lined up by block id. Changed text gets a word diff (`BlockDiff.words`, jsdiff through `diffDocs`),
-  marked with `<ins>` and `<del>` plus visually hidden "added" and "removed" labels, so colour is never the only
+  marked with `<ins>` and `<del>` plus visually hidden "added" and "removed" labels, so color is never the only
   cue. Moved blocks show an arrow and "Moved from position 3 in Columns"; added and removed blocks are marked.
   Attribute changes are listed ("Image: alt changed"). The title and excerpt are compared the same way. "Restore
   this revision" restores the To side as a new revision with reason `restore`.
@@ -4421,25 +4464,27 @@ choose a block") are UI strings.
 
 - vitest (admin, jsdom): every store action and its undo; coalescing; `resolveSlot` table tests (vertical,
   horizontal, refused slots, no-op slots, nested containers, edge zone); `canInsert` limits; paste conversion
-  fixtures; keymap behaviour on `splitText` and `mergeWithPrevious`; Edit and `render()` root parity for all 31
+  fixtures; keymap behavior on `splitText` and `mergeWithPrevious`; Edit and `render()` root parity for all 31
   blocks. `resolveSlot` tables also cover wrapped grid rows, an empty container, a refused innermost container
   falling back to its parent, the subtree height in the depth check and `maxChildren`. `announcements.ts`: every
   event (lift, move, drop, cancel, refused) has a string in all five languages with the same placeholders. Assist:
   the popover applies Replace and Insert below as one history entry; Discard changes nothing.
 - Playwright (`e2e/editor/`): `insert-drag` (library to canvas, to a column, to a group), `move` (handle and list
-  view, keyboard drag), `nested` (columns in a section, refused slot shows no indicator), `typing` (Enter, Backspace
-  merge, slash menu, input rules, paste from a Word-like HTML fixture), `media-drop` (file from the desktop),
+  view, keyboard drag), `typing` (Enter, Backspace merge, slash menu and the focus after it, input rules, paste
+  from a Word-like HTML fixture), `save-errors` (a 422 outlines the failing block, focuses it, and "Go to" goes
+  back to it), `media-drop` (file from the desktop),
   `autosave-restore` (kill the page, reopen, restore), `conflict` (two contexts, 409 dialog), `post-lock` (two
   browser contexts: the second user sees "is editing this page", takes over; the first sees "took over this page",
   turns read-only and their change is in their autosave), `revisions` (diff and restore), `revisions-compare` (pick
   two revisions, see the ins and del marks and the moved arrow, restore the To side), `assist` (the fixture plugin
   `e2e/fixtures/plugins/echo-assist`: the suggestion streams, Replace applies it, one undo removes it), `undo` (20
   mixed steps back and forward), `plugin-block`
-  (toc preview iframe, the extra-blocks accordion as a `stack-labelled` container), `unknown-block` (deactivate a
-  plugin, block kept), `nested-dnd` (a group in a column in a section: drag a paragraph into the group, out to the
-  section, into an empty column and into a row group that wraps; a section dropped over a column lands after the
-  columns block; a tab opens on hover), `text-vs-drag` (selecting text with the mouse in a paragraph starts no
-  drag; dragging selected text drops nothing; a drag started while typing keeps the typed text), `perf`. The
+  (toc preview iframe, the extra-blocks accordion as a `stack-labeled` container), `unknown-block` (deactivate a
+  plugin, block kept), `nested-dnd` (columns in a section, a refused slot shows no indicator; a group in a column
+  in a section: drag a paragraph into the group, out to the section, into an empty column and into a row group
+  that wraps; a section dropped over a column lands after the columns block; a tab opens on hover),
+  `text-vs-drag` (selecting text with the mouse in a paragraph starts no drag; dragging selected text drops
+  nothing; a drag started while typing keeps the typed text), `perf`. The
   keyboard path and its announcements are covered by `e2e/a11y/keyboard.spec.ts` (16.3).
 
 ### 12.15 Text actions and Assist (`editor/assist/`)
@@ -4476,7 +4521,7 @@ the e2e fixture) has registered an action the user may run.
 The admin is a React SPA at `/admin` (react-router 7, TanStack Query 5, CSS Modules; D53). The shell (W8) draws
 the left menu from `GET /api/v1/admin/menu` (core items plus plugin pages, filtered by capability, with badges),
 a top bar (site name linking to the site, a search button that opens the command palette, "New" menu, notices,
-user menu with the colour scheme toggle), a skip link, one live region and a toast area. Below 782 px the menu
+user menu with the color scheme toggle), a skip link, one live region and a toast area. Below 782 px the menu
 collapses into a drawer. Every screen has a page title (`document.title` "Pages ‹ Site title"), an `h1`, and
 keyboard access to every control, and follows the accessibility rules of 13.11.
 
@@ -4495,7 +4540,7 @@ the entry, shows on keyboard focus only and lets the pointer through to the entr
 
 | Route | Screen | Capability | Notes |
 |---|---|---|---|
-| `/admin/login` | Login | public | login, 2FA challenge (fields from the challenge kinds), lost password (login or email), reset form at `/admin/login/reset?token=`, a link to the privacy page when one is set; follows the system colour scheme |
+| `/admin/login` | Login | public | login, 2FA challenge (fields from the challenge kinds), lost password (login or email), reset form at `/admin/login/reset?token=`, a link to the privacy page when one is set; follows the system color scheme |
 | `/admin/login/invite?token=` | Set your password | public with a token | `GET /auth/token/:token` names the account; a password field with a strength meter (the install wizard's rules); on success the person is signed in and lands on the dashboard; an expired or used link shows a message and "Ask for a new invite" (W8) |
 | `/admin` | Dashboard | read | 13.3 |
 | `/admin/posts`, `/admin/pages`, `/admin/types/:type` | Posts list | edit_posts (type caps) | 13.4 |
@@ -4514,7 +4559,7 @@ the entry, shows on keyboard focus only and lets the pointer through to the entr
 | `/admin/plugins/:id/settings` | Plugin settings | manage_options, or the manifest's `settingsCapability` | 13.5: `SchemaForm` from the manifest's settings grouped by `settingsSections`, a language select when a field is translatable; part of `screens/Plugins/` (W10) |
 | `/admin/ext/:plugin/:page` | Plugin admin pages | per page | 9.8, rendered by `admin/src/ext/` |
 | `/admin/users`, `/admin/users/new`, `/admin/users/:id` | Users | list_users, create_users, edit_user | an "Invite user" button (email, role, display name); the add form offers "Send invite" (default) or "Set password now"; invited rows show an "Invited" badge with Resend and Revoke; bulk actions (13.4); a user's screen lists their application passwords with Revoke for edit_user |
-| `/admin/profile` | Profile | read | name, email, bio, admin language, colour scheme (System, Light, Dark; 13.17), password, sessions ("Log out everywhere"), Application passwords (13.14), plugin sections (`profile` menu parent, such as 2FA setup) |
+| `/admin/profile` | Profile | read | name, email, bio, admin language, color scheme (System, Light, Dark; 13.17), password, sessions ("Log out everywhere"), Application passwords (13.14), plugin sections (`profile` menu parent, such as 2FA setup) |
 | `/admin/tools` | Tools | manage_options, or the capability of the sub-screen | an index of the Tools screens below plus plugin pages under `tools` (the activity-log plugin's Activity log) |
 | `/admin/tools/site-health` | Site health | manage_options | 13.9: Fail, Warn and Pass groups, each check with its fix line; an Info tab; "Copy report" |
 | `/admin/tools/privacy` | Privacy | export_others_personal_data or erase_others_personal_data | 13.12 |
@@ -4526,12 +4571,19 @@ the entry, shows on keyboard focus only and lets the pointer through to the entr
 | `/admin/settings/languages` | Languages | manage_options | 11.4: content languages, default, prefixes, order, public, missing-translation and redirect settings (`screens/Languages/`, W12; listed with the settings sections in the menu) |
 | `/admin/translations` | Translations | manage_translations | 11.2 |
 
+Phase 1 ships a minimal dashboard in `screens/Dashboard/` instead of the widgets of 13.3: a welcome line with the
+site title; quick actions (Write a post, Add a page, Upload media, View site); counts of published posts and pages,
+drafts and media items, from `GET /posts?counts=1` and the total of `GET /media`; and the user's 5 most recent
+drafts with edit links. Each part shows only with its capability (`edit_posts`, `edit_pages`, `upload_files`), a
+count of 0 links to the next step instead, and the texts are in `locales/admin/dashboard/`. P2 adds the widget area
+of 13.3 (`GET /api/v1/dashboard`, plugin widgets, the saved layout), which takes over these parts.
+
 Shared admin UI (`admin/src/ui/`): `ListTable` (columns, sort, search, filters, bulk actions, row actions on hover
 and focus, pagination, empty state, responsive card layout under 600 px), `SchemaForm` (every `FieldSchema` type
 from 9.5, with validation messages from zod), `Modal`, `Popover`, `Tabs`, `Toast`, `Notice`, `Chart` (SVG line and
 bar), `JobProgress` (polls `GET /api/v1/jobs/:id` every second), `MediaPicker`, `PostPicker`, `TermPicker`,
 `UserPicker`, `ConfirmPassword` (opens on a 403 `password_confirmation_required` and retries the call),
-`LiveRegion` (13.11), `CommandPalette` and the colour scheme switch (13.17, in `admin/src/app/`), `FocalPointPicker`
+`LiveRegion` (13.11), `CommandPalette` and the color scheme switch (13.17, in `admin/src/app/`), `FocalPointPicker`
 (13.6, used by W5 and W9), `StatusChip`, `CopyField` (one-time secrets with a Copy button).
 
 Admin language and formats: `t()` everywhere, dates through `formatDate` in the site timezone, numbers through
@@ -4556,10 +4608,10 @@ Admin language and formats: `t()` everywhere, dates through `formatDate` in the 
    page and post in the default language (blank site only), activation of `backup` when ticked, then the starter
    import as a job. `setup-code.txt` is deleted, the code is wiped from memory, the admin is logged in and lands
    on the dashboard with a welcome panel. "Load demo posts" then adds the demo media, pages and posts of
-   `folio demo` (13.9) by the new administrator, after the transaction, and, since the site is new, makes the
-   demo Home the front page and Journal the posts page, as the demo seed does (15.4); without them no link on
-   the site leads to the demo pages until menus arrive. If that fails, the site stays installed, the log says so
-   and `folio demo` can add them later.
+   `folio demo` (13.9) by the new administrator, after the transaction, through the same function, so it also
+   makes the demo Home the front page and Journal the posts page, as the demo seed does (15.4): the site is new
+   and has no front page of its own. Without them no link on the site leads to the demo pages until menus
+   arrive. If that fails, the site stays installed, the log says so and `folio demo` can add them later.
 7. After install, `/install` answers 404. A database with users never shows the wizard, even if
    `setup-code.txt` exists.
 
@@ -4659,11 +4711,11 @@ and heroes through `ImageView.focal`) write `object-position` from the focal poi
 
 Focal point and edits (`media/focal.ts`, `media/edit.ts`, W5):
 
-- Each image has a focal point (`media.focal_x`, `focal_y`, 0-1, default the centre), set in the details modal
+- Each image has a focal point (`media.focal_x`, `focal_y`, 0-1, default the center), set in the details modal
   with `FocalPointPicker`: click to place it, or arrow keys in 5% steps (Shift for 1%), with the value read out.
   `PATCH /media/:id {focal}` saves it and queues regeneration of the sizes with `crop: true` (the thumbnail and
   plugin sizes that crop), which are cut with `focalExtractBox(width, height, target, focal)`: the largest box of
-  the target ratio that keeps the focal point as near the centre as the image allows.
+  the target ratio that keeps the focal point as near the center as the image allows.
 - Edit pipeline (`POST /media/:id/edit`): JPEG, PNG and WebP only (others 409 `not_editable`). sharp with
   `limitInputPixels`, reading `original_file` when present, else `file`, with EXIF orientation applied first
   (`.rotate()`), then rotate, flip and crop in that order; a crop box outside the image is a 422. The result is
@@ -4702,7 +4754,7 @@ Delete), bulk Move to trash, Restore, Delete permanently and Attach to (13.4). D
   plugin), max links and hold words (pending), moderation rule (`first_time` approves when the same email has an
   approved comment). Each reason is stored in `spam_reasons` as `<owner>.<code>` and shown translated (9.7).
 - Rendering: plain text (D21), paragraphs split on blank lines, URLs auto-linked with `rel="nofollow ugc"`,
-  threaded to `comments_thread_depth`, initials avatars (a coloured circle with the first letter, colour from a
+  threaded to `comments_thread_depth`, initials avatars (a colored circle with the first letter, color from a
   hash of the email), pagination.
 - Moderation screen: views (All, Pending, Approved, Spam, Trash) with counts, row actions (Approve, Unapprove,
   Reply, Quick edit, Spam, Trash), bulk actions, search, filter by post. The admin bar shows the pending count
@@ -4791,7 +4843,7 @@ Delete), bulk Move to trash, Restore, Delete permanently and Attach to (13.4). D
 | `backup [--out <dir>]` | `VACUUM INTO <dir>/folio.sqlite` plus a copy of `uploads/` (default `/data/backups/cli-<YYYYMMDD-HHMM>/`); works with every plugin off; the update helper calls it with `--out /data/backups/pre-update-<ts>` |
 | `restore <path>` | stages a `backup` folder or a backup-plugin zip in `/data/restore-pending/`; applied at the next start after a pre-restore snapshot |
 | `migrate --status` | lists applied and pending migrations, core and plugin |
-| `demo` | adds the demo media, 4 pages and 5 posts of `packages/server/demo/` (15.4) to an installed site, by the first administrator who can sign in, in the default language; creates no account or password and leaves the front page and other options alone; refuses (exit 1) when the site is not installed, and adds nothing when `demo_content_at` is set |
+| `demo [--front-page]` | adds the demo media, 4 pages and 5 posts of `packages/server/demo/` (15.4) to an installed site, by the first administrator who can sign in, in the default language; creates no account or password; makes the demo Home the front page and Journal the posts page, as the wizard's "Load demo posts" does, only while the site has no front page of its own (`front_page` still `posts`, `front_page_group` and `posts_page_group` null), and changes no other option; refuses (exit 1) when the site is not installed, and adds and changes nothing when `demo_content_at` is set. `--front-page` sets Home and Journal whatever the site had (phase 1 has no Reading settings screen), and prints both settings before and after; when `demo_content_at` is set it adds nothing and takes the published pages with the slugs `home` and `journal` (default language first), and when either is missing it changes nothing and exits 1 |
 | `plugins list`, `plugins deactivate <id>` | recover from a plugin that breaks the admin (takes effect at the next start) |
 
 ### 13.10 Scheduled tasks
@@ -4840,7 +4892,7 @@ plugin admin pages included:
 - Form errors are linked to their fields with `aria-describedby`, and on submit a summary at the top lists them
   with links that move focus to each field.
 - Sortable table headers are buttons with `aria-sort` and announce the new order.
-- Colour is never the only cue: statuses have text, diff marks have hidden labels (12.11), charts have a table
+- Color is never the only cue: statuses have text, diff marks have hidden labels (12.11), charts have a table
   view.
 - Non-text contrast (1.4.11): input borders, checkbox and radio outlines, toggle tracks and the focus ring reach
   3:1 against the background in both schemes. The same rule holds for the themes' public forms (8.6.2).
@@ -4946,7 +4998,8 @@ Parsing:
   items), `menu_order`, sticky, password, excerpt and comment status. `_thumbnail_id` becomes the featured image.
 - Comments are imported with approved, hold and spam mapped, and without IP addresses.
 - Attachments are downloaded through the `api.http.fetch` rules (9.11) and the upload checks of 13.6 and 14.7
-  (`importRemote`). A file that cannot be fetched keeps its remote URL: image blocks get `externalUrl` (4.5).
+  (`importRemote`). A file that cannot be fetched is listed in the report with its remote URL, and its image
+  block is saved with `mediaId` null and no `externalUrl`, so the editor shows the image placeholder (4.5).
 - Other postmeta goes to the filter `import.post_meta`; whatever it returns is set as meta on the post.
 
 Block conversion:
@@ -4959,7 +5012,7 @@ Block conversion:
 - Anything else becomes a `core/html` block, sanitized as untrusted HTML (the `post` policy).
 - Links to imported items are rewritten to `folio:post/<group>`.
 
-Import behaviour:
+Import behavior:
 
 - A dry run parses everything and writes nothing. It reports counts per kind, users to create, terms, skipped
   items with reasons, `core/html` fallbacks per post, media to fetch and old paths.
@@ -5009,8 +5062,9 @@ Dark mode (admin only):
 - The admin stylesheet has a dark token set next to the light one: `[data-scheme=dark]`, and
   `@media (prefers-color-scheme: dark)` for `[data-scheme=system]`. It sets `color-scheme` on the root.
 - The server-rendered admin HTML sets `data-scheme` from the user's meta, so the page never flashes.
-- The editor canvas `.fo-content` keeps the theme's colours and `color-scheme: light` (themes have no dark scheme
-  in v1). The login screen follows the system setting.
+- The editor canvas `.fo-content` keeps the theme's colors and `color-scheme: light` (themes have no dark scheme
+  in v1): the canvas and the title area around it carry `data-scheme="light"`, which gives them the light token
+  set inside the dark admin, and paint the theme's `--fo-color-base`. The login screen follows the system setting.
 - Plugin admin CSS uses admin tokens only, so plugin pages follow the scheme.
 - A W8 unit test checks every dark token pair at 4.5:1 for text and 3:1 for UI parts and the focus ring.
 
@@ -5140,7 +5194,7 @@ Public site default (`security/csp.ts`, D22):
 
 ```
 default-src 'self'; script-src 'self' <sha256 hashes>; style-src-elem 'self'; style-src-attr 'unsafe-inline';
-img-src 'self' data: https:; font-src 'self'; media-src 'self'; connect-src 'self';
+img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self';
 frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://w.soundcloud.com
   https://www.openstreetmap.org https://www.google.com;
 object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
@@ -5153,8 +5207,9 @@ object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 - `csp.directives` (9.7) adds hosts per directive; values are checked against
   `^(https://[a-z0-9.-]+(:\d+)?(/[\w./-]*)?|'sha256-[A-Za-z0-9+/=]+')$`, so a plugin cannot add `'unsafe-eval'`
   or `*`.
-- `img-src https:` allows outside images in trusted html blocks and plugin output; core writes an outside image
-  URL only for a `core/image` with `externalUrl` (a WXR media file that could not be fetched, 13.16).
+- `img-src` has no outside host: core writes no image address from another site (4.5), and the browser refuses
+  one in a trusted html block. A plugin that shows images from another host adds exactly that host through
+  `csp.directives`, as the Matomo option of the analytics plugin does.
 - Admin (`/admin`): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:
   blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com
   https://player.vimeo.com https://open.spotify.com https://w.soundcloud.com https://www.openstreetmap.org
@@ -5194,9 +5249,9 @@ object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 ### 14.9 Privacy
 
-- No outside requests by default: no Gravatar, no font CDN, no analytics. Embeds are click-to-load placeholders
-  in the editor and on the site; no request reaches the provider before the visitor clicks (D63). The update
-  check (one daily request to GitHub) is a setting.
+- No outside requests by default: no Gravatar, no font CDN, no analytics, no images from other sites (4.5).
+  Embeds are click-to-load placeholders in the editor and on the site; no request reaches the provider before
+  the visitor clicks (D63). The update check (one daily request to GitHub) is a setting.
 - Privacy requests (13.12) are confirmed by the data subject unless an admin skips that (with a password check).
   Export zips are mode 600 and deleted after 72 h. Logs carry the request id, never the email address.
 - The cookie-consent plugin's log is anonymous, with no email, so it registers no exporter. The analytics and
@@ -5344,8 +5399,8 @@ CMD ["node", "packages/server/dist/index.js"]
   would mostly measure the base, which is about 257 MB unpacked on amd64 by itself. The figure is the sum of the
   `docker history` layer sizes of the image minus that sum for the base, so it does not depend on the storage
   driver (on a containerd image store `docker image ls` also counts the compressed layers and shows 344 MB for
-  the base). At the end of P0 it is 82 MB, 72.5 MB of it `node_modules`. The `image` job prints it for both
-  architectures.
+  the base). At the end of P0 it is 82 MB, 72.5 MB of it `node_modules`; in phase 1, with sharp 0.35.6 (3.4), it
+  is 101.4 MB, 75.9 MB of it `node_modules`. The `image` job prints it for both architectures.
 
 ### 15.3 Compose files
 
@@ -5415,6 +5470,10 @@ FOLIO_HTTP_PORT=127.0.0.1:8070
 proxy reaches the container through the Docker bridge, so requests arrive from the bridge gateway, which
 `172.16.0.0/12` covers. `FOLIO_HSTS=1` is optional. The text-action stream needs no Caddy setting; for nginx the
 server already sends `X-Accel-Buffering: no`.
+
+The server keeps an idle connection open for 65 s (`keepAliveTimeout`, with `headersTimeout` at 66 s) instead of
+Node's 5 s, longer than the idle timeout of common proxies, so a proxy never reuses a connection the server has
+just closed and a save does not fail with a reset.
 
 ### 15.4 Environment variables
 
@@ -5580,10 +5639,10 @@ tests mock `@anthropic-ai/sdk` with `vi.mock`, and the Assist e2e specs use the 
 |---|---|
 | Scaffold and release (W0) | `installers/tests/folio_update_test.py`: a healthy update, a timeout followed by a rollback, a failed rollback; the `status.json` states; the restore staged; `check.py` for the helper files |
 | Block model (W1) | zod schemas of all 31 blocks; `parseDocument` limits (depth 9 refused, 2,001 blocks refused, 2 MB, duplicate ids); `migrate`; `canInsert` matrix; `cloneWithNewIds`; `diffDocs` (a move inside a column, a move between containers, a text edit with its word diff, an attribute change, add and remove, a nested container); `textToBlocks`; `parseEmbedUrl` for the map URLs; `translatableText`; rich text marks and `renderInline` escaping; `inlineToHtml` and `htmlToInline` round trip |
-| Core blocks (W2) | a golden HTML file per block with default attributes and with every style option (`shared/test/golden/*.html`, updated only with `--update` and reviewed); XSS fixtures for every text attribute; Edit and `render()` root parity; embeds render a placeholder with no iframe and no provider URL in any `src`; a cover with no focal of its own uses the media point; `externalUrl` images; responsive images: image, gallery and cover write `srcset` with one entry per generated size, `sizes`, `width` and `height`, the first image-like block has `loading="eager"` and `fetchpriority="high"` and every later one `loading="lazy"`, and `sources` from `media.image_sources` give a `<picture>` |
+| Core blocks (W2) | a golden HTML file per block with default attributes and with every style option (`shared/test/blocks/golden/*.html`, updated only with `--update` and reviewed); XSS fixtures for every text attribute; Edit and `render()` root parity; embeds render a placeholder with no iframe and no provider URL in any `src`; a cover with no focal of its own uses the media point; an image with an `externalUrl` renders nothing; responsive images: image, gallery and cover write `srcset` with one entry per generated size, `sizes`, `width` and `height`, the first image-like block has `loading="eager"` and `fetchpriority="high"` and every later one `loading="lazy"`, and `sources` from `media.image_sources` give a `<picture>` |
 | Server core (W3) | config parsing (the `FOLIO_TRUST_PROXY` CIDR list); migrations from empty and from every released schema (fixtures in `server/test/fixtures/db-<n>.sqlite`); auth, sessions, CSRF, throttling, setup code, password reset; token kinds and expiry; invites (the link returned without a transport and mailed through the capturing transport, accepting sets the password and signs in, expired gives 410, reuse refused, lost-password by email answers 204 for an unknown address); `server/test/cli.test.ts` runs every CLI command against a temporary data directory (user create, set-role, invite prints a link, cache clear, safe-mode on and off, export writes a zip that yauzl can read, `import-wxr --dry-run` prints the report); application passwords (format, alphabet, Basic rules of 7.1); webhooks (signature vector, retry schedule with the fake clock, private address refusal and its env override, CRUD, Send test against a local receiver, redeliver, the 14-day purge); jobs lanes and `run_after`; privacy (registry paging, timeouts, error isolation, core exporters and erasers on seeded rows; an editor gets 403; confirm GET has no effect, POST confirms, reuse gives 410; skip needs reauth; the zip holds `export.json` and `export.html`; the download expires after 72 h; erase records counts per eraser); site health checks with a fake fs, env and clock, the response shape and a report with no email address; updates (run writes `request.json`, 409 while running, the capability and reauth checks); cookie flags, the 308 and proxy handling (14.10); capability walk (14.10) |
-| Content (W4) | save pipeline (each 4.9 step), statuses and scheduling, revisions cap, autosave, locks and `If-Match` (with the fake clock: a lock expires 60 s after the last heartbeat, takeover works, the previous holder's next heartbeat returns `takenOver`), revision compare (refuses an author on another user's post, 404 across posts), slugs, `old_paths` 301s, terms, search ranking, `search/admin` filtered per capability; bulk routes with mixed permissions return per-item failures; a trash purge with `trash_days` 7 under the fake clock; WXR import (block grammar, the classic HTML table, status mapping, link rewriting; a dry run leaves row counts unchanged; an import creates the expected rows; a second run skips; an unreachable image keeps `externalUrl`; entities are not expanded; fixtures in `server/test/fixtures/wxr/`) |
-| Media (W5) | sniffing table, sizes, EXIF rotation and stripping, pixel bomb, names, usage, delete in use, uploads headers; the focal-to-extract-box math; with a fixture image: rotate 90 swaps width and height, EXIF orientation is honoured, a crop gives the exact size; capabilities, a 422 for a crop box outside the image, restore-original; media bulk |
+| Content (W4) | save pipeline (each 4.9 step), statuses and scheduling, revisions cap, autosave, locks and `If-Match` (with the fake clock: a lock expires 60 s after the last heartbeat, takeover works, the previous holder's next heartbeat returns `takenOver`), revision compare (refuses an author on another user's post, 404 across posts), slugs, `old_paths` 301s, terms, search ranking, `search/admin` filtered per capability; bulk routes with mixed permissions return per-item failures; a trash purge with `trash_days` 7 under the fake clock; WXR import (block grammar, the classic HTML table, status mapping, link rewriting; a dry run leaves row counts unchanged; an import creates the expected rows; a second run skips; an unreachable image is reported and saved without an address; entities are not expanded; fixtures in `server/test/fixtures/wxr/`) |
+| Media (W5) | sniffing table, sizes, EXIF rotation and stripping, pixel bomb, names, usage, delete in use, uploads headers; the focal-to-extract-box math; with a fixture image: rotate 90 swaps width and height, EXIF orientation is honored, a crop gives the exact size; capabilities, a 422 for a crop box outside the image, restore-original; media bulk |
 | Site and themes (W6) | hierarchy order for every row of 8.5; parent and child lookup; tokens to CSS; customize values; menus; feeds; sitemaps; robots; 404; password-protected posts; CSP hashes; `ImageView.focal` in views |
 | Comments and dashboard (W7) | 13.7 order of checks, threading, plain-text rendering, IP purge; dashboard by role |
 | Admin shell (W8) | `SchemaForm` for every field type (with `assist`); `ListTable` (bulk menu, `aria-sort`); i18n provider; `can()`; the error summary and `aria-describedby`; dialogs return focus; dark tokens at 4.5:1 for text and 3:1 for UI; the palette filters commands and results by capability |
@@ -5652,11 +5711,11 @@ tests mock `@anthropic-ai/sdk` with `vi.mock`, and the Assist e2e specs use the 
 ### 16.4 CI workflow (`.github/workflows/folio.yml`)
 
 Triggers: `push` and `pull_request` with `paths: ["folio/**", "installers/**", ".github/workflows/folio.yml"]`, and
-`workflow_dispatch`. Concurrency group per ref, cancelling older runs.
+`workflow_dispatch`. Concurrency group per ref, canceling older runs.
 
 | Job | Runs on | Steps |
 |---|---|---|
-| `check` | `ubuntu-24.04` | checkout; `actions/setup-node@v4` with Node 22 and npm cache; `npm ci`; `npm run build`; `npm run typecheck`; `npm run lint`; `npm run check`; `npm test -- --coverage` (coverage report uploaded, no threshold gate in v1); `python3 installers/tests/folio_update_test.py` |
+| `check` | `ubuntu-24.04` | checkout; `actions/setup-node@v4` with Node 22 and npm cache; `npm ci`; `npm run build`; `npm run typecheck`; `npm run lint`; `npm run check`; `npx playwright install --with-deps chromium` (some unit tests drive a headless Chromium: `embed.js`, the base theme layout checks); `npm test -- --coverage` (coverage report uploaded, no threshold gate in v1); `python3 installers/tests/folio_update_test.py` |
 | `e2e` | `ubuntu-24.04`, needs `check` | `npm ci`; `npx playwright install --with-deps chromium firefox`; `npm run build`; `npm run e2e` (the `e2e/a11y/` specs included; an axe violation, a target under 24x24 px or a wrong focus order fails the job); upload the HTML report, the axe results as JSON and traces on failure |
 | `image` | matrix `ubuntu-24.04` (amd64) and `ubuntu-24.04-arm` (arm64), needs `check` | `docker build --build-arg FOLIO_COMMIT=${GITHUB_SHA::7} -t folio:ci folio`; `scripts/smoke-image.sh folio:ci`; `scripts/smoke-upgrade.sh folio:ci`; print the size of the layers above the base (15.2). On `main` only (job `permissions: packages: write`): `docker/login-action` to GHCR with `GITHUB_TOKEN`, `docker/build-push-action` with `outputs: type=image,name=ghcr.io/johanhoel/folio,push-by-digest=true,push=true` (the layers are cached from the build above), and the digest uploaded as an artifact `digest-<arch>` |
 | `publish` | `ubuntu-24.04`, needs `e2e` and `image`, only on `main`, `permissions: packages: write` | download both digests; `docker/setup-buildx-action`; `docker/login-action`; `docker buildx imagetools create -t ghcr.io/johanhoel/folio:main -t ghcr.io/johanhoel/folio:sha-<short> <both digests>`; `docker buildx imagetools inspect` to check both platforms are there. Nothing is built twice and no arm64 build runs under QEMU |
@@ -5702,6 +5761,9 @@ and are made by `npm run screenshots` (`e2e/screenshots/<area>.spec.ts`), never 
   code field empty.
 - Deterministic: `page.clock.setFixedTime('2026-12-01T10:00:00Z')`, site timezone Europe/Stockholm, animations
   and the caret off (`reducedMotion: 'reduce'`, a stylesheet that hides carets), fonts loaded before the shot.
+  The server's clock starts at the same time: the screenshots project sets the worker option `serverClock`, and
+  `e2e-server.mjs --clock` loads `e2e/server-clock.mjs`, which runs the server's `Date.now()` from that time at a
+  tenth of real speed. Saved times, revision times and post dates in the shots then match on every run.
 - `scripts/check-screenshots.mjs` (CI): every image named in `README.md` and `docs/*.md` exists, is a JPEG of
   width 1280 or 390, has a kebab-case name, and every file in the folder is referenced somewhere.
 - The same specs write `themes/<id>/screenshot.jpg` (1200 x 900), `templates/pages/thumbnails/<slug>.jpg` (640
@@ -5720,11 +5782,11 @@ Install, login, dashboard and lists:
 | `login-two-factor.jpg` | the login asking for the two-factor code (security plugin active) |
 | `set-password.jpg` | the "Set your password" screen from an invite link, with the strength meter |
 | `lost-password.jpg` | the lost-password form on the login screen, which takes a login or an email address, after sending ("If the account exists, a link is on its way") |
-| `dashboard.jpg` | dashboard with welcome, at a glance, activity and a plugin chart widget |
-| `posts-list.jpg` | posts list with status views, filters and language chips |
+| `dashboard.jpg` | the phase 1 dashboard: the welcome line with the site title, quick actions, at a glance (published posts, published pages, drafts, media items) and your recent drafts. Retaken in P2 when the activity widget and the plugin chart widget arrive |
+| `posts-list.jpg` | the phase 1 posts list: status views with counts (one draft is added for the shot), search, and Title and Date sortable. Retaken with the month and category filters in P2 and the language chips in P3 |
 | `posts-bulk.jpg` | posts list with three rows ticked and the bulk menu open on Change category |
 | `command-palette.jpg` | the command palette over the dashboard, a search for "about" with a page, a command and a screen |
-| `admin-dark.jpg` | the dashboard in the dark scheme |
+| `admin-dark.jpg` | the dashboard in the dark scheme, which follows the system setting until the Profile choice arrives in P2 |
 | `pages-tree.jpg` | pages as a tree, one row being dragged |
 | `terms.jpg` | categories with the side form and per-language names |
 
@@ -5732,20 +5794,20 @@ Editor:
 
 | File | Shows |
 |---|---|
-| `editor.jpg` | a page with a cover, columns and text; inspector open |
+| `editor.jpg` | the demo Home page: the foot of the cover, the section of three columns (selected) and the pull quote; inspector open on the section's settings |
 | `editor-drag-drop.jpg` | a block dragged from the library into a column, drop line visible |
 | `editor-nested-layout.jpg` | section > columns > group selected, list view open |
-| `editor-rich-text.jpg` | inline toolbar over selected text with the link popover |
+| `editor-rich-text.jpg` | the block toolbar's text controls over a paragraph with bold and italic words, and the link popover for the selected words with an address typed |
 | `editor-slash-menu.jpg` | slash menu filtered to "ima" |
 | `editor-patterns.jpg` | library Patterns tab with previews |
-| `editor-mobile-preview.jpg` | the canvas at 390 px with columns stacked |
+| `editor-mobile-preview.jpg` | the canvas at the Mobile preview width with the columns of the demo Home page stacked |
 | `editor-revisions.jpg` | revision diff with added, changed and moved blocks |
 | `editor-revision-compare.jpg` | two revisions side by side with word diff marks, a moved block and an attribute change |
 | `editor-locked.jpg` | the dialog "Anna is editing this page" with Take over, Preview and Back to list |
 | `editor-taken-over.jpg` | the read-only editor with "Erik took over this page" |
-| `editor-keyboard-move.jpg` | a block lifted with the keyboard, the drop line at its new place and the announcement text visible |
+| `editor-keyboard-move.jpg` | a block lifted with the keyboard, the drop line at its new place, and the polite live region's announcement, which the spec shows in a bar at the bottom (on screen the region is visually hidden) |
 | `editor-assist.jpg` | the Assist menu on a paragraph and the suggestion popover with Replace, Insert below, Copy and Discard (made with the fixture text action) |
-| `editor-dark.jpg` | the editor in the dark scheme; the canvas keeps the theme's light colours |
+| `editor-dark.jpg` | the editor in the dark scheme from the system setting, framed as `editor.jpg`: dark panels and top bar around a canvas that keeps the theme's light colors (13.17) |
 | `editor-plugin-panel.jpg` | the seo document panel with its analysis |
 | `editor-translation.jpg` | a Swedish translation with the source column and the out-of-date banner |
 
@@ -5759,13 +5821,14 @@ Templates, appearance and media:
 | `starters.jpg` | starter sites screen |
 | `starter-import.jpg` | the import plan dialog |
 | `themes.jpg` | themes screen with base and its four children |
-| `customize.jpg` | Customize with colours open and the live preview |
+| `customize.jpg` | Customize with colors open and the live preview |
 | `menus.jpg` | menu tree builder mid-drag |
-| `media-library.jpg` | library grid with filters |
-| `media-details.jpg` | details modal with "Used in 3 posts" |
+| `media-library.jpg` | library grid with the type filter and search. The month, "Unattached" and "Used in" filters come in P2 |
+| `media-details.jpg` | details dialog of a demo image with "Used in 4 posts" |
+| `media-picker.jpg` | the media picker of an image block, Media library tab, one image chosen |
 | `media-alt-warning.jpg` | an image block without alt text: the toolbar badge and the inspector notice |
 | `media-edit.jpg` | the details modal in Edit image mode, crop box at 16:9, rotate and flip buttons |
-| `media-focal-point.jpg` | the focal point picker on a photo whose subject is off centre |
+| `media-focal-point.jpg` | the focal point picker on a photo whose subject is off center |
 | `comments.jpg` | moderation queue with a spam reason shown |
 
 Plugins, users, settings, languages, tools:
@@ -5775,7 +5838,7 @@ Plugins, users, settings, languages, tools:
 | `plugins.jpg` | plugins screen with "This plugin can" lines |
 | `users.jpg` | users list with roles |
 | `user-invite.jpg` | the add-user form with "Send invite" chosen, and an invited row with its badge |
-| `profile.jpg` | profile with admin language, colour scheme and sessions |
+| `profile.jpg` | profile with admin language, color scheme and sessions |
 | `app-passwords.jpg` | Profile > Application passwords with a new password shown once (a made-up value) and the list with last used times |
 | `settings-general.jpg`, `settings-reading.jpg`, `settings-discussion.jpg`, `settings-media.jpg`, `settings-permalinks.jpg`, `settings-languages.jpg` | each settings section |
 | `settings-writing.jpg` | Settings > Writing with "Empty trash after 30 days" |
@@ -5803,7 +5866,7 @@ Public site:
 | `site-post.jpg` | a single post with featured image and comments |
 | `site-search.jpg` | search results with highlights |
 | `site-language-switcher.jpg` | a Swedish page with the switcher open |
-| `site-mobile.jpg` | home on a phone, menu open (390 x 844, also named in the rules above) |
+| `site-mobile.jpg` | home on a phone, menu open once menus land in P2 (390 x 844, also named in the rules above) |
 | `site-embed-placeholder.jpg` | a video embed on the site as a click-to-load placeholder, before the click |
 | `starter-business.jpg`, `starter-agency.jpg`, `starter-restaurant.jpg`, `starter-blog.jpg`, `starter-portfolio.jpg`, `starter-event.jpg` | each starter site's home after import |
 
@@ -5875,7 +5938,7 @@ agents build against those documents, and a pull request that changes the API up
   pipeline and the site use it from P1), `tasks.ts`, `jobs.ts` and `mail.ts` working with core callers only.
 - Server: config, logging, `0001_init` with the whole schema in 5.1, migration runner with checksums and the
   pre-migration snapshot, `/healthz`, sessions, CSRF, scrypt, setup code, the install wizard (title, language,
-  admin account; starter choice greyed out until P3), `/admin` serving the shell with login and an empty
+  admin account; starter choice grayed out until P3), `/admin` serving the shell with login and an empty
   dashboard.
 - `t()` from the first line of admin and server code; `GET /api/v1/i18n/bundle`; English catalogs for `shell`,
   `install` and `server`.
@@ -5902,7 +5965,9 @@ arm64 runners (wizard with setup code, login, logout); a second start of the ima
 - W11: the marker resolver only, `resolveTemplate` in `shared/src/templates/resolve.ts` with both modes of 10.6,
   so W6 renders the `base` theme's default parts in `part-default` mode (8.6.6 step 4). The rest of W11 starts in
   P2 (parts and the site editor) and P3.
-- W8: admin shell, menu, UI kit, `SchemaForm`, `ListTable`.
+- W8: admin shell, menu, UI kit, `SchemaForm`, `ListTable`. `Chart`, `JobProgress`, `ConfirmPassword` and
+  `CopyField` (13.1) come with the first screens that use them: the dashboard widgets, jobs and import (P2, P3),
+  application passwords and plugin activation.
 - W9: the editor (section 12) for posts and pages, with the editor rules of 13.11 from the start: the keyboard
   drag path and its announcements (12.7), block mover buttons and "Move to", 24x24 targets in the toolbar and list
   view, and the alt text prompts (12.8, 12.9).
@@ -5975,6 +6040,10 @@ belong to P2 pass; the admin can be used end to end in Finnish.
 - WXR import (13.16): W4 the parser, block conversion, the dry run, the job and `runWxrImport` (which fires
   `import.old_paths` and `import.finished`); W5 media download (`importRemote`) under the `api.http.fetch`
   rules; W3 the `folio import-wxr` command and `createUser` for authors; W8 Tools > Import.
+- W5 and W9: "Insert from URL" for image blocks, which fetches the file into the media library through
+  `importRemote` (the outbound guard of 9.11 refuses private and link-local addresses, also after a redirect, and
+  the upload checks of 13.6 apply) and sets `mediaId`; core never stores or renders an outside image address
+  (4.5).
 - W9 and W5: the Assist menu and suggestion popover on the text action registry (12.15).
 - W6 and W14: `e2e/a11y/themes.spec.ts` once the child themes are final.
 
@@ -6071,7 +6140,7 @@ In rough order of value. None of these may start in a v1 pull request; v1 code m
 4. Single and archive layouts built from blocks (full site editing for every template, not only parts).
 5. Translated archive bases (`/sv/kategori/`), a domain per language, translation memory, per-language editor
    permissions, PO and XLIFF import and export, an RTL admin.
-6. Text colour marks and footnotes in rich text.
+6. Text color marks and footnotes in rich text.
 7. Media folders, video poster frames, transcoding.
 8. Real-time co-editing (Yjs over WebSocket on the same store patches); v1 has the courtesy lock (12.10).
 9. Out-of-process plugins with a narrower API, signed plugin updates, a plugin and theme directory.

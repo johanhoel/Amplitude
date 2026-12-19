@@ -4,11 +4,11 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
+import { FIXED_TIME } from './clock.js';
+
+export { FIXED_TIME };
 
 const SHOTS_DIR = fileURLToPath(new URL('../../docs/screenshots/', import.meta.url));
-
-/** The time every screenshot page sees (17.1). */
-export const FIXED_TIME = '2026-12-01T10:00:00Z';
 
 /** The phone viewport of 17.1; phone shots have names ending in `-mobile`. */
 export const PHONE = { width: 390, height: 844 };
@@ -26,6 +26,8 @@ async function settle(page: Page): Promise<void> {
     // decode() resolves once the image has loaded and can be drawn; a broken image is left as it is.
     await Promise.all(images.map((img) => img.decode().catch(() => undefined)));
     await document.fonts.ready;
+    // Two frames, so images decoded just now are painted at their final scaling quality before the shot.
+    for (let i = 0; i < 2; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
   });
 }
 

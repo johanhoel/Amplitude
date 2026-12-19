@@ -42,7 +42,7 @@ test('install with the setup code, then log out and in again', async ({ page }) 
     admin = await installSite(page, server);
   });
 
-  await test.step('the dashboard is empty and the top bar names the administrator', async () => {
+  await test.step('the dashboard opens, and the top bar names the administrator and offers Log out', async () => {
     await expect(page.getByRole('main')).toBeVisible();
     await expect(page.getByRole('link', { name: admin.displayName })).toBeVisible();
     await expect(page.getByRole('button', { name: en('shell.bar.logout'), exact: true })).toBeVisible();

@@ -1,6 +1,6 @@
 // The view shapes of the template context (PLAN 8.4) built from rows: PostView, ImageView, AuthorView, the menus
 // of the theme's locations and the language links. Everything here is synchronous, since blocks read posts and
-// menus while they render (4.7 `ctx.data`). URLs are site paths ('/2026/12/harbour-days/'), so a page works
+// menus while they render (4.7 `ctx.data`). URLs are site paths ('/2026/12/harbor-days/'), so a page works
 // behind any host name; the canonical link carries the full site URL.
 import type { Database } from 'better-sqlite3';
 import { imgMarkup, sizesFor, type ImageSlot } from '@folio/shared/blocks';

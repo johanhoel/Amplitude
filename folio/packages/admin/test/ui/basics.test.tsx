@@ -164,7 +164,7 @@ describe('Modal', () => {
     );
   }
 
-  it('is a labelled modal dialog that takes focus', () => {
+  it('is a labeled modal dialog that takes focus', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete this page?' });

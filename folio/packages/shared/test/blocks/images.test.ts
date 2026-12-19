@@ -75,14 +75,14 @@ describe('image sizes from the slot', () => {
 describe('image markup', () => {
   it('writes srcset with every generated size and the original, width and height of the src file', async () => {
     const out = await render(img());
-    expect(attr(out, 'src')).toBe('/uploads/2026/03/harbour-1200.jpg');
+    expect(attr(out, 'src')).toBe('/uploads/2026/03/harbor-1200.jpg');
     expect(attr(out, 'srcset')).toBe(
-      '/uploads/2026/03/harbour-600.jpg 600w, /uploads/2026/03/harbour-1200.jpg 1200w, /uploads/2026/03/harbour-1920.jpg 1920w, /uploads/2026/03/harbour.jpg 2400w',
+      '/uploads/2026/03/harbor-600.jpg 600w, /uploads/2026/03/harbor-1200.jpg 1200w, /uploads/2026/03/harbor-1920.jpg 1920w, /uploads/2026/03/harbor.jpg 2400w',
     );
     expect(attr(out, 'width')).toBe('1200');
     expect(attr(out, 'height')).toBe('800');
     expect(attr(out, 'decoding')).toBe('async');
-    expect(attr(out, 'alt')).toBe('Alt of harbour');
+    expect(attr(out, 'alt')).toBe('Alt of harbor');
   });
 
   it('loads the first image-like block of the document eagerly and every later one lazily', async () => {
@@ -128,14 +128,14 @@ describe('image markup', () => {
   });
 
   it('uses the block alt, else the media alt, and an empty alt for decorative images', async () => {
-    expect(attr(await render(img({ alt: 'Boats in the harbour' })), 'alt')).toBe('Boats in the harbour');
+    expect(attr(await render(img({ alt: 'Boats in the harbor' })), 'alt')).toBe('Boats in the harbor');
     expect(attr(await render(img({ alt: 'Ignored', decorative: true })), 'alt')).toBe('');
     expect(attr(await render(block('core/cover', { mediaId: 1 }, [])), 'alt')).toBe('');
   });
 });
 
 describe('focal points', () => {
-  it('crop a cover around its own focal point, else the media point, else the centre', async () => {
+  it('crop a cover around its own focal point, else the media point, else the center', async () => {
     expect(attr(await render(block('core/cover', { mediaId: 1, focal: { x: 0.1, y: 0.9 } }, [])), 'style')).toBe('object-position:10% 90%');
     expect(attr(await render(block('core/cover', { mediaId: 1 }, [])), 'style')).toBe('object-position:30% 70%');
     expect(attr(await render(block('core/cover', { mediaId: 2 }, [])), 'style')).toBe('object-position:50% 50%');
@@ -151,22 +151,21 @@ describe('focal points', () => {
 });
 
 describe('external images', () => {
-  it('render a plain <img src> for an https externalUrl when mediaId is null', async () => {
-    const out = await render(block('core/image', { externalUrl: 'https://cdn.folio.test/a.jpg', alt: 'A' }));
-    expect(out).toBe(
-      '<figure class="fo-image"><img src="https://cdn.folio.test/a.jpg" alt="A" loading="eager" fetchpriority="high" decoding="async"></figure>',
-    );
+  it('render nothing for an externalUrl, https or not: readers load no image from another site', async () => {
+    for (const url of ['https://cdn.folio.test/a.jpg', 'http://cdn.folio.test/a.jpg', '/uploads/a.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)']) {
+      expect(await render(block('core/image', { externalUrl: url, alt: 'A', caption: [{ type: 'text', text: 'Old' }] })), url).toBe('');
+    }
   });
 
-  it('render nothing for an externalUrl that is not https', async () => {
-    for (const url of ['http://cdn.folio.test/a.jpg', '/uploads/a.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)']) {
-      expect(await render(block('core/image', { externalUrl: url }))).toBe('');
-    }
+  it('leave the eager first image to the next image from the library', async () => {
+    const out = await render([block('core/image', { externalUrl: 'https://cdn.folio.test/a.jpg' }), block('core/image', { mediaId: 1 })]);
+    expect(out).toContain('loading="eager"');
+    expect(out).not.toContain('cdn.folio.test');
   });
 
   it('prefer the media item when both are set', async () => {
     const out = await render(block('core/image', { mediaId: 1, externalUrl: 'https://cdn.folio.test/a.jpg' }));
-    expect(out).toContain(`src="/uploads/2026/03/harbour-1200.jpg"`);
+    expect(out).toContain(`src="/uploads/2026/03/harbor-1200.jpg"`);
     expect(out).not.toContain('cdn.folio.test');
     expect(MEDIA[1]?.sizes['large']?.width).toBe(1200);
   });

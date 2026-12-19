@@ -575,7 +575,7 @@ interface ThemeResponse {
   tokens?: { palette?: PaletteColor[] };
 }
 
-/** A colour field with `palette: true`: the active theme's palette from GET /api/v1/theme (7.4) first. */
+/** A color field with `palette: true`: the active theme's palette from GET /api/v1/theme (7.4) first. */
 function ThemeColorField({ id, label, help, error, required, value, onChange }: PartProps & {
   required: boolean;
   value: string;

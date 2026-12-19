@@ -11,7 +11,7 @@ import { createApp } from '../../src/app.js';
 import { createUser } from '../../src/auth/invites.js';
 import { installSite, makeSite, signIn, type TestSite } from '../support.js';
 
-export const USER_PASSWORD = 'a long and quiet harbour evening';
+export const USER_PASSWORD = 'a long and quiet harbor evening';
 
 function def(partial: Partial<BlockDef> & Pick<BlockDef, 'type' | 'attrs'>): BlockDef {
   return {

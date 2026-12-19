@@ -1,0 +1,117 @@
+/* The inspector sidebar (PLAN 12.8): the Document and Block tabs, the block's header and its panels. */
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  border-left: 1px solid var(--fo-border-subtle);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0;
+}
+
+.top > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.blockHeader {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+  align-items: start;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--fo-border-subtle);
+}
+
+.blockIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 2rem;
+}
+
+.blockTitle:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.blockDescription {
+  grid-column: 2;
+  margin: 0;
+  color: var(--fo-text-muted);
+}
+
+.notice {
+  margin: 0.75rem 1rem 0;
+}
+
+.message {
+  margin: 0;
+  padding: 1rem;
+  color: var(--fo-text-muted);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.sides > legend {
+  grid-column: 1 / -1;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.sideField {
+  min-width: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.embedForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.embedForm > :first-child {
+  align-self: stretch;
+}

@@ -72,9 +72,9 @@ reachable from the Plugins screen at `/admin/plugins/<id>/settings` (13.5); a pl
 adds a page or tab with `view: {kind: 'settings'}`. Widget and form sources are routes under
 `/api/v1/ext/<id>` (9.10).
 
-- Core draws every plugin screen with its own components, so plugin screens follow the admin colour scheme, light
-  or dark (PLAN 13.17), and no plugin ships admin CSS or a hard-coded colour. Charts on plugin dashboards
-  (antispam, cache, analytics, newsletter, machine-translate, ai-assistant) take their series colours from the
+- Core draws every plugin screen with its own components, so plugin screens follow the admin color scheme, light
+  or dark (PLAN 13.17), and no plugin ships admin CSS or a hard-coded color. Charts on plugin dashboards
+  (antispam, cache, analytics, newsletter, machine-translate, ai-assistant) take their series colors from the
   admin tokens in both schemes. Plugin screenshots are taken in the light scheme.
 - Every resource list states its bulk actions in a `Bulk:` line. Core puts Delete in the bulk menu of a resource
   whose `delete` is not false, checked per row (9.8); the line names the plugin's own bulk actions next to it, or
@@ -150,7 +150,7 @@ adds a page or tab with `view: {kind: 'settings'}`. Widget and form sources are 
   `--fo-size-small`, `--fo-radius`, `--fo-font-body`, `--fo-font-heading` (8.6.2). It uses logical properties and
   container queries on `fo-content` (4.10), never media queries for layout.
 - Scripts are plain ES2020 files in `assets/`, no build step, no dependencies, each under 6 KB. The page works
-  without them; they add behaviour.
+  without them; they add behavior.
 - Plugin blocks render nothing in `feed` and `email` mode unless the section says otherwise.
 - Public POST routes check an `api.antiforgery` token they put in the form (9.10). Settings saves and resource writes
   already fire `content.changed` with kind `plugin` (9.7), which is what the cache plugin purges on.
@@ -171,7 +171,7 @@ Accessibility line saying how its markup meets these rules.
   label, an error summary that links to each field, `aria-describedby` from a field to its help and error,
   `aria-invalid` on fields with errors, `autocomplete` tokens (1.3.5: `name`, `email`, `tel`), and no puzzle
   CAPTCHA (3.3.8).
-- Icons next to text are `aria-hidden`; an icon that stands alone has a text label. Colour is never the only
+- Icons next to text are `aria-hidden`; an icon that stands alone has a text label. Color is never the only
   cue. Click targets are at least 24 by 24 CSS pixels (2.5.8). Links that open a new tab say so in visually hidden
   text.
 - Visually hidden text uses the plugin's own class `fo-<plugin>-sr` (the usual clip rule: 1 px, `overflow:
@@ -1935,7 +1935,7 @@ statistics, and sanitized SVG uploads for chosen roles. Removing metadata is alr
 |---|---|---|
 | `jpegQuality` | integer 40 to 95 | 78 |
 | `mozjpeg` | boolean | true |
-| `pngPalette` | boolean (help: smaller files, fewer colours) | false |
+| `pngPalette` | boolean (help: smaller files, fewer colors) | false |
 | `maxPx` | select `inherit`, `1600`, `1920`, `2560`, `3840` | `inherit` (core's `media_max_px`) |
 | `webp` | boolean | true |
 | `webpQuality` | integer 40 to 95 | 75 |
@@ -2036,7 +2036,7 @@ Replaces CookieYes, Complianz and Cookie Notice.
 
 A consent banner and preferences for three categories (necessary, statistics, marketing) with texts per language,
 scripts held until consent (9.9), core's click-to-load embeds (4.5) loaded all at once after marketing consent, an
-anonymous consent log, a link to the privacy policy, Global Privacy Control honoured, a version number that asks
+anonymous consent log, a link to the privacy policy, Global Privacy Control honored, a version number that asks
 everyone again, and a button to reopen the choices.
 
 ### Manifest
@@ -2045,7 +2045,7 @@ everyone again, and a button to reopen the choices.
 |---|---|
 | `uses` | `consent, assets, routes.public, resources, db, tasks, settings, admin` |
 | `capabilities` | none |
-| `settingsSections` | `texts` (title, message, acceptLabel, rejectLabel, customizeLabel, saveLabel, necessaryText, statisticsText, marketingText), `behaviour` (position, reopenButton, policyPage, policyVersion, cookieDays, loadEmbedsOnConsent, honorGpc), `log` (logConsent, logMonths) |
+| `settingsSections` | `texts` (title, message, acceptLabel, rejectLabel, customizeLabel, saveLabel, necessaryText, statisticsText, marketingText), `behavior` (position, reopenButton, policyPage, policyVersion, cookieDays, loadEmbedsOnConsent, honorGpc), `log` (logConsent, logMonths) |
 
 ### Settings
 
@@ -2112,7 +2112,7 @@ usable.
   choice stored), it remembers `document.activeElement`, calls `.click()` on the `[data-folio-embed-load]` button
   inside each `[data-folio-consent-embed="marketing"]` placeholder still on the page, so core's `embed.js` builds
   the iframes, then puts focus back on the remembered element, since `embed.js` moves focus to each iframe it
-  makes. A placeholder clicked by hand loads that one embed and stores nothing (core's behaviour, 9.9).
+  makes. A placeholder clicked by hand loads that one embed and stores nothing (core's behavior, 9.9).
 - Any element with `data-folio-consent-open` (the reopen button, a link in a footer part) opens the preferences.
 - Withdrawing consent removes the cookie choice and reloads the page, since started scripts cannot be stopped.
 
@@ -2121,8 +2121,8 @@ the page. With `bar` or `box` the page stays usable and nothing moves focus into
 `scroll-padding-bottom` on the root to the banner's height while it shows, so a focused element is never hidden
 under it (2.4.11). With `modal` focus moves to the title (`tabindex="-1"`) on open and stays inside (Tab and Shift+Tab wrap), and
 Escape closes only the preferences back to the first step, never the banner itself, since a choice is required.
-Accept all and Reject all are buttons of the same size, colour and weight. The preferences are a `fieldset` with a
-`legend` and a labelled checkbox each. After a choice the banner hides, the status line says "Your choices are
+Accept all and Reject all are buttons of the same size, color and weight. The preferences are a `fieldset` with a
+`legend` and a labeled checkbox each. After a choice the banner hides, the status line says "Your choices are
 saved" (`public.saved`), and focus goes to the reopen button when it shows, else to the element that had focus
 before the banner opened, else `main`. Buttons and checkboxes are at least 24 by 24 CSS pixels.
 
@@ -2236,7 +2236,7 @@ All have category `widgets` unless noted and support `spacing`, `anchor`, `class
 
 | Type | Kind | Fields (defaults) | Translatable |
 |---|---|---|---|
-| `extra-blocks/accordion` | container, `orientation: 'vertical'`, `allowedChildren: ['extra-blocks/accordion-item']`, `editor: 'stack-labelled'`, `childLabel: 'title'`, `minChildren: 1`, `defaultInner`: two `extra-blocks/accordion-item` blocks, each holding one empty `core/paragraph` | `single` boolean (false; only one item open), `faqSchema` boolean (false), `style` select `lines`, `boxes` (`lines`) | none |
+| `extra-blocks/accordion` | container, `orientation: 'vertical'`, `allowedChildren: ['extra-blocks/accordion-item']`, `editor: 'stack-labeled'`, `childLabel: 'title'`, `minChildren: 1`, `defaultInner`: two `extra-blocks/accordion-item` blocks, each holding one empty `core/paragraph` | `single` boolean (false; only one item open), `faqSchema` boolean (false), `style` select `lines`, `boxes` (`lines`) | none |
 | `extra-blocks/accordion-item` | container, `orientation: 'vertical'`, `allowedParents: ['extra-blocks/accordion']`, `defaultInner`: one empty `core/paragraph` | `title` text (''), `open` boolean (false) | title |
 | `extra-blocks/tabs` | container, `orientation: 'horizontal'` (the editor's tab strip, where tabs are reordered), `allowedChildren: ['extra-blocks/tab']`, `editor: 'tabs'`, `childLabel: 'label'`, `minChildren: 1`, `maxChildren: 8`, `defaultInner`: two `extra-blocks/tab` blocks, each holding one empty `core/paragraph` | `align` select `start`, `center` (`start`) | none |
 | `extra-blocks/tab` | container, `orientation: 'vertical'`, `allowedParents: ['extra-blocks/tabs']`, `defaultInner`: one empty `core/paragraph` | `label` text ('') | label |
@@ -2278,13 +2278,13 @@ testimonials `quote`, pricing `badge-dollar-sign`, icon-list `list-checks`, coun
   `ctx.media` and `ctx.imageSources(m, 'thumbnail')` as a 64 px circle with `object-position` from the media focal
   point (`MediaInfo.focal`, 13.6). Accessibility: the rating is one `<span role="img" aria-label="Rated {n} out of
   5">` (`public.rating`) holding five `api.icons.svg('star')` that are `aria-hidden`, filled or outlined, so the
-  stars are never read one by one and the shape, not only the colour, shows the score; the portrait has `alt=""`
+  stars are never read one by one and the shape, not only the color, shows the score; the portrait has `alt=""`
   because the name follows it in the caption.
 - Pricing: a card grid; the highlighted card gets `fo-extra-blocks-highlighted` and the badge; features as a `<ul>`
   with `check` icons; the button as core's button markup (`fo-button fo-button-fill`, href through `ctx.resolveLink`).
   Accessibility: each plan is a `<section>` with its name as an `<h3>`; the highlighted plan is marked by its badge
-  text, not only by colour; the `check` icons are `aria-hidden`.
-- Icon list: `<ul>` with `api.icons.svg(icon)` coloured by `--fo-extra-blocks-icon` from the palette slug or hex.
+  text, not only by color; the `check` icons are `aria-hidden`.
+- Icon list: `<ul>` with `api.icons.svg(icon)` colored by `--fo-extra-blocks-icon` from the palette slug or hex.
   The icons are `aria-hidden`; the text carries the meaning.
 - Counter: `<span class="fo-extra-blocks-count" data-to="1250" data-decimals="0">1 250</span>` formatted with
   `api.format.number(value, ctx.lang)`; `counter.js` counts up from zero once in view (IntersectionObserver), not
@@ -2300,7 +2300,7 @@ testimonials `quote`, pricing `badge-dollar-sign`, icon-list `list-checks`, coun
 - Alert: `<div role="note" class="fo-extra-blocks-alert fo-extra-blocks-alert-warning">` with icon `info`,
   `check-circle`, `alert-triangle` or `x-circle`. Accessibility: the icon is `aria-hidden` and a visually hidden
   label for the variant comes first ("Note:", "Success:", "Warning:", "Error:", `public.alert_<variant>`), so the
-  kind of alert is never shown by colour and icon alone. It is not `role="alert"`, because it is part of the page
+  kind of alert is never shown by color and icon alone. It is not `role="alert"`, because it is part of the page
   and not news.
 - Map: `<div class="fo-extra-blocks-map">` around `ctx.embedPlaceholder({provider: 'openstreetmap', src, url, title,
   aspect})` in `site` and `preview` mode, where `src` is
@@ -2320,7 +2320,7 @@ testimonials `quote`, pricing `badge-dollar-sign`, icon-list `list-checks`, coun
   `object-position` from the media focal point. Accessibility: the image has `alt=""` because the name follows it
   as an `<h3>`; each social icon is `aria-hidden` and its link has a visually hidden name "{name} on {service}"
   (`public.team_link`, the service name from core's `SocialService` labels); links open in the same tab.
-- Logo strip: `<ul>` of logos (`ctx.imageSources(m, 'medium')`), linked when `href` is set, grey until hover or
+- Logo strip: `<ul>` of logos (`ctx.imageSources(m, 'medium')`), linked when `href` is set, gray until hover or
   `:focus-visible` when `grayscale` is on. Accessibility: each logo's `alt` is the item's `alt`, else the media alt;
   a linked logo with neither gets the link's host as `alt`, so the link always has a name.
 
@@ -2351,13 +2351,13 @@ None besides the editor. Module pages: none.
   its label and `aria-hidden` stars; an alert starts with its hidden variant label; a team member's links have
   the "{name} on {service}" names; a linked logo without alt gets the host.
 - `countdown.test.ts`: fake clock before and after the target; `maxAgeS`.
-- e2e: build an accordion in the editor (add items in the labelled stack, drag one up); tabs keyboard on the site
+- e2e: build an accordion in the editor (add items in the labeled stack, drag one up); tabs keyboard on the site
   (arrows wrap, Home and End, Tab goes from the tab list to the panel); JavaScript off shows every panel; the map
   loads only after "Load map" and focus lands on the iframe.
 
 ### Screenshots
 
-`plugin-extra-blocks.jpg` (an accordion selected in the editor with its labelled items) and
+`plugin-extra-blocks.jpg` (an accordion selected in the editor with its labeled items) and
 `plugin-extra-blocks-site.jpg` (tabs, pricing and testimonials on a page).
 
 ### Icons
@@ -2577,7 +2577,7 @@ NFD); paging buttons and a status line; a polite live region that announces the 
 
 Accessibility: the table always has a `<caption>` (the caption, else the name, visually hidden with `fo-tables-sr`
 when `showCaption` is off), header cells with `scope`, and `firstColHeader` writes row headers as `<th
-scope="row">`. The scroll wrapper is a labelled `region` with `tabindex="0"`, so a keyboard user can scroll a wide
+scope="row">`. The scroll wrapper is a labeled `region` with `tabindex="0"`, so a keyboard user can scroll a wide
 table. With `stack`, the CSS that turns rows into cards changes `display`, which drops the table semantics in some
 browsers, so the server writes explicit roles on every element of that table: `role="table"`, `rowgroup`, `row`,
 `columnheader`, `rowheader` and `cell`; each cell's `data-label` is shown with
@@ -2589,7 +2589,7 @@ numbers show.
 
 ### Routes
 
-`GET /tables` (capability `edit_posts`): `Option[]`, one per translation group, labelled with the default-language
+`GET /tables` (capability `edit_posts`): `Option[]`, one per translation group, labeled with the default-language
 row's name.
 
 ### Admin screens
@@ -2705,7 +2705,7 @@ Settings on the Plugins screen only. Module pages: none.
 - `anchors.test.ts`: Swedish and Finnish headings, digits first, repeats, existing anchors kept, nested headings.
 - `insert.test.ts`: each position, `minHeadings`, post type rule, `hidden` block stops insertion.
 - `render.test.ts` (createTestApp): nested list matches the headings; links resolve to ids in the page; the `nav`
-  is labelled by the title, also inside `details`; reading time in Swedish plural; body classes.
+  is labeled by the title, also inside `details`; reading time in Swedish plural; body classes.
 
 ### Screenshots
 
@@ -2806,7 +2806,7 @@ Public `GET /mastodon` (rateLimit 60 s / 30), query `url`, `text`, `instance`:
   `https://<instance>/share?text=<encoded text and url>`.
 - Without it, or with an instance that does not match (then with `public.mastodon_error` "Enter a server name
   such as mastodon.social"): `ctx.renderPage({title: public.mastodon_title ("Share on Mastodon"), noindex: true,
-  html})` with a GET form back to the same route (hidden url and text, an `instance` field labelled
+  html})` with a GET form back to the same route (hidden url and text, an `instance` field labeled
   `public.mastodon_instance` with placeholder `mastodon.social` and help `public.mastodon_help` "The server where
   you have your account").
 
@@ -2927,7 +2927,7 @@ follows the label instead of sitting inside it, so a click on the link never tic
 answers with an error, `signup.js` writes the message into the status paragraph, links it from the field with
 `aria-describedby`, sets `aria-invalid="true"` and moves focus to the field; a success message is read from the
 status paragraph and focus stays on the button. Without JavaScript, the answer is a page from `ctx.renderPage`
-whose `h1` is the message. The confirm and unsubscribe pages are an `h1` and one labelled button. The honeypot
+whose `h1` is the message. The confirm and unsubscribe pages are an `h1` and one labeled button. The honeypot
 is wrapped as in forms (`aria-hidden="true"`, `tabindex="-1"`, `autocomplete="off"`), so screen readers and the
 keyboard skip it.
 

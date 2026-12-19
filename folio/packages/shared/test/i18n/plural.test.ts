@@ -41,7 +41,7 @@ describe('plural rules', () => {
     expect(missingPluralCategories({ one: 'a', other: 'b' }, 'pl-PL').sort()).toEqual(['few', 'many']);
   });
 
-  it('recognises plural messages', () => {
+  it('recognizes plural messages', () => {
     expect(isPluralMessage({ one: 'a', other: 'b' })).toBe(true);
     expect(isPluralMessage({ other: 'b' })).toBe(true);
     expect(isPluralMessage({ one: 'a' })).toBe(false);

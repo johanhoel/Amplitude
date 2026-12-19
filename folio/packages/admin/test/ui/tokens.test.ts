@@ -93,7 +93,7 @@ const UI_PAIRS: [string, string][] = [
   ['--fo-focus', '--fo-selected-bg'],
 ];
 
-const light = tokens(css, ':root');
+const light = tokens(css, ":root,\n[data-scheme='light']");
 const dark = tokens(css, "[data-scheme='dark']");
 const systemDark = tokens(mediaBlock(css), ":root:not([data-scheme='light']):not([data-scheme='dark'])");
 
@@ -130,6 +130,12 @@ describe('admin tokens', () => {
   it('gives the dark set a value for every color of the light set', () => {
     const colors = [...light.keys()].filter((name) => light.get(name)?.startsWith('#'));
     expect(colors.filter((name) => !dark.has(name))).toEqual([]);
+  });
+
+  it('gives an element with data-scheme=light the light set inside a dark admin (the editor canvas, 13.17)', () => {
+    expect(css).toMatch(/:root,\n\[data-scheme='light'\] \{\s*color-scheme: light;/);
+    // The system's dark set leaves a root marked light alone; an element marked light inside it takes the rule above.
+    expect(css).toContain(":root:not([data-scheme='light']):not([data-scheme='dark'])");
   });
 
   it('sets a 2 px focus ring and the 24 px target minimum', () => {

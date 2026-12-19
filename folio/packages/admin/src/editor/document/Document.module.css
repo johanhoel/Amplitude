@@ -1,0 +1,125 @@
+/* The document panel and the title (PLAN 12.9). */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.group > * {
+  align-self: stretch;
+}
+
+.group > button {
+  align-self: flex-start;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fact,
+.permalink {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.factLabel {
+  font-weight: 600;
+}
+
+/* A short line under a fact: why a control is not there yet. */
+.note {
+  margin: 0;
+  color: var(--fo-text-muted);
+  font-size: 0.875rem;
+}
+
+.link {
+  color: var(--fo-link);
+  overflow-wrap: anywhere;
+}
+
+/* The chosen parent, with its Remove button (24x24, 13.11). */
+.chosen {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0 0 0 0.6rem;
+  border: 1px solid var(--fo-border);
+  border-radius: 999px;
+  background: var(--fo-surface-alt);
+  overflow-wrap: anywhere;
+}
+
+.featured {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--fo-radius);
+  border: 1px solid var(--fo-border-subtle);
+}
+
+/* The title sits above the canvas, as wide as the content. */
+
+.title {
+  margin: 0 auto 1.5rem;
+  width: 100%;
+  max-width: 48rem;
+}
+
+.titleInput {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--fo-radius);
+  background: transparent;
+  color: var(--fo-text);
+  font: inherit;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  resize: none;
+  field-sizing: content;
+  overflow: hidden;
+}
+
+.titleInput:hover {
+  border-color: var(--fo-border-subtle);
+}
+
+.titleInput:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.titleInput::placeholder {
+  color: var(--fo-text-muted);
+}
+
+.titleInput[aria-invalid='true'] {
+  border-color: var(--fo-danger);
+}
+
+.titleError {
+  margin: 0.25rem 0 0;
+  color: var(--fo-danger);
+}

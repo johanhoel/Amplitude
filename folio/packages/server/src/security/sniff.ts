@@ -1,5 +1,5 @@
 // File type sniffing (PLAN 13.6 step 2, 14.7): the type comes from the first bytes, with Folio's own table of magic
-// numbers, and must agree with the extension. HTML, scripts, SVG and executables are never recognised, so they are
+// numbers, and must agree with the extension. HTML, scripts, SVG and executables are never recognized, so they are
 // refused unless a plugin adds a type with its own `sniff` (`media.upload_types`).
 import type { MediaKind } from '@folio/shared/hooks';
 

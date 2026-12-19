@@ -1,9 +1,13 @@
-import type { BlockEditModule } from '../editor/api';
+// core/site-title (PLAN 4.5, 12.6): the site title as the site shows it, from the editor context. The title is a
+// site option, set under Settings; the block's own settings are the tag and the link.
+import type { SiteTitleAttrs } from '@folio/shared/blocks';
+import { defineModule } from './common';
+import { SiteBlock } from './site-block';
 
-/** Edit module for `core/site-title` (PLAN 12.5). W2 writes Edit, Inspector and Toolbar in P1; until then the canvas shows an empty root. */
-export const siteTitleEdit: BlockEditModule = {
+export const siteTitleEdit = defineModule<SiteTitleAttrs>({
   type: 'core/site-title',
-  Edit({ shellProps }) {
-    return <div {...shellProps} className={`fo-site-title ${shellProps.className}`} />;
+  Edit(p) {
+    const tag = p.block.attrs.tag === 'h1' ? 'h1' : 'p';
+    return <SiteBlock p={p} tag={tag} empty="blocks.site-title.empty" />;
   },
-};
+});

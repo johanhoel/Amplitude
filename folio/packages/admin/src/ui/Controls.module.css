@@ -125,7 +125,7 @@
   width: 8rem;
 }
 
-/* Colour */
+/* Color */
 .colorCurrent {
   display: flex;
   align-items: center;
@@ -148,7 +148,7 @@
   border-radius: 2px;
 }
 
-/* No colour: a diagonal line through the preview. */
+/* No color: a diagonal line through the preview. */
 .colorPreview[data-empty] > span {
   background: linear-gradient(135deg, transparent 45%, var(--fo-danger) 45%, var(--fo-danger) 55%, transparent 55%);
 }

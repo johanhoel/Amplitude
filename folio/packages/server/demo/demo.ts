@@ -3,8 +3,9 @@
 // art, a menu file and a bell sound, and saves four pages and five posts through the same services the admin uses:
 // performInstall, createUser, importFile and runSavePipeline (3.5), handed in by src/runtime/demo.ts.
 // addDemoContent puts the same media, pages and posts into a site that is already installed (`folio demo`, the
-// wizard's "Load demo posts"), written by one author, with no accounts. `folio demo` changes no setting; the wizard,
-// whose site is new, asks for Home as the front page and Journal as the posts page, as the seed sets them.
+// wizard's "Load demo posts"), written by one author, with no accounts. Both go through addDemoToSite
+// (src/runtime/demo.ts), which asks for Home as the front page and Journal as the posts page, as the seed sets
+// them, when the site has no front page of its own yet.
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Role } from '@folio/shared/caps';
@@ -102,7 +103,7 @@ export async function seedDemo(deps: DemoSeedDeps): Promise<DemoSeedResult> {
 /**
  * The demo media, pages and posts for a site that is already installed, all by `deps.author` and in `deps.lang`
  * (the site's default language; the text stays English). Adds no account. The front page and the posts page stay
- * as the site has them, unless `deps.setHomePage` asks for Home and Journal (the wizard's new site).
+ * as the site has them, unless `deps.setHomePage` asks for Home and Journal.
  */
 export async function addDemoContent(deps: DemoContentDeps): Promise<DemoContentResult> {
   const content = await saveDemoContent(deps, () => deps.author, deps.lang, deps.now ?? Date.now());

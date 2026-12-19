@@ -187,7 +187,7 @@ describe('SoundCloud', () => {
 });
 
 describe('OpenStreetMap', () => {
-  it('builds the embed from a #map fragment, pinned at its centre', () => {
+  it('builds the embed from a #map fragment, pinned at its center', () => {
     const info = parsed('https://www.openstreetmap.org/#map=15/59.3293/18.0686');
     expect(info).toEqual({
       provider: 'openstreetmap',

@@ -1,6 +1,7 @@
 // `core/image` (PLAN 4.5): one image from the media library with an optional link and caption. `src`, `srcset`,
 // `width` and `height` come from ctx.imageSources (4.8 rule 2), `sizes` from the slot the block sits in (images.ts).
-// With `mediaId` null an https `externalUrl` renders a plain `<img src>`; any other value renders nothing.
+// Readers' browsers load no image from another site, so `externalUrl` never renders: with `mediaId` null the block
+// renders nothing, and the save pipeline refuses an `externalUrl` that is not empty (4.9 step 7).
 import { z } from 'zod';
 import type { BlockDef } from '../registry/types.js';
 import { attrs, EMPTY, html, type SafeHtml } from '../render/html.js';
@@ -13,7 +14,6 @@ import {
   boolAttr,
   enumAttr,
   inlineAttr,
-  isHttpsUrl,
   linkAttr,
   mediaIdAttr,
   modifier,
@@ -91,17 +91,6 @@ export const definition: BlockDef<ImageAttrs> = {
       const src = sourcesFor(m, a.size, slotFor(block, ctx), ctx, { stretch: a.aspect !== 'auto' });
       img = imgMarkup(src, ctx, { alt, eager: takeEager(block, ctx), focal: a.aspect === 'auto' ? null : m.focal });
       mediaUrl = safeUrl(m.url);
-    } else if (a.externalUrl !== '' && isHttpsUrl(a.externalUrl) && safeUrl(a.externalUrl) !== '#') {
-      const eager = takeEager(block, ctx);
-      img = html`<img${attrs({
-        src: safeUrl(a.externalUrl),
-        alt: a.decorative ? '' : a.alt,
-        loading: eager ? 'eager' : 'lazy',
-        fetchpriority: eager ? 'high' : null,
-        decoding: 'async',
-        draggable: ctx.mode === 'editor' ? 'false' : null,
-      })}>`;
-      mediaUrl = safeUrl(a.externalUrl);
     } else {
       return EMPTY;
     }

@@ -32,7 +32,8 @@ function siteDirectives(): Directives {
     'script-src': ["'self'"],
     'style-src-elem': ["'self'"],
     'style-src-attr': ["'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'https:'],
+    // Images come from the site itself (4.5); a plugin that shows images from another host adds that host.
+    'img-src': ["'self'", 'data:'],
     'font-src': ["'self'"],
     'media-src': ["'self'"],
     'connect-src': ["'self'"],

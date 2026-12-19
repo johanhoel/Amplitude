@@ -28,7 +28,7 @@ function csp(res: request.Response): Record<string, string[]> {
 
 describe('the document', () => {
   it('has lang and dir, one main, one h1, a skip link to main and the stylesheets in order', async () => {
-    const saved = await f.save({ title: 'Harbour days' });
+    const saved = await f.save({ title: 'Harbor days' });
     for (const path of ['/', pathOf(saved), '/no-such-place/']) {
       const res = await request(f.app).get(path);
       expect(res.text).toMatch(/^<!doctype html>\n<html lang="en" dir="ltr">/);
@@ -45,7 +45,7 @@ describe('the document', () => {
   it('every view keeps the shell on an empty site and with content (templates.md 7)', async () => {
     const empty = await request(f.app).get('/');
     expect(empty.text).toContain('Nothing here yet.');
-    const saved = await f.save({ title: 'Harbour days', doc: doc(paragraph('The ferry left at seven.')) });
+    const saved = await f.save({ title: 'Harbor days', doc: doc(paragraph('The ferry left at seven.')) });
     const locked = await f.save({ title: 'Locked', password: 'open sesame' });
     const page = await f.save({ type: 'page', title: 'About' });
     const year = new Date().getUTCFullYear();
@@ -73,7 +73,7 @@ describe('the document', () => {
     expect(res.text).toContain('<footer class="fo-content fo-part fo-part-footer">');
     expect(res.text).not.toContain('fo-part-sidebar');
     expect(res.text).toContain('© ');
-    expect(res.text).toContain(`${new Date().getUTCFullYear()} Harbour Notes`);
+    expect(res.text).toContain(`${new Date().getUTCFullYear()} Harbor Notes`);
   });
 
   it('uses the sidebar layout when a page asks for it', async () => {
@@ -225,7 +225,7 @@ describe('cache headers (8.3 step 7)', () => {
   });
 
   it('builds absolute links from site_url and never from the Host header', async () => {
-    const saved = await f.save({ title: 'Harbour days' });
+    const saved = await f.save({ title: 'Harbor days' });
     const configured = await request(f.app).get(pathOf(saved)).set('Host', 'evil.example');
     expect(configured.text).toContain(`<link rel="canonical" href="http://127.0.0.1${pathOf(saved)}">`);
     setOption(f.site.db, 'site_url', '');

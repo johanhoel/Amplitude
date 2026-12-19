@@ -1,0 +1,188 @@
+/* Rich text fields on the canvas (PLAN 12.4): static and live fields keep the block's own layout; these rules add
+   the caret area, placeholders, the token chip and ProseMirror's own needs (injectCSS is off, so they live
+   here). The slash menu and the link popover are admin UI. */
+
+.static {
+  cursor: text;
+}
+
+/* An empty paragraph or heading stays one line high, so it can be clicked. */
+.mainText:empty {
+  min-height: 1lh;
+}
+
+.static[data-fo-placeholder]::before,
+.static [data-fo-placeholder]::before {
+  content: attr(data-fo-placeholder);
+  color: var(--fo-text-muted);
+  pointer-events: none;
+}
+
+.live {
+  outline: none;
+  min-height: 1lh;
+}
+
+/* ProseMirror's own rules (what TipTap injects when injectCSS is on). */
+.live:global(.ProseMirror) {
+  position: relative;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0;
+}
+
+.live :global([contenteditable='false']) {
+  white-space: normal;
+}
+
+.live :global(img.ProseMirror-separator) {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.live:global(.ProseMirror-hideselection) *::selection {
+  background: transparent;
+}
+
+.live:global(.ProseMirror-hideselection) {
+  caret-color: transparent;
+}
+
+/* The one line of an inline field: a block inside the field's own element, like the text it replaces. */
+.live :global(.fo-rt-line) {
+  display: block;
+}
+
+.live :global(.is-editor-empty)::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  color: var(--fo-text-muted);
+  pointer-events: none;
+}
+
+.live :global(.ProseMirror-selectednode) {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 1px;
+}
+
+/* Tokens: an inline atom with its label. */
+.static :global(.fo-token),
+.live :global(.fo-token) {
+  padding: 0 0.25em;
+  border-radius: var(--fo-radius);
+  background: var(--fo-selected-bg);
+  color: inherit;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+/* The slash menu. */
+
+.slashMenu {
+  z-index: 50;
+  min-width: 14rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  box-shadow: var(--fo-shadow);
+  font: var(--fo-font-size) / 1.4 var(--fo-font);
+}
+
+.slashItem {
+  display: flex;
+  align-items: center;
+  min-height: var(--fo-target-min);
+  padding: 4px 8px;
+  border-radius: var(--fo-radius);
+  cursor: pointer;
+}
+
+.slashItem:hover {
+  background: var(--fo-surface-alt);
+}
+
+.slashActive,
+.slashActive:hover {
+  background: var(--fo-selected-bg);
+  outline: 1px solid var(--fo-focus);
+}
+
+/* The link popover. */
+
+.linkPopover {
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+.linkForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.linkTitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.linkStatus {
+  margin: 0;
+  color: var(--fo-text-muted);
+}
+
+.linkHits {
+  max-height: 12rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+}
+
+.linkHit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: var(--fo-target-min);
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.linkHit:hover {
+  background: var(--fo-surface-alt);
+}
+
+.linkHit:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: -2px;
+}
+
+.linkHitType {
+  color: var(--fo-text-muted);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.linkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

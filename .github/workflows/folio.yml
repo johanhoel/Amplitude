@@ -1,6 +1,7 @@
 # Folio (PLAN.md section 16.4). The check job builds the workspace, typechecks, lints, runs the repo checks and the
-# unit tests. The image job builds the container on amd64 and on a native arm64 runner and smoke-tests it.
-# The e2e and publish jobs come with their phases (P1 and P5).
+# unit tests. The e2e job runs the Playwright specs (e2e/, the a11y specs included) in Chromium and Firefox once
+# the check job has passed. The image job builds the container on amd64 and on a native arm64 runner and
+# smoke-tests it. The publish job comes with P5.
 name: folio
 on:
   push:
@@ -48,6 +49,37 @@ jobs:
           else
             echo "installers/tests/folio_update_test.py does not exist yet (P5)"
           fi
+
+  e2e:
+    needs: check
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: folio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: folio/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run build
+      # Each worker starts its own server on a free port with a temporary data folder (e2e/helpers/server.ts).
+      - run: npm run e2e -- --trace retain-on-failure
+        env:
+          CI: "true"
+      # The HTML report, and the test output: the axe results as JSON, results.json, screenshots and traces.
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: folio-playwright-report
+          path: |
+            folio/playwright-report
+            folio/e2e/test-results
+          if-no-files-found: ignore
 
   image:
     needs: check

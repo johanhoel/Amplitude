@@ -110,11 +110,13 @@ describe('XSS through the core blocks', () => {
     expect(problems).toEqual([]);
   });
 
-  it('renders nothing for an external image that is not https', () => {
+  it('renders nothing for an external image, whatever its address', () => {
     for (const url of XSS_URLS) expect(run('core/image', { mediaId: null, externalUrl: url })).toEqual([]);
     const def = registry.get('core/image');
-    const out = def?.render({ id: 'b_xss0000001', type: 'core/image', attrs: { ...def.defaults(), externalUrl: 'javascript:alert(1)' } } as never, makeCtx(), EMPTY);
-    expect(String(out)).toBe('');
+    for (const externalUrl of ['javascript:alert(1)', 'https://tracker.folio.test/pixel.gif', 'https://cdn.folio.test/a.jpg" onerror="alert(1)']) {
+      const out = def?.render({ id: 'b_xss0000001', type: 'core/image', attrs: { ...def.defaults(), externalUrl, alt: 'A' } } as never, makeCtx(), EMPTY);
+      expect(String(out), externalUrl).toBe('');
+    }
   });
 
   it('builds embeds only from a checked provider id', () => {

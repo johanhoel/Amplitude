@@ -264,7 +264,7 @@
   "shell.repeater.lifted": "Picked up {item}.",
   "shell.repeater.over": "{item} is over position {position} of {count}.",
   "shell.repeater.dropped": "{item} dropped at position {position} of {count}.",
-  "shell.repeater.cancelled": "Moving {item} was canceled.",
+  "shell.repeater.canceled": "Moving {item} was canceled.",
 
   "shell.grid.header_cell": "Header, column {col}",
   "shell.grid.cell": "Row {row}, column {col}",

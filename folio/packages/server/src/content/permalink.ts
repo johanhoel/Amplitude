@@ -88,7 +88,7 @@ function trailing(structure: string, path: string): string {
 }
 
 /**
- * The site path of a post, with its language prefix: '/2026/12/harbour-days/', '/about/team/', '/' for the front
+ * The site path of a post, with its language prefix: '/2026/12/harbor-days/', '/about/team/', '/' for the front
  * page, and '/?p=<id>' for posts that have no public address yet (drafts, pending, auto-drafts and the trash).
  */
 export function postPath(db: Database, row: PathRow): string {

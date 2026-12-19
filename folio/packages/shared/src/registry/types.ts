@@ -33,7 +33,7 @@ export interface ContainerDef<A extends Record<string, unknown> = Record<string,
   maxChildren?: number;
   defaultInner?(): Block[];
   /** How the editor lays out children of plugin containers. */
-  editor?: 'flow' | 'tabs' | 'stack-labelled';
+  editor?: 'flow' | 'tabs' | 'stack-labeled';
   /** Attribute of each child shown as its tab or label bar ('label', 'title'). */
   childLabel?: string;
 }

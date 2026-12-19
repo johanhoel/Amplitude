@@ -5,17 +5,10 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
-// The only admin files that may use dangerouslySetInnerHTML (PLAN 14.2): StaticInline and the site-block edit
-// modules, which render @folio/shared output. Server-rendered previews go in sandboxed iframes instead.
-const noDangerAllowlist = [
-  'packages/admin/src/editor/rich-text/StaticInline.tsx',
-  'packages/admin/src/blocks/site-title.tsx',
-  'packages/admin/src/blocks/site-tagline.tsx',
-  'packages/admin/src/blocks/site-logo.tsx',
-  'packages/admin/src/blocks/navigation.tsx',
-  'packages/admin/src/blocks/language-switcher.tsx',
-  'packages/admin/src/blocks/search.tsx',
-];
+// The only admin file that may use dangerouslySetInnerHTML (PLAN 14.2): StaticInline. The site blocks render
+// @folio/shared output through markupToReact (blocks/site-block.tsx), and server-rendered previews go in sandboxed
+// iframes.
+const noDangerAllowlist = ['packages/admin/src/editor/rich-text/StaticInline.tsx'];
 
 export default defineConfig(
   {

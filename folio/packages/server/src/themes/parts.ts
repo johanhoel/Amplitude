@@ -1,6 +1,7 @@
 // Template parts (PLAN 8.6.6): the header, footer, sidebar and other areas of the active theme. A part is the
 // published `part` post of the theme and area in the page language, else in the default language, else the
-// parent theme's, else the theme's own `parts/<area>.json` resolved in `part-default` mode (10.6).
+// parent theme's, else the theme's own `parts/<area>.json` resolved in `part-default` mode (10.6). A column of a
+// part whose blocks all render nothing (a menu location with no menu) is left out, so it takes no room.
 import { readFileSync } from 'node:fs';
 import type { Database } from 'better-sqlite3';
 import { EMPTY, html, renderDocument, type RenderContext, type RenderHooks, type SafeHtml } from '@folio/shared/render';
@@ -104,6 +105,71 @@ function tagOf(theme: MergedTheme, area: string): 'header' | 'footer' | 'aside' 
   return area === 'sidebar' ? 'aside' : 'div';
 }
 
+const COLUMNS = 'core/columns';
+const COLUMN = 'core/column';
+const GROUP = 'core/group';
+/** The style attributes `core/columns` and `core/group` both support (4.5). */
+const SHARED_STYLE = ['color', 'spacing', 'width', 'anchor', 'className', 'hideOn'] as const;
+
+/** True when the blocks render to nothing but white space. Renders a copy of the context, so nothing it collects stays. */
+async function rendersNothing(blocks: Block[], ctx: RenderContext, hooks: RenderHooks): Promise<boolean> {
+  const probe: RenderContext = {
+    ...ctx,
+    depth: 0,
+    seenPatterns: new Set(ctx.seenPatterns),
+    scriptHashes: new Set(),
+    assets: new Set(),
+    head: [],
+    cache: {},
+  };
+  // Errors are reported when the part renders for real; content.blocks is for whole documents.
+  const quiet: RenderHooks = {};
+  if (hooks.block) quiet.block = hooks.block;
+  if (hooks.timeoutMs !== undefined) quiet.timeoutMs = hooks.timeoutMs;
+  return String(await renderDocument(blocks, probe, quiet)).trim() === '';
+}
+
+/**
+ * The blocks with every `core/column` left out whose blocks all render nothing: a footer column with a menu
+ * location that has no menu yet, or a language switcher on a site with one language (8.6.6). Its ratio goes with
+ * it, so the other columns share the row. When one column is left, it renders in a `core/group` with the style of
+ * the columns block, across the full width. A column with no blocks at all is a spacer someone made, and stays.
+ */
+export async function dropEmptyColumns(blocks: Block[], ctx: RenderContext, hooks: RenderHooks): Promise<Block[]> {
+  const out: Block[] = [];
+  for (const block of blocks) {
+    if (block.inner === undefined || block.inner.length === 0) {
+      out.push(block);
+      continue;
+    }
+    const inner = await dropEmptyColumns(block.inner, ctx, hooks);
+    if (block.type !== COLUMNS) {
+      out.push({ ...block, inner });
+      continue;
+    }
+    const ratios: unknown[] = Array.isArray(block.attrs['ratios']) ? block.attrs['ratios'] : [];
+    const kept: Block[] = [];
+    const keptRatios: unknown[] = [];
+    for (const [i, column] of inner.entries()) {
+      const blocksOf = column.inner ?? [];
+      if (column.type === COLUMN && blocksOf.length > 0 && (await rendersNothing(blocksOf, ctx, hooks))) continue;
+      kept.push(column);
+      keptRatios.push(ratios[i] ?? 1);
+    }
+    if (kept.length === inner.length) {
+      out.push({ ...block, inner });
+    } else if (kept.length >= 2) {
+      out.push({ ...block, attrs: { ...block.attrs, ratios: keptRatios }, inner: kept });
+    } else if (kept.length === 1) {
+      const attrs: Record<string, unknown> = {};
+      for (const name of SHARED_STYLE) if (block.attrs[name] !== undefined) attrs[name] = block.attrs[name];
+      if (block.attrs['gap'] !== undefined) attrs['gap'] = block.attrs['gap'];
+      out.push({ id: block.id, type: GROUP, attrs, inner: kept });
+    }
+  }
+  return out;
+}
+
 export interface RenderPartsOptions {
   db: Database;
   theme: MergedTheme;
@@ -123,8 +189,10 @@ export async function renderParts(o: RenderPartsOptions): Promise<Record<string,
   for (const area of shownAreas(o.theme, o.layout)) {
     const raw = await partBlocks(o.db, o.theme, area, o.lang, o.defaultLang, o.registry, o.log ?? null);
     const filtered: unknown = await applyFilters('part.blocks', raw, { area, lang: o.lang, theme: o.theme.id });
-    const blocks = Array.isArray(filtered) ? (filtered as Block[]) : raw;
-    const ctx: RenderContext = { ...o.ctx, post: null, root: blocks, depth: 0, seenPatterns: new Set(), firstImageDone: true };
+    const filteredBlocks = Array.isArray(filtered) ? (filtered as Block[]) : raw;
+    const base: RenderContext = { ...o.ctx, post: null, root: filteredBlocks, depth: 0, seenPatterns: new Set(), firstImageDone: true };
+    const blocks = await dropEmptyColumns(filteredBlocks, base, o.hooks);
+    const ctx: RenderContext = { ...base, root: blocks };
     const body = blocks.length > 0 ? await renderDocument(blocks, ctx, o.hooks) : EMPTY;
     const tag = tagOf(o.theme, area);
     out[area] = html`<${tag} class="fo-content fo-part fo-part-${area}">${body}</${tag}>`;

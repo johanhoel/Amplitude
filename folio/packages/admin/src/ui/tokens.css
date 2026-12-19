@@ -1,6 +1,8 @@
 /*
  * Admin design tokens (PLAN 13.11, 13.17). Two sets: light, and dark for [data-scheme=dark] and for
- * [data-scheme=system] (or no data-scheme at all) when the system asks for dark.
+ * [data-scheme=system] (or no data-scheme at all) when the system asks for dark. An element with
+ * data-scheme=light gets the light set inside a dark admin: the editor's canvas does, since it keeps the theme's
+ * light colors, and the outlines, placeholders and buttons drawn on it need the tokens made for a light page.
  *
  * Contrast (checked by packages/admin/test/tokens.test.ts in both sets):
  *   text tokens on --fo-bg, --fo-surface and their own backgrounds reach 4.5:1;
@@ -8,7 +10,8 @@
  * Plugin admin CSS uses these tokens only, so plugin pages follow the scheme.
  */
 
-:root {
+:root,
+[data-scheme='light'] {
   color-scheme: light;
 
   --fo-bg: #f6f7f7;

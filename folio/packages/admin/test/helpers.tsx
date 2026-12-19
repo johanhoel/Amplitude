@@ -1,7 +1,7 @@
 // Test helpers: a small fake of the API routes the shell uses (7.4) and a render of the whole admin app.
 import { ROLE_CAPABILITIES, type Role } from '@folio/shared/caps';
 import type { Catalog } from '@folio/shared/i18n';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { AdminApp } from '../src/app/AdminApp';
@@ -122,4 +122,21 @@ export function renderAdmin(path: string, api: MockApi) {
   const router = createMemoryRouter(adminRoutes(), { initialEntries: [path] });
   const view = render(<AdminApp queryClient={queryClient} router={router} />);
   return { ...view, router, queryClient };
+}
+
+/**
+ * Renders the admin at `path` once, waits for the screen's h1 and unmounts it. The first render of a lazy screen
+ * transforms the screen's modules and warms up React and Intl; in the full parallel run that alone can outlast
+ * the one second a findBy waits. Call it from beforeAll, so that one-time work is setup, not part of a test.
+ */
+export async function warmUpAdmin(path: string, api: MockApi): Promise<void> {
+  const view = renderAdmin(path, api);
+  await waitFor(
+    () => {
+      if (view.container.querySelector('main h1') === null) throw new Error(`${path} has not rendered its heading yet`);
+    },
+    { timeout: 8000 },
+  );
+  view.unmount();
+  vi.unstubAllGlobals();
 }

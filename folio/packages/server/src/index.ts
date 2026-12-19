@@ -15,6 +15,7 @@ import { createLogger, type Logger } from './log.js';
 import { dataFolders, dataPaths, restrictUmask, type DataPaths } from './paths.js';
 import { doAction } from './runtime/hooks.js';
 import { describeSeedError, seedDemoAtStart } from './runtime/demo.js';
+import { applyServerTimeouts } from './runtime/http-server.js';
 import { readSafeMode, setSafeMode } from './runtime/safe-mode.js';
 import { initRuntime, startRuntime, stopRuntime } from './runtime/start.js';
 import { reportFinishedUpdate } from './updates/status.js';
@@ -144,6 +145,8 @@ async function main(): Promise<void> {
       await reportFinishedUpdate(db, paths.update, log);
     })().catch((err: unknown) => log.error('start failed after listen', { error: err instanceof Error ? err.stack : String(err) }));
   });
+  // Idle connections stay open for 65 s instead of Node's 5 s, so a client or proxy reusing one does not get a reset.
+  applyServerTimeouts(server);
 
   let stopping = false;
   const stop = (signal: string): void => {

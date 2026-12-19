@@ -20,6 +20,12 @@ describe('themes API', () => {
     expect(res.body.id).toBe('base');
     expect(res.body.parent).toBeNull();
     expect(res.body.tokens.palette).toHaveLength(8);
+    // Token names go out in the admin language, not as the theme's keys.
+    expect(res.body.tokens.palette[0]).toEqual({ slug: 'base', name: 'Background', color: '#ffffff' });
+    expect(res.body.tokens.fontSizes[0]).toMatchObject({ slug: 'small', name: 'Small', size: '0.875rem' });
+    expect(res.body.tokens.fontFamilies[0]).toMatchObject({ slug: 'system-sans', name: 'System sans' });
+    const names = [...res.body.tokens.palette, ...res.body.tokens.fontSizes, ...res.body.tokens.fontFamilies].map((e: { name: string }) => e.name);
+    expect(names.filter((n: string) => /^(palette|sizes|fonts)\./.test(n))).toEqual([]);
     expect(res.body.layouts.map((l: { key: string }) => l.key)).toContain('sidebar');
     expect(res.body.layouts.find((l: { key: string }) => l.key === 'default').label).toBe('Default');
     expect(res.body.menuLocations.map((l: { key: string }) => l.key)).toEqual(['primary', 'footer', 'social']);

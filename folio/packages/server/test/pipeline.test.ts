@@ -90,7 +90,7 @@ describe('request log (14.9, 15.6)', () => {
   });
 
   it('keeps the origin and path of an outside referrer and drops anything that is not a URL', () => {
-    expect(redactReferrer('https://search.example.com/results?q=harbour#top')).toBe('https://search.example.com/results');
+    expect(redactReferrer('https://search.example.com/results?q=harbor#top')).toBe('https://search.example.com/results');
     expect(redactReferrer('https://example.com')).toBe('https://example.com/');
     expect(redactReferrer('')).toBe('');
     expect(redactReferrer('not a url')).toBe('');

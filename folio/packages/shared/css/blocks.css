@@ -1,6 +1,6 @@
 /*
  * Layout rules for the core blocks (PLAN 4.10), served at /_folio/blocks.css to the site and the editor canvas.
- * Grids, widths, spacing, alignment and visibility only; themes set colour and type. Breakpoints are widths of the
+ * Grids, widths, spacing, alignment and visibility only; themes set color and type. Breakpoints are widths of the
  * nearest .fo-content container (mobile up to 600px, tablet 601 to 1024px, desktop above), never media queries,
  * so the editor's device buttons show what a phone shows. Logical properties throughout.
  */
@@ -12,7 +12,7 @@
   --fo-gutter: var(--fo-space-m, 1.5rem);
 }
 
-/* Blocks in a flow (the content area, a section, a cover) run at the content width, centred, with a gutter on
+/* Blocks in a flow (the content area, a section, a cover) run at the content width, centered, with a gutter on
    narrow screens; `fo-w-wide` and `fo-w-full` widen them, and a section's innerWidth widens its children. */
 :where(.fo-content, .fo-section-inner, .fo-cover-inner) > * {
   box-sizing: border-box;
@@ -346,7 +346,7 @@
   align-self: end;
 }
 
-/* The cover: the image and overlay fill it behind the inner blocks. Text colour defaults the theme may change. */
+/* The cover: the image and overlay fill it behind the inner blocks. Text color defaults the theme may change. */
 .fo-cover {
   position: relative;
   isolation: isolate;
@@ -610,7 +610,7 @@
   min-inline-size: 24px;
 }
 
-/* Embeds: the figure keeps its aspect ratio (inline style); the placeholder is a centred column that fills it and
+/* Embeds: the figure keeps its aspect ratio (inline style); the placeholder is a centered column that fills it and
    grows when its text needs more room, and the frame from /_folio/embed.js fills the same box. */
 .fo-embed {
   box-sizing: border-box;

@@ -1,0 +1,316 @@
+/* Editor-only parts of the core edit modules (PLAN 12.1): placeholders, form controls and notices that sit inside
+   a block on the canvas. Block markup itself is styled by blocks.css and the theme; these rules only draw what the
+   site never shows, in the admin's own tokens and font. */
+
+.placeholder {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-block-size: 8rem;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+  line-height: 1.4;
+}
+
+/* Files from the desktop are over the placeholder, and dropping them fills this block. */
+.placeholderFileOver {
+  border-style: solid;
+  border-color: var(--fo-primary);
+  outline: 2px solid var(--fo-primary);
+  outline-offset: -2px;
+}
+
+.placeholderIcon {
+  display: inline-flex;
+  color: var(--fo-text-muted);
+}
+
+.placeholderTitle {
+  font-weight: 600;
+}
+
+.placeholderHelp {
+  color: var(--fo-text-muted);
+}
+
+.placeholderStatus {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.placeholderActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fileInput {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.progress {
+  inline-size: 8rem;
+}
+
+.mediaState {
+  display: block;
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  color: var(--fo-text-muted);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+}
+
+.mediaStateProblem {
+  border-color: var(--fo-notice-warning-accent);
+  color: var(--fo-text);
+}
+
+/* A note inside a block: an image saved with an outside address, a site block with nothing to show. */
+.note {
+  display: block;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+  line-height: 1.4;
+}
+
+/* An image block saved with an outside address: the block needs a library image before it can be saved. */
+.noteWarning {
+  border-style: solid;
+  border-inline-start: 4px solid var(--fo-notice-warning-accent);
+  background: var(--fo-notice-warning-bg);
+}
+
+.noteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+/* Code and HTML blocks: a monospace text area that grows with its content. */
+.codeInput {
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  min-block-size: 3lh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  resize: vertical;
+  field-sizing: content;
+  tab-size: 2;
+}
+
+:global(.fo-code-wrap) .codeInput {
+  white-space: pre-wrap;
+}
+
+.codeInput:focus-visible {
+  outline: var(--fo-focus-width, 2px) solid var(--fo-focus);
+  outline-offset: 4px;
+}
+
+.htmlEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface-alt);
+  font-family: var(--fo-font);
+  font-size: var(--fo-font-size);
+}
+
+.htmlInput {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 6rem;
+  padding: 0.5rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+  tab-size: 2;
+}
+
+.htmlInput:focus-visible {
+  outline: var(--fo-focus-width, 2px) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.htmlBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.htmlNote {
+  margin: 0;
+  color: var(--fo-text-muted);
+}
+
+.htmlFrame {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 6rem;
+  border: 1px solid var(--fo-border-subtle);
+  border-radius: var(--fo-radius);
+  background: #fff;
+}
+
+/* Embeds: the address form of an empty embed. */
+.embedForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  inline-size: 100%;
+}
+
+.embedLabel {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.embedInput {
+  box-sizing: border-box;
+  min-block-size: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.embedInput:focus-visible {
+  outline: var(--fo-focus-width, 2px) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.embedError {
+  inline-size: 100%;
+  margin: 0;
+  color: var(--fo-danger);
+}
+
+.frame {
+  flex: 1 1 0;
+  display: block;
+  inline-size: 100%;
+  min-block-size: 0;
+  border: 0;
+}
+
+/* The quote's paragraphs: one field, so one element around them. */
+.quoteBody {
+  display: block;
+}
+
+/* Gallery items: remove and move buttons over the selected gallery's images. */
+.galleryItem {
+  position: relative;
+}
+
+.itemTools {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  box-shadow: var(--fo-shadow);
+}
+
+.altBadge {
+  position: absolute;
+  inset-block-end: 0.25rem;
+  inset-inline-start: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 24px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--fo-notice-warning-accent);
+  border-radius: var(--fo-radius);
+  background: var(--fo-notice-warning-bg);
+  color: var(--fo-text);
+  font-family: var(--fo-font);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.altBadge:focus-visible {
+  outline: var(--fo-focus-width, 2px) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.galleryAdd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 6rem;
+  border: 1px dashed var(--fo-border);
+  border-radius: var(--fo-radius);
+  list-style: none;
+}
+
+/* A link a site block cannot follow in the editor, and the file name of a file block with no label. */
+.fileName {
+  cursor: text;
+}
+
+/* Popover form of the button link. */
+.linkForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-inline-size: 18rem;
+}
+
+.linkActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

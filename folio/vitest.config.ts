@@ -20,7 +20,8 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text-summary', 'html', 'json-summary'],
       reportsDirectory: 'coverage',
-      include: ['packages/*/src/**', 'plugins/*/src/**'],
+      // Code only: without an extension list the report would also hold the CSS modules and data files under src/.
+      include: ['packages/*/src/**/*.{ts,tsx}', 'plugins/*/src/**/*.{ts,tsx}'],
     },
     projects: [
       {

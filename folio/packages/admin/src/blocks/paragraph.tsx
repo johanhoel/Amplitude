@@ -1,9 +1,13 @@
-import type { BlockEditModule } from '../editor/api';
+// core/paragraph (PLAN 4.5, 12.4): one <p> that is also the rich text field. Drop cap is a block setting.
+import type { ParagraphAttrs } from '@folio/shared/blocks';
+import { defineModule, useAttrs, useRootProps } from './common';
 
-/** Edit module for `core/paragraph` (PLAN 12.5). W2 writes Edit, Inspector and Toolbar in P1; until then the canvas shows an empty root. */
-export const paragraphEdit: BlockEditModule = {
+export const paragraphEdit = defineModule<ParagraphAttrs>({
   type: 'core/paragraph',
-  Edit({ shellProps }) {
-    return <div {...shellProps} className={`fo-paragraph ${shellProps.className}`} />;
+  Edit(p) {
+    const a = useAttrs(p);
+    const root = useRootProps(p, a, { class: [a.dropCap ? 'fo-drop-cap' : null] });
+    const { RichText } = p;
+    return <RichText attr="text" tag="p" rootProps={root} />;
   },
-};
+});

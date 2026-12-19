@@ -107,7 +107,7 @@ export function RepeaterField({ id, path, field, label, help, error, value, dept
     },
     onDragEnd: () => undefined,
     onDragCancel: ({ active }) => {
-      announce(ctx.adminT('shell.repeater.cancelled', { item: nameOf(indexOf(active.id)) }));
+      announce(ctx.adminT('shell.repeater.canceled', { item: nameOf(indexOf(active.id)) }));
       return undefined;
     },
   };

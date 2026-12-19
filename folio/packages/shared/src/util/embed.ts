@@ -277,7 +277,7 @@ function osmQuery(bbox: [number, number, number, number], layer: string, marker:
   return marker === null ? q : `${q}&marker=${fmt(marker[0])},${fmt(marker[1])}`;
 }
 
-/** The bbox the extra-blocks map uses too (docs/plugins.md): span = 360 / 2^zoom around the centre. */
+/** The bbox the extra-blocks map uses too (docs/plugins.md): span = 360 / 2^zoom around the center. */
 function bboxAround(lat: number, lon: number, zoom: number): [number, number, number, number] {
   const span = 360 / 2 ** zoom;
   return [

@@ -36,15 +36,15 @@ describe('images', () => {
   beforeEach(() => setUp());
 
   it('stores a JPEG re-encoded, turned upright by its EXIF orientation, with the metadata removed', async () => {
-    const res = await upload(admin, await jpegWithExif(1600, 1000), 'Harbour at Dusk.JPG', { alt: 'The harbour', title: '' });
+    const res = await upload(admin, await jpegWithExif(1600, 1000), 'Harbor at Dusk.JPG', { alt: 'The harbor', title: '' });
     expect(res.status).toBe(201);
     const media = res.body as Media;
-    expect(media).toMatchObject({ kind: 'image', mime: 'image/jpeg', width: 1000, height: 1600, alt: 'The harbour' });
-    expect(media.title).toBe('Harbour at Dusk');
-    expect(media.originalName).toBe('Harbour at Dusk.JPG');
+    expect(media).toMatchObject({ kind: 'image', mime: 'image/jpeg', width: 1000, height: 1600, alt: 'The harbor' });
+    expect(media.title).toBe('Harbor at Dusk');
+    expect(media.originalName).toBe('Harbor at Dusk.JPG');
     const now = new Date();
     const month = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-    expect(media.url).toMatch(new RegExp(`^/uploads/${month}/harbour-at-dusk-[a-z0-9]{6}\\.jpg$`));
+    expect(media.url).toMatch(new RegExp(`^/uploads/${month}/harbor-at-dusk-[a-z0-9]{6}\\.jpg$`));
 
     const stored = readFileSync(uploadsPath(media));
     const meta = await sharp(stored).metadata();

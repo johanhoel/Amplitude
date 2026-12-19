@@ -3,8 +3,9 @@
 // full-width section above it; content.css once reset the margins of p, headings, figures and quotes with a
 // stronger selector than the flow rule, and those blocks touched. And a cover's image fills the cover on a phone,
 // where its img rule once gave the image its own height instead. On the demo site: one left edge on a phone for
-// the header, a page title, the text, the cards and the footer; no empty footer columns in the stack; the footer at
-// the bottom of the window on a short page; and the white text on the Home cover at 4.5:1 or more.
+// the header, a page title, the text, the cards and the footer; no empty footer columns, in the stack on a phone or
+// in the row on a desktop; the footer at the bottom of the window on a short page; and the white text on the Home
+// cover at 4.5:1 or more.
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { chromium, type Browser, type Page } from 'playwright';
@@ -23,7 +24,7 @@ function container(type: string, attrs: Record<string, unknown>, inner: Block[])
   return { id: newBlockId(), type, attrs, inner };
 }
 
-/** The vertical gap in px between each pair of neighbours in the page's content flows, as `a -> b: gap`. */
+/** The vertical gap in px between each pair of neighbors in the page's content flows, as `a -> b: gap`. */
 const GAPS = `(() => {
   const name = (el) => el.tagName.toLowerCase() + '.' + (el.className.split(' ')[0] || '');
   const out = [];
@@ -266,6 +267,27 @@ describe('the demo site in the base theme', { timeout: 60_000 }, () => {
     await page.close();
     // The flow gap between the columns block and the divider, and nothing for the two columns with no menu.
     expect(gap).toBe(24);
+  });
+
+  it('leaves out the empty footer columns on a desktop, so the one left takes the full width', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${base}/about/`, { waitUntil: 'load' });
+    const found = (await page.evaluate(`(() => {
+      const footer = document.querySelector('footer.fo-part-footer');
+      const width = footer.querySelector('.fo-divider').getBoundingClientRect().width;
+      const columns = [...footer.querySelectorAll('.fo-column')].map((c) => ({
+        blocks: c.children.length,
+        width: Math.round(c.getBoundingClientRect().width),
+      }));
+      const tracks = [...footer.querySelectorAll('.fo-columns')].map((g) => [getComputedStyle(g).gridTemplateColumns.split(' ').length, g.children.length]);
+      return { width: Math.round(width), columns, tracks };
+    })()`)) as { width: number; columns: Array<{ blocks: number; width: number }>; tracks: Array<[number, number]> };
+    await page.close();
+    // The demo site has no footer or social menu yet and one language, so of the three columns of footer.json only
+    // the site title and tagline are left, as wide as the divider under them, with no grid track held for the
+    // other two.
+    expect(found.columns).toEqual([{ blocks: 2, width: found.width }]);
+    expect(found.tracks.filter(([tracks, children]) => tracks !== children)).toEqual([]);
   });
 
   it('keeps the footer at the bottom of the window on a short page', async () => {

@@ -8,6 +8,13 @@
   animation: fo-spin 0.8s linear infinite;
 }
 
+/* With reduced motion the arc stands still; the label says it is loading. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner svg {
+    animation: none;
+  }
+}
+
 .spinnerTrack {
   stroke: var(--fo-border-subtle);
 }
@@ -55,7 +62,7 @@
   margin-top: 0.5rem;
 }
 
-/* Status chip: text says the status; the edge colour only repeats it. */
+/* Status chip: text says the status; the edge color only repeats it. */
 .chip {
   display: inline-flex;
   align-items: center;

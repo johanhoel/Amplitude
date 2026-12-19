@@ -1,5 +1,5 @@
 // Files the demo seed makes on the spot, so the repository ships no binary art and nothing with an unclear
-// licence: three landscapes drawn as SVG and rasterized to JPEG by sharp (birch trunks by a brook, no people), the
+// license: three landscapes drawn as SVG and rasterized to JPEG by sharp (birch trunks by a brook, no people), the
 // autumn menu as a one-page PDF, and the shop bell as a short WAV tone. Each comes out the same on every run.
 import sharp from 'sharp';
 
@@ -105,10 +105,10 @@ export function artSvg(spec: ArtSpec): string {
   }
   // Leaves along the top.
   for (let k = 0; k < 90; k++) {
-    const colour = spec.leaves[k % spec.leaves.length] ?? spec.hill;
+    const color = spec.leaves[k % spec.leaves.length] ?? spec.hill;
     const cx = rnd() * W;
     const cy = rnd() * H * 0.28;
-    parts.push(`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(14 + rnd() * 34)}" fill="${colour}" opacity="0.75"/>`);
+    parts.push(`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(14 + rnd() * 34)}" fill="${color}" opacity="0.75"/>`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`;
 }

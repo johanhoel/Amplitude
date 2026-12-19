@@ -1,9 +1,11 @@
-import type { BlockEditModule } from '../editor/api';
+// core/site-tagline (PLAN 4.5, 12.6): the site tagline from the editor context, or a note while it is empty.
+import type { SiteTaglineAttrs } from '@folio/shared/blocks';
+import { defineModule } from './common';
+import { SiteBlock } from './site-block';
 
-/** Edit module for `core/site-tagline` (PLAN 12.5). W2 writes Edit, Inspector and Toolbar in P1; until then the canvas shows an empty root. */
-export const siteTaglineEdit: BlockEditModule = {
+export const siteTaglineEdit = defineModule<SiteTaglineAttrs>({
   type: 'core/site-tagline',
-  Edit({ shellProps }) {
-    return <div {...shellProps} className={`fo-site-tagline ${shellProps.className}`} />;
+  Edit(p) {
+    return <SiteBlock p={p} tag="p" empty="blocks.site-tagline.empty" />;
   },
-};
+});

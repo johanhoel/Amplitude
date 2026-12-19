@@ -27,7 +27,7 @@ export interface TabsProps {
 
 /**
  * Tabs (WAI-ARIA tabs pattern): one tab stop for the list, arrow keys, Home and End move between tabs, and each
- * panel is labelled by its tab.
+ * panel is labeled by its tab.
  */
 export function Tabs({
   label,

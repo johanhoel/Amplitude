@@ -1,5 +1,5 @@
 // The wizard's stylesheet, served at /_folio/install.css (PLAN 13.2). It lives here as a string so the wizard has
-// no build step and works with JavaScript off. Colours meet WCAG 2.2 AA contrast in light and dark schemes.
+// no build step and works with JavaScript off. Colors meet WCAG 2.2 AA contrast in light and dark schemes.
 import { createHash } from 'node:crypto';
 
 export const INSTALL_CSS = `:root {

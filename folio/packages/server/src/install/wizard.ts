@@ -58,12 +58,15 @@ export function isInstalled(db: Database): boolean {
   return hasUsers(db);
 }
 
+/** The zones the site step offers. Node's list leaves UTC out, and UTC is the default (TZ unset), so it goes first. */
 function timeZones(): string[] {
+  let zones: string[];
   try {
-    return Intl.supportedValuesOf('timeZone');
+    zones = Intl.supportedValuesOf('timeZone');
   } catch (_e) {
     return ['UTC'];
   }
+  return zones.includes('UTC') ? zones : ['UTC', ...zones];
 }
 
 export function isTimeZone(name: string): boolean {
@@ -439,10 +442,10 @@ export function installRouter(deps: AppDeps): Router {
       log.info('Folio is installed', { area: 'install', userId: user.id });
       if (demo) {
         // The site is installed either way: a failed demo seed is logged, and `folio demo` can add it later. The
-        // site is new, so the demo Home becomes the front page and Journal the posts page: without them nothing
-        // on the site links to the demo pages.
+        // site is new, so addDemoToSite makes the demo Home the front page and Journal the posts page: without
+        // them nothing on the site links to the demo pages.
         try {
-          await addDemoToSite({ db, config, log: log.child({ area: 'demo' }), setHomePage: true }, () => loadDemoModule());
+          await addDemoToSite({ db, config, log: log.child({ area: 'demo' }) }, () => loadDemoModule());
         } catch (err) {
           log.error(`The demo posts could not be added: ${describeSeedError(err)}. Run folio demo to try again.`, { area: 'install' });
         }

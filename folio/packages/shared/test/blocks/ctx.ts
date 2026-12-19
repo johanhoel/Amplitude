@@ -34,7 +34,7 @@ function photo(id: number, name: string, width: number, height: number, focal = 
 }
 
 export const MEDIA: Record<number, MediaInfo> = {
-  1: photo(1, 'harbour', 2400, 1600, { x: 0.3, y: 0.7 }),
+  1: photo(1, 'harbor', 2400, 1600, { x: 0.3, y: 0.7 }),
   2: photo(2, 'square', 800, 800),
   3: photo(3, 'portrait', 1000, 1500, { x: 0.5, y: 0.2 }),
   4: { id: 4, url: `${UPLOADS}/clip.mp4`, mime: 'video/mp4', width: 1280, height: 720, alt: '', focal: { x: 0.5, y: 0.5 }, sizes: {}, variants: {} },
@@ -140,7 +140,7 @@ export function post(id: number, title: string, extra: Partial<PostView> = {}): 
     dateIso: `2026-03-${String(id).padStart(2, '0')}T09:00:00Z`,
     modified: Date.UTC(2026, 2, id),
     author: { name: 'Ada Writer', url: '/author/ada/', avatarUrl: null },
-    featuredImage: { url: src.src, width: src.width, height: src.height, alt: 'Harbour at dusk', srcset: src.srcset, sizes: src.sizes, html: EMPTY, focal: m.focal },
+    featuredImage: { url: src.src, width: src.width, height: src.height, alt: 'Harbor at dusk', srcset: src.srcset, sizes: src.sizes, html: EMPTY, focal: m.focal },
     terms: { category: [{ id: 3, name: 'News', slug: 'news', url: '/category/news/', description: '' }] },
     commentsOpen: false,
     commentCount: 0,
@@ -177,7 +177,7 @@ export function makeCtx(o: CtxOptions = {}): RenderContext {
     mode: o.mode ?? 'site',
     lang: o.lang ?? 'en',
     locale: 'en-GB',
-    site: { title: 'Folio Harbour', tagline: 'Boats and books', url: 'https://www.folio.test', logoMediaId: null, defaultLang: 'en', ...o.site },
+    site: { title: 'Folio Harbor', tagline: 'Boats and books', url: 'https://www.folio.test', logoMediaId: null, defaultLang: 'en', ...o.site },
     post: null,
     root: o.root ?? [],
     page: o.page === undefined ? { kind: 'page', path: '/about/', post: null } : o.page,

@@ -256,7 +256,7 @@ html:has(.fo-header-sticky.fo-header-centered) {
   text-decoration: underline;
 }
 
-/* Area backgrounds: contrast and accent switch the text, links, muted colour and focus ring (templates.md 2.5). */
+/* Area backgrounds: contrast and accent switch the text, links, muted color and focus ring (templates.md 2.5). */
 .fo-header-bg-surface .fo-part-header,
 .fo-footer-bg-surface .fo-part-footer {
   --fo-nav-sub-bg: var(--fo-color-surface);

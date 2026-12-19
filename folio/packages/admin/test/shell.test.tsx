@@ -1,13 +1,15 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CSRF_HEADER } from '../src/app/api';
-import { createMockApi, demoUser, renderAdmin } from './helpers';
+import { createMockApi, demoUser, renderAdmin, warmUpAdmin } from './helpers';
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   document.documentElement.removeAttribute('data-scheme');
 });
+
+beforeAll(() => warmUpAdmin('/', createMockApi({ user: demoUser('administrator') })));
 
 /** Elements Tab reaches, in document order. */
 function tabbable(root: ParentNode = document.body): HTMLElement[] {
@@ -17,14 +19,17 @@ function tabbable(root: ParentNode = document.body): HTMLElement[] {
 }
 
 describe('admin shell', () => {
-  it('renders the empty dashboard inside the shell for a signed-in user', async () => {
+  it('renders the dashboard inside the shell for a signed-in user', async () => {
     const api = createMockApi({ user: demoUser('administrator') });
     renderAdmin('/', api);
     expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeTruthy();
     expect(screen.getByRole('main').id).toBe('fo-main');
     expect(screen.getByRole('navigation', { name: 'Main menu' })).toBeTruthy();
     await waitFor(() => expect(document.title).toBe('Dashboard ‹ Folio'));
-    expect(api.calls.map((call) => `${call.method} ${call.path}`)).toEqual(['GET /session', 'GET /i18n/bundle']);
+    // The shell itself asks for the session and the bundle only; the dashboard's own calls are tested in
+    // screens/dashboard.test.tsx.
+    const shellCalls = api.calls.filter((call) => call.path !== '/posts' && call.path !== '/media');
+    expect(shellCalls.map((call) => `${call.method} ${call.path}`)).toEqual(['GET /session', 'GET /i18n/bundle']);
     expect(document.documentElement.dataset['scheme']).toBe('system');
     expect(document.documentElement.lang).toBe('en');
   });

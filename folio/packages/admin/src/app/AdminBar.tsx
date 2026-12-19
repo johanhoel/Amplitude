@@ -19,7 +19,7 @@ export interface AdminBarProps {
 
 /**
  * The top bar (13.1): the menu button under 782 px, the site name linking to the site, and the user with Log out.
- * The command palette button, the "New" menu, notices and the colour scheme toggle join it in P2.
+ * The command palette button, the "New" menu, notices and the color scheme toggle join it in P2.
  */
 export function AdminBar({ me, menuId, menuToggleId, menuOpen, onToggleMenu, onLogout, loggingOut }: AdminBarProps) {
   const t = useT();

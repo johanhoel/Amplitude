@@ -34,6 +34,6 @@ export type { WalkInfo } from './tree.js';
 export { docBytes, folioDocSchema, formatPath, parseDocument, pathSegments, validateTree } from './validate.js';
 export type { DocIssue, DocIssueCode, ParseDocumentResult } from './validate.js';
 export { MigrationError, migrate, migrateBlock } from './migrate.js';
-export { diffDocs } from './diff.js';
-export type { BlockDiff } from './diff.js';
+export { diffDocs, wordDiff } from './diff.js';
+export type { BlockDiff, WordOp } from './diff.js';
 export { textToBlocks } from './text-to-blocks.js';

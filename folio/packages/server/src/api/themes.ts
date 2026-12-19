@@ -20,10 +20,19 @@ export function register(router: Router, deps: AppDeps): void {
     const theme = activeTheme();
     const t = translatorFor(`theme.${theme.id}`, requestLanguage(req, sessionUser(res), deps.db));
     const label = (key: string): string => t(key);
+    // Palette, font size and font family names are the theme's keys ("palette.base"); the color swatches and the
+    // size and font choices show them, so they go out translated. Slugs and values stay as they are.
+    const named = <T extends { name: string }>(list: readonly T[]): T[] => list.map((entry) => ({ ...entry, name: label(entry.name) }));
+    const tokens = {
+      ...theme.tokens,
+      palette: named(theme.tokens.palette),
+      fontSizes: named(theme.tokens.fontSizes),
+      fontFamilies: named(theme.tokens.fontFamilies),
+    };
     res.json({
       id: theme.id,
       parent: theme.parent ?? null,
-      tokens: theme.tokens,
+      tokens,
       layouts: Object.entries(theme.layouts).map(([key, l]) => ({
         key,
         label: label(l.label),

@@ -1,0 +1,12 @@
+/* The restore prompt (PLAN 12.10). */
+
+.compare {
+  margin-top: 1rem;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.compareTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}

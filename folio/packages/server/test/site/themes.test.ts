@@ -1,5 +1,5 @@
 // Themes (PLAN 8.6, 14.2, templates.md 2.5 and 3): manifest checks and the child merge, tokens CSS, the nunjucks
-// rules, and static checks of the base theme's files, strings, parts and colours.
+// rules, and static checks of the base theme's files, strings, parts and colors.
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -134,7 +134,7 @@ describe('child themes (8.6.3)', () => {
     installChild(
       dataDir,
       {
-        id: 'harbour',
+        id: 'quayside',
         name: 'manifest.name',
         version: '1.0.0',
         description: 'manifest.description',
@@ -143,18 +143,18 @@ describe('child themes (8.6.3)', () => {
         requires: { folio: '>=0.0.0' },
         screenshot: 'screenshot.jpg',
         tokens: { palette: [{ slug: 'accent', name: 'palette.accent', color: '#7a1f5c' }] },
-        styles: { content: [], site: ['assets/harbour.css'] },
+        styles: { content: [], site: ['assets/quayside.css'] },
       },
-      { 'assets/harbour.css': '.site-main{}', 'views/home.njk': '{% extends layoutFile %}{% block content %}child home{% endblock %}' },
+      { 'assets/quayside.css': '.site-main{}', 'views/home.njk': '{% extends layoutFile %}{% block content %}child home{% endblock %}' },
     );
     initThemes({ dataDir, version: '1.0.0' });
-    const child = themeById('harbour');
-    expect(themeError('harbour')).toBeNull();
+    const child = themeById('quayside');
+    expect(themeError('quayside')).toBeNull();
     expect(child?.tokens.palette.find((p) => p.slug === 'accent')?.color).toBe('#7a1f5c');
     expect(child?.tokens.palette.find((p) => p.slug === 'base')?.color).toBe('#ffffff');
-    expect(child?.styles.site).toEqual(['assets/site.css', 'assets/harbour.css']);
-    expect(child?.dirs[0]).toContain('harbour');
-    expect(listThemes().find((t) => t.id === 'harbour')?.origin).toBe('installed');
+    expect(child?.styles.site).toEqual(['assets/site.css', 'assets/quayside.css']);
+    expect(child?.dirs[0]).toContain('quayside');
+    expect(listThemes().find((t) => t.id === 'quayside')?.origin).toBe('installed');
   });
 
   it('refuses an installed theme that takes a bundled id, and a child of a child', () => {

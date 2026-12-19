@@ -160,7 +160,7 @@ function ToastView({ toast, dismiss }: { toast: ToastEntry; dismiss(id: number):
 }
 
 /**
- * The toast area at the bottom of the shell: a labelled region, so a keyboard user can reach a toast's action.
+ * The toast area at the bottom of the shell: a labeled region, so a keyboard user can reach a toast's action.
  * Toasts pause while hovered or focused.
  */
 export function ToastArea() {

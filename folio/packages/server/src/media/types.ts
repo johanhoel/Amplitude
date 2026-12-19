@@ -1,4 +1,4 @@
-// The file types of uploads by extension (PLAN 13.6, 14.7): the core types `security/sniff.ts` recognises, and SVG,
+// The file types of uploads by extension (PLAN 13.6, 14.7): the core types `security/sniff.ts` recognizes, and SVG,
 // which only a plugin upload type can bring in. `/uploads` answers with these Content-Types; any other extension
 // (a plugin type) is served as application/octet-stream with `Content-Disposition: attachment`.
 

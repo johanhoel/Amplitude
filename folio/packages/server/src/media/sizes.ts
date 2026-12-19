@@ -2,7 +2,7 @@
 // with EXIF orientation applied and every bit of metadata dropped, scaled down to `media_max_px`, and the sizes
 // of `media.image_sizes` are cut from it. sharp runs one thread with no cache, since a Pi has little memory.
 import type { Database } from 'better-sqlite3';
-import sharp from 'sharp';
+import sharp, { type Metadata, type Sharp } from 'sharp';
 import type { EncodeOptions, ImageSizeDef, User } from '@folio/shared/hooks';
 import { getOption } from '../db/options.js';
 import { HttpError } from '../runtime/errors.js';
@@ -95,7 +95,7 @@ export async function encodeOptionsFor(db: Database, mime: string, user: User | 
   };
 }
 
-function encode(img: sharp.Sharp, format: SharpFormat, o: EncodeOptions): sharp.Sharp {
+function encode(img: Sharp, format: SharpFormat, o: EncodeOptions): Sharp {
   switch (format) {
     case 'jpeg':
       return img.jpeg({ quality: o.jpeg.quality, mozjpeg: o.jpeg.mozjpeg, progressive: o.jpeg.progressive });
@@ -141,7 +141,7 @@ export async function encodeOriginal(
   opts: EncodeOptions,
   maxPixels: number,
 ): Promise<EncodedImage> {
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     // The header only: sharp decodes nothing here, so no pixel limit is needed to read it.
     meta = await sharp(input, { limitInputPixels: false }).metadata();

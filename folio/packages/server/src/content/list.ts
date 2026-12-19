@@ -151,12 +151,18 @@ export async function listPostRows(db: Database, user: User | null, q: ListQuery
     from = 'posts_fts JOIN posts p ON p.id = posts_fts.rowid';
     where.sql.push('posts_fts MATCH ?');
     where.params.push(match);
-    // The excerpt of a password-protected post is indexed but hidden from readers (publicView), so they must not
-    // find the post through it: a hit or a miss would give the hidden words away one by one.
+    // A hit or a miss gives the matched words away one by one (the last term is a prefix), so the excerpt and body
+    // count only on rows whose text the user may read (6.3 read_post): published or private ones without a
+    // password (visibleWhere already limits private rows), or rows they may edit. Other people's drafts, pending,
+    // scheduled and trashed posts are listed with their titles, so those match on the title alone.
     const editable = await editableWhere(user, q.type);
     if (editable !== null) {
-      where.sql.push(`(p.password_hash IS NULL OR ${editable.sql.join(' AND ')})`);
-      where.params.push(...editable.params);
+      where.sql.push(
+        `((p.status IN ('published', 'private') AND p.password_hash IS NULL)` +
+          ` OR (p.password_hash IS NULL AND p.id IN (SELECT rowid FROM posts_fts WHERE posts_fts MATCH ?))` +
+          ` OR ${editable.sql.join(' AND ')})`,
+      );
+      where.params.push(`{title} : (${match})`, ...editable.params);
     }
     rank = 'bm25(posts_fts, 5.0, 2.0, 1.0, 0.0)';
   }

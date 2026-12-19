@@ -86,7 +86,7 @@ export interface FieldSetProps {
 
 /**
  * A fieldset with a legend, help and error text, for controls that come in groups (radio buttons, checkboxes,
- * colour swatches, repeaters). The help and error are linked to the group with aria-describedby (13.11).
+ * color swatches, repeaters). The help and error are linked to the group with aria-describedby (13.11).
  */
 export function FieldSet({ legend, help, error, required = false, id, role, className, children }: FieldSetProps) {
   const t = useT();

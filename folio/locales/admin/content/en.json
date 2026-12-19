@@ -21,6 +21,7 @@
   "content.validation.meta_not_registered": "No plugin has registered this field.",
   "content.validation.migration_failed": "This block was made by an older version and could not be updated.",
   "content.validation.embed_provider_not_allowed": "Links from this site cannot be embedded. Use YouTube, Vimeo, Spotify, SoundCloud, OpenStreetMap or Google Maps.",
+  "content.validation.external_image_not_allowed": "This image is from another site. Replace it with one from the media library, or remove it.",
   "content.validation.translation_exists": "Another post already holds this language for this content.",
   "content.warnings.html_sanitized": "Some code in an HTML block was removed because it is not allowed.",
   "content.conflict.saved_by": "{name} saved this post after you opened it.",

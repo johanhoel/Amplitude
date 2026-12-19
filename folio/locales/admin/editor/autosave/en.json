@@ -1,0 +1,15 @@
+{
+  "editor.restore.title": "Restore your unsaved changes?",
+  "editor.restore.question": "Restore the unsaved changes from {date} at {time}?",
+  "editor.restore.from_local": "They were kept in this browser when the editor closed before they were saved.",
+  "editor.restore.from_server": "They were autosaved but not saved to the page.",
+  "editor.restore.older_version": "Someone has saved the page since these changes were made. Restoring them replaces that version when you save.",
+  "editor.restore.compare": "Compare",
+  "editor.restore.hide_compare": "Hide the comparison",
+  "editor.restore.compare_title": "What restoring changes",
+  "editor.restore.discard": "Discard",
+  "editor.restore.discard_failed": "The autosave could not be deleted. Check the connection and try again.",
+  "editor.restore.restore": "Restore",
+  "editor.restore.restored": "Your unsaved changes are back. Save to keep them.",
+  "editor.restore.discarded": "The unsaved changes are discarded."
+}

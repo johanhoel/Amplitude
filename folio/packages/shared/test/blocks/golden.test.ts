@@ -133,10 +133,9 @@ const VARIANTS: Record<string, Case[]> = {
   'core/spacer': [one('core/spacer', { height: 120 }), one('core/spacer', { height: '0' })],
   'core/divider': [one('core/divider', { style: 'dots' }), one('core/divider', { style: 'wide' })],
   'core/image': [
-    one('core/image', { alt: 'Boats', caption: text('The harbour'), linkTo: 'custom', href: '/boats/', newTab: true, size: 'medium', align: 'center', aspect: '16/9', rounded: true }),
+    one('core/image', { alt: 'Boats', caption: text('The harbor'), linkTo: 'custom', href: '/boats/', newTab: true, size: 'medium', align: 'center', aspect: '16/9', rounded: true }),
     one('core/image', { linkTo: 'media', decorative: true, size: 'full' }, { withSources: true }),
     one('core/image', { mediaId: null, externalUrl: 'https://cdn.folio.test/old.jpg', alt: 'Old file' }),
-    one('core/image', { mediaId: null, externalUrl: 'http://cdn.folio.test/old.jpg' }),
     one('core/image', { mediaId: 99 }),
   ],
   'core/gallery': [
@@ -236,7 +235,7 @@ describe('golden HTML of the core blocks', () => {
     expect(out.value).toBe('<p class="fo-paragraph">From the pattern</p>');
   });
 
-  it('keeps sticky posts labelled', async () => {
+  it('keeps sticky posts labeled', async () => {
     const out = await render(block('core/post-list', {}), { posts: [post(1, 'Pinned', { sticky: true })] });
     expect(out).toContain('<span class="fo-post-list-sticky">Featured</span>');
   });

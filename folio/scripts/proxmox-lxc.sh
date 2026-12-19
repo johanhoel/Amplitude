@@ -190,7 +190,7 @@ cat >/usr/local/bin/folio-test <<'CMD'
 # folio-test: build Folio from the branch under test and run it on port 8070.
 #   folio-test [up]       fetch the branch, build the image, (re)start Folio
 #   folio-test code       print the setup code for /install
-#   folio-test demo       add the demo pages, posts and pictures (folio demo) and list their addresses
+#   folio-test demo [--front-page]  add the demo pages, posts and pictures (folio demo) and list their addresses
 #   folio-test cli ARGS   run any folio command in the container, e.g. folio-test cli migrate --status
 #   folio-test logs       follow the server log
 #   folio-test status     show the container, /healthz and the commit
@@ -259,7 +259,7 @@ case "${1:-up}" in
     fi
     ;;
   code) setup_code ;;
-  demo) folio_cli demo ;;
+  demo) shift; folio_cli demo "$@" ;;
   cli)
     shift
     [ "$#" -gt 0 ] || { echo "Usage: folio-test cli <folio command>, e.g. folio-test cli migrate --status"; exit 2; }

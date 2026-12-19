@@ -6,7 +6,7 @@ import type { RenderContext } from '../render/types.js';
 import { inlineSchema } from '../richtext/schema.js';
 import type { MarkType } from '../richtext/types.js';
 import { CLASS_NAME_RE, styleAttrShapes, type Supports } from '../schema/style.js';
-import { checkUrl, isAllowedUrl } from '../util/url.js';
+import { isAllowedUrl } from '../util/url.js';
 
 export type StyleKey = keyof Supports;
 type StyleShapes = typeof styleAttrShapes;
@@ -36,12 +36,6 @@ export const linkAttr = z
   .max(2048)
   .refine((v) => v === '' || isAllowedUrl(v), { params: { code: 'link_not_allowed' } })
   .default('');
-
-/** True for an `https:` URL with a host (the link check of 4.6, limited to https). */
-export function isHttpsUrl(v: string): boolean {
-  const checked = checkUrl(v);
-  return checked !== null && checked.kind === 'http' && /^https:\/\//i.test(checked.url);
-}
 
 /** A media id or null; default null. */
 export const mediaIdAttr = z.int().min(1).nullable().default(null);

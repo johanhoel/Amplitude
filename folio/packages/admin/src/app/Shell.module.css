@@ -171,6 +171,12 @@
   outline: none;
 }
 
+/* A screen that fills the main area edge to edge (the editor, ScreenHandle.fullBleed). Two classes, so it also
+   wins over the narrower padding below 782 px. */
+.main.fullBleed {
+  padding: 0;
+}
+
 /* Under 782 px the menu becomes a drawer behind the menu button (13.1). */
 @media (max-width: 781px) {
   .menuToggle {
@@ -198,7 +204,7 @@
   }
 }
 
-/* The page of a public screen (login): centred, no shell around it. */
+/* The page of a public screen (login): centered, no shell around it. */
 .public {
   display: flex;
   min-height: 100vh;

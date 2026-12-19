@@ -161,7 +161,7 @@ export function gallerySlot(slot: ImageSlot, columns: number): ImageSlot {
 /**
  * The `sizes` attribute of a slot: for each viewport range, the slot's width (the cap times the share once the
  * viewport is wider than the cap, else a share of the viewport), never wider than the file itself (`filePx`), from
- * the widest range down, with equal neighbours merged. `(min-width: 72rem) 36rem, (min-width: 600px) 50vw, 100vw`.
+ * the widest range down, with equal neighbors merged. `(min-width: 72rem) 36rem, (min-width: 600px) 50vw, 100vw`.
  */
 export function sizesFor(slot: ImageSlot, filePx?: number): string {
   const capPx = slot.cap === null ? null : px(slot.cap);
@@ -205,7 +205,7 @@ function isImageLike(b: Block): boolean {
   const a = b.attrs ?? {};
   switch (b.type) {
     case 'core/image':
-      return typeof a['mediaId'] === 'number' || (typeof a['externalUrl'] === 'string' && a['externalUrl'] !== '');
+      return typeof a['mediaId'] === 'number';
     case 'core/gallery':
       return Array.isArray(a['items']) && a['items'].length > 0;
     case 'core/cover':

@@ -1,4 +1,4 @@
-// Public icons and social service icons (PLAN 4.5, D52): inline SVG in currentColor, decorative unless labelled,
+// Public icons and social service icons (PLAN 4.5, D52): inline SVG in currentColor, decorative unless labeled,
 // one for every PublicIcon and SocialService; ICON_KEYS names Lucide icons without duplicates.
 import { describe, expect, it } from 'vitest';
 import { ICON_KEYS, MENU_ICONS, PUBLIC_ICONS, SOCIAL_SERVICES, iconSvg } from '@folio/shared/icons';
@@ -30,7 +30,7 @@ describe('iconSvg', () => {
   });
 
   it('labels an icon when asked, escaping the label', () => {
-    expect(iconSvg('heart', { label: 'Favourite' }).value).toContain(' role="img" aria-label="Favourite">');
+    expect(iconSvg('heart', { label: 'Favorite' }).value).toContain(' role="img" aria-label="Favorite">');
     for (const s of XSS_STRINGS) expect(xssProblems(iconSvg('star', { label: s }).value)).toEqual([]);
   });
 

@@ -6,13 +6,25 @@ export type SanitizePolicy = sanitizeHtml.IOptions;
 
 const CLASS_RE = /^[a-z0-9 _-]{0,100}$/;
 
+/**
+ * A path on this site: one leading slash, then no slash or backslash (`//host` and `/\host` are other sites).
+ * Browsers drop tabs and line breaks inside a URL, so control characters and spaces are removed before the check.
+ */
+function isSiteRelative(src: string | undefined): boolean {
+  return src !== undefined && /^\/(?![/\\])/.test(src.replace(/[\u0000-\u0020]+/g, ''));
+}
+
 const POST_TAGS = [
   'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'a',
   'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'img', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th',
   'td', 'span', 'div', 'small', 'mark', 'abbr', 'cite', 'q', 'dl', 'dt', 'dd',
 ];
 
-/** The `post` policy: the tags and attributes of 4.8, http/https/mailto/tel and relative URLs, no style. */
+/**
+ * The `post` policy: the tags and attributes of 4.8, http/https/mailto/tel and relative URLs, no style. An image
+ * keeps only a site-relative `src` (`/uploads/...`): readers' browsers load no image from another site (4.5), and an
+ * `<img>` left without a `src` is dropped.
+ */
 export const POST_POLICY: SanitizePolicy = {
   allowedTags: POST_TAGS,
   allowedAttributes: {
@@ -24,12 +36,13 @@ export const POST_POLICY: SanitizePolicy = {
     '*': ['class'],
   },
   allowedSchemes: ['http', 'https', 'mailto', 'tel'],
-  allowedSchemesByTag: {},
+  allowedSchemesByTag: { img: [] },
   allowedSchemesAppliedToAttributes: ['href', 'src'],
   allowProtocolRelative: false,
   allowedStyles: {},
   allowVulnerableTags: false,
   disallowedTagsMode: 'discard',
+  exclusiveFilter: (frame) => frame.tag === 'img' && !isSiteRelative(frame.attribs['src']),
   transformTags: {
     a: (tagName, attribs) => {
       const out: Record<string, string> = { ...attribs };

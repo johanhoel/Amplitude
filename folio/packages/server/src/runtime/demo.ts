@@ -1,9 +1,12 @@
 // The demo seed (PLAN 15.4, 16.3). At start, with FOLIO_DEMO=1 and no user yet, index.ts runs the seed in
 // packages/server/demo/ in place of the install wizard. On a site that is installed, `folio demo` and the wizard's
 // "Load demo posts" add the same media, pages and posts through addDemoToSite, once: the option demo_content_at
-// (5.4) records that they were added. The seed lives outside src/ (3.1) and has its own build (demo/tsconfig.json,
-// output demo/dist/), so it reaches the content, media and account services through the DemoServices object
-// below, never through imports of its own: the server and its tests hand it the same module instances they use.
+// (5.4) records that they were added. Both also make the demo Home the front page and Journal the posts page when
+// the site has no front page of its own yet (hasOwnFrontPage); `folio demo --front-page` makes them so in any
+// case, also on a site the demo was added to before. The seed lives outside src/ (3.1) and has its own build
+// (demo/tsconfig.json, output demo/dist/), so it reaches the content, media and account services through the
+// DemoServices object below, never through imports of its own: the server and its tests hand it the same module
+// instances they use.
 import type { Database } from 'better-sqlite3';
 import type { Media, Post, User } from '@folio/shared/hooks';
 import type { Role } from '@folio/shared/caps';
@@ -11,6 +14,7 @@ import { createUser } from '../auth/invites.js';
 import { passwordProblem } from '../auth/passwords.js';
 import { getUserById, hasUsers } from '../auth/users.js';
 import type { Config } from '../config.js';
+import type { PathRow } from '../content/permalink.js';
 import { runSavePipeline } from '../content/save.js';
 import { getOption, setOption } from '../db/options.js';
 import { performInstall } from '../install/wizard.js';
@@ -55,7 +59,10 @@ export interface DemoSeedResult {
 export interface DemoContentDeps extends DemoSeedDeps {
   author: User;
   lang: string;
-  /** Make the demo Home the front page and Journal the posts page (the wizard's new site). Default false. */
+  /**
+   * Make the demo Home the front page and Journal the posts page. addDemoToSite asks for it when the site has no
+   * front page of its own yet. Default false.
+   */
   setHomePage?: boolean;
 }
 
@@ -147,39 +154,99 @@ export function firstAdministrator(db: Database): User | undefined {
   return row ? getUserById(db, row.id) : undefined;
 }
 
+/**
+ * True when the owner has chosen what the front page shows: `front_page` is no longer `posts`, or a front page or
+ * posts page is set (5.4). A new site, and one whose owner never changed these settings, has none of them.
+ */
+export function hasOwnFrontPage(db: Database): boolean {
+  return (
+    getOption<unknown>(db, 'front_page', 'posts') !== 'posts' ||
+    getOption<unknown>(db, 'front_page_group', null) !== null ||
+    getOption<unknown>(db, 'posts_page_group', null) !== null
+  );
+}
+
+/** A demo page as findDemoPages reads it from `posts`. */
+export interface DemoPageRow extends PathRow {
+  title: string;
+}
+
+/**
+ * The demo Home and Journal of a site the demo was added to before: the published pages with the slugs the seed
+ * gives them, `home` and `journal`, in the default language first. Null when either is missing (trashed,
+ * unpublished, deleted or given another slug).
+ */
+export function findDemoPages(db: Database): { home: DemoPageRow; journal: DemoPageRow } | null {
+  const lang = getOption<unknown>(db, 'default_language', 'en');
+  const find = db.prepare(
+    `SELECT id, type, status, lang, slug, parent_id, published_at, created_at, translation_group, title FROM posts
+     WHERE type = 'page' AND status = 'published' AND slug = ? ORDER BY lang = ? DESC, id LIMIT 1`,
+  );
+  const home = find.get('home', lang) as DemoPageRow | undefined;
+  const journal = find.get('journal', lang) as DemoPageRow | undefined;
+  return home && journal ? { home, journal } : null;
+}
+
+/**
+ * When the demo Home becomes the front page and Journal the posts page: `if-unset` only on a site with no front
+ * page of its own yet (hasOwnFrontPage), `always` whatever the site had (`folio demo --front-page`).
+ */
+export type DemoFrontPage = 'if-unset' | 'always';
+
 export type AddDemoOutcome =
   | { status: 'not_installed' }
-  | { status: 'already'; at: number }
-  | { status: 'added'; author: User; result: DemoContentResult };
+  | { status: 'already'; at: number; homePageSet: boolean }
+  | { status: 'pages_missing'; at: number }
+  | { status: 'added'; author: User; result: DemoContentResult; homePageSet: boolean };
 
 /**
  * Adds the demo media, pages and posts to an installed site (`folio demo`, the wizard's "Load demo posts"), by the
  * first administrator, in the default language. Creates no account and sets no password. Adds nothing when the
  * site is not installed or when demo content was added before (demo_content_at). Needs the app built first, like
- * the seed at start. `setHomePage` (the wizard) also makes Home the front page and Journal the posts page.
+ * the seed at start. With `frontPage` `if-unset` (the default) the demo Home becomes the front page and Journal the
+ * posts page when the site has no front page of its own yet, as in the seed; otherwise both settings stay as the
+ * owner set them. With `always` they become Home and Journal in any case, also when the demo was added before:
+ * then the pages come from findDemoPages, and `pages_missing` means nothing changed.
  */
 export async function addDemoToSite(
-  deps: Omit<DemoSeedDeps, 'services'> & { services?: DemoServices; setHomePage?: boolean },
+  deps: Omit<DemoSeedDeps, 'services'> & { services?: DemoServices },
   load: DemoLoader = () => loadDemoModule(),
+  frontPage: DemoFrontPage = 'if-unset',
 ): Promise<AddDemoOutcome> {
   const { db } = deps;
   if (!hasUsers(db)) return { status: 'not_installed' };
   const at = getOption<unknown>(db, DEMO_CONTENT_OPTION, null);
-  if (typeof at === 'number') return { status: 'already', at };
+  if (typeof at === 'number') {
+    if (frontPage !== 'always') return { status: 'already', at, homePageSet: false };
+    const pages = findDemoPages(db);
+    if (!pages) return { status: 'pages_missing', at };
+    setOption(db, 'front_page', 'page');
+    setOption(db, 'front_page_group', pages.home.translation_group);
+    setOption(db, 'posts_page_group', pages.journal.translation_group);
+    deps.log.info('demo pages set as the front page and the posts page', { home: pages.home.id, journal: pages.journal.id });
+    return { status: 'already', at, homePageSet: true };
+  }
   const author = firstAdministrator(db);
   if (!author) return { status: 'not_installed' };
   const lang = getOption<string>(db, 'default_language', 'en');
   const mod = await load();
   const now = deps.now ?? Date.now();
+  const homePageSet = frontPage === 'always' || !hasOwnFrontPage(db);
   const result = await mod.addDemoContent({
     ...deps,
     services: deps.services ?? demoServices(),
     author,
     lang: typeof lang === 'string' && lang !== '' ? lang : 'en',
     now,
-    setHomePage: deps.setHomePage === true,
+    setHomePage: homePageSet,
   });
   setOption(db, DEMO_CONTENT_OPTION, now, { silent: true });
-  deps.log.info('demo content added', { pages: result.pages.length, posts: result.posts.length, media: result.media.length, author: author.login });
-  return { status: 'added', author, result };
+  deps.log.info('demo content added', {
+    pages: result.pages.length,
+    posts: result.posts.length,
+    media: result.media.length,
+    author: author.login,
+    frontPage: homePageSet ? 'demo Home' : 'unchanged',
+  });
+  return { status: 'added', author, result, homePageSet };
 }

@@ -1,7 +1,8 @@
 // The document steps of the save pipeline (PLAN 4.9 steps 2 to 7): limits and shapes, migrations, attributes
-// against the registry, nesting, then html block trust (4.8), embed providers (4.5), links (4.6) and the marks each
-// rich text field allows. A failing step answers 422 with one detail per problem: the path from the request body
-// ('doc.blocks[3].inner[1].attrs.level') and the block id, so the editor can outline the block.
+// against the registry, nesting, then html block trust (4.8), embed providers and images from other sites (4.5),
+// links (4.6) and the marks each rich text field allows. A failing step answers 422 with one detail per problem:
+// the path from the request body ('doc.blocks[3].inner[1].attrs.level') and the block id, so the editor can
+// outline the block.
 import { issueCode } from '@folio/shared/fields';
 import type { BlockRegistry, BlockDef } from '@folio/shared/registry';
 import { MigrationError, formatPath, migrate, parseDocument, validateTree, walk, type DocIssue } from '@folio/shared/schema';
@@ -12,6 +13,7 @@ import { sanitize } from '../security/sanitize.js';
 
 export const HTML_BLOCK = 'core/html';
 export const EMBED_BLOCK = 'core/embed';
+export const IMAGE_BLOCK = 'core/image';
 
 /** A warning before translation: its code and the block it is about. */
 export interface DocWarning {
@@ -217,6 +219,13 @@ export function checkDocument(input: CheckDocumentInput): CheckedDocument {
           attrs['embedId'] = info.embedId;
         }
       }
+    }
+    // An image comes from the media library (4.5): readers' browsers load nothing from another site, so an
+    // address outside it is refused, and the editor outlines the block.
+    if (block.type === IMAGE_BLOCK && typeof attrs['externalUrl'] === 'string' && attrs['externalUrl'] !== '') {
+      // i18n-keys: content.validation.external_image_not_allowed
+      const detail: ErrorDetail = { path: `${path}.attrs.externalUrl`, key: 'content.validation.external_image_not_allowed', blockId: block.id };
+      problems.push({ detail, code: 'external_image_not_allowed' });
     }
     const hrefs: Array<{ path: string; href: string }> = [];
     collectHrefs(attrs, '', hrefs);

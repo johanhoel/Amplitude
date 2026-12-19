@@ -1,0 +1,186 @@
+/* The list view (PLAN 12.8). Rows and their controls are at least 24x24 CSS px (13.11). */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--fo-surface);
+  color: var(--fo-text);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--fo-border-subtle);
+}
+
+.heading {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.emptyTree {
+  margin: 0;
+  padding: 1rem 0.75rem;
+  color: var(--fo-text-muted);
+}
+
+/* The tree is the page's `lst:root` drop area; the space under the last row is where "at the end" goes. */
+.tree {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0.5rem 0.5rem 2.5rem;
+  overflow: auto;
+  list-style: none;
+}
+
+.tree[hidden] {
+  display: none;
+}
+
+.group {
+  margin: 0;
+  padding: 0 0 0 1.25rem;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0 0.25rem;
+  border-radius: var(--fo-radius);
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+
+.row:hover {
+  background: var(--fo-surface-alt);
+}
+
+.row:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: -2px;
+}
+
+.selected > .row,
+.selected > .row:hover {
+  background: var(--fo-selected-bg);
+}
+
+/* The blocks being dragged fade in place (12.7). */
+.dragging > .row {
+  opacity: 0.4;
+}
+
+/* The container a drop goes into. */
+.dropTarget > .row {
+  outline: 2px dashed var(--fo-primary);
+  outline-offset: -2px;
+}
+
+.toggle,
+.toggleSpace {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--fo-target-min);
+  height: var(--fo-target-min);
+}
+
+.toggle {
+  border-radius: var(--fo-radius);
+  color: var(--fo-text-muted);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--fo-border-subtle);
+  color: var(--fo-text);
+}
+
+.icon {
+  flex: none;
+  color: var(--fo-text-muted);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The row menu shows on hover, focus and selection, and always where there is no hover. */
+.menuButton {
+  flex: none;
+  min-width: var(--fo-target-min);
+  min-height: var(--fo-target-min);
+  margin-inline-start: auto;
+  opacity: 0;
+}
+
+.row:hover .menuButton,
+.row:focus-visible .menuButton,
+.selected > .row .menuButton,
+.menuButton:focus-visible,
+.menuButton[aria-expanded='true'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .menuButton {
+    opacity: 1;
+  }
+}
+
+.emptyGroup {
+  min-height: var(--fo-target-min);
+  margin: 0 0 0.25rem 1.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px dashed var(--fo-border);
+  border-radius: var(--fo-radius);
+  color: var(--fo-text-muted);
+  font-size: 0.8125rem;
+}
+
+.rename {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.renameInput {
+  min-height: var(--fo-target-min);
+  padding: 0 0.375rem;
+  border: 1px solid var(--fo-border);
+  border-radius: var(--fo-radius);
+  background: var(--fo-surface);
+  color: var(--fo-text);
+  font: inherit;
+}
+
+.renameInput:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 1px;
+}
+
+.renameInput[aria-invalid='true'] {
+  border-color: var(--fo-danger);
+}
+
+.renameError {
+  color: var(--fo-danger);
+  font-size: 0.8125rem;
+}

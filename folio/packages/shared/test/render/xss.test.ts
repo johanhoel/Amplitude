@@ -192,7 +192,7 @@ describe('safeUrl with the fixtures (4.6, 4.8 rule 2)', () => {
 describe('rich text with the fixtures (4.8 rule 4)', () => {
   const ctx = { resolveLink: () => '/resolved/', token: () => XSS_PLUGIN_RESULT };
 
-  it('renderInline escapes text and tokens and neutralises links', () => {
+  it('renderInline escapes text and tokens and neutralizes links', () => {
     const out = renderInline(xssInlineRaw(), ctx).value;
     expect(xssProblems(out)).toEqual([]);
     const hrefs = [...out.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);

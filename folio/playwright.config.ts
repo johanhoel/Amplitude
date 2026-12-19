@@ -6,13 +6,15 @@
 // - The screenshots project (17) runs only under `npm run screenshots`, or with FOLIO_SCREENSHOTS=1.
 // - Traces are off; turn them on for a run with --trace on or --trace retain-on-failure.
 import { availableParallelism } from 'node:os';
-import { defineConfig, devices, type Project } from '@playwright/test';
+import { defineConfig, devices, type PlaywrightTestProject } from '@playwright/test';
+import { FIXED_TIME } from './e2e/helpers/clock.js';
+import type { ServerWorkerOptions } from './e2e/helpers/server.js';
 
 const ci = process.env['CI'] !== undefined && process.env['CI'] !== '' && process.env['CI'] !== 'false';
 const firefox = process.env['FOLIO_E2E_FIREFOX'] !== '0';
 const screenshots = process.env['FOLIO_SCREENSHOTS'] === '1' || process.env['npm_lifecycle_event'] === 'screenshots';
 
-const projects: Project[] = [
+const projects: PlaywrightTestProject<object, ServerWorkerOptions>[] = [
   {
     name: 'chromium',
     testIgnore: ['screenshots/**'],
@@ -24,7 +26,9 @@ if (firefox) {
   projects.push({ name: 'firefox', testMatch: ['editor/**/*.spec.ts'], use: { ...devices['Desktop Firefox'] } });
 }
 if (screenshots) {
-  // 17.1: 1280 x 800 at scale 1, reduced motion. Each spec sets the fixed clock and its phone viewports itself.
+  // 17.1: 1280 x 800 at scale 1, reduced motion, and the worker's demo server on a clock that starts at FIXED_TIME, so
+  // saved times and post dates come out the same on every run. Each spec fixes the browser clock and sets its phone
+  // viewports itself.
   projects.push({
     name: 'screenshots',
     testMatch: ['screenshots/**/*.spec.ts'],
@@ -33,11 +37,14 @@ if (screenshots) {
       viewport: { width: 1280, height: 800 },
       deviceScaleFactor: 1,
       contextOptions: { reducedMotion: 'reduce' },
+      // Without it, the corners of a rounded box came out one shade apart in about a third of the runs.
+      launchOptions: { args: ['--disable-partial-raster'] },
+      serverClock: FIXED_TIME,
     },
   });
 }
 
-export default defineConfig({
+export default defineConfig<object, ServerWorkerOptions>({
   testDir: './e2e',
   outputDir: './e2e/test-results',
   // A flaky test is fixed or quarantined, never retried until it passes (16.5).

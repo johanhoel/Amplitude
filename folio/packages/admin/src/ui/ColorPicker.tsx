@@ -5,12 +5,12 @@ import { FieldSet } from './Field';
 import fieldStyles from './Field.module.css';
 import styles from './Controls.module.css';
 
-/** A colour of the active theme's palette (8.6.2 tokens.palette). */
+/** A color of the active theme's palette (8.6.2 tokens.palette). */
 export interface PaletteColor {
   slug: string;
   /** Translated name. */
   name: string;
-  /** The CSS colour, for the swatch. */
+  /** The CSS color, for the swatch. */
   color: string;
 }
 
@@ -20,7 +20,7 @@ export interface ColorPickerProps {
   value: string;
   onChange(value: string): void;
   palette?: readonly PaletteColor[];
-  /** Offers a hex field and the browser's colour picker. Default true. */
+  /** Offers a hex field and the browser's color picker. Default true. */
   allowCustom?: boolean;
   /** Offers "Clear". Default true. */
   clearable?: boolean;
@@ -34,14 +34,14 @@ export interface ColorPickerProps {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** The swatch colour may only be a plain colour value; anything else draws no colour. */
+/** The swatch color may only be a plain color value; anything else draws no color. */
 function swatchColor(color: string): string | undefined {
   return /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%/]+\)|hsla?\([\d\s.,%/deg]+\)|[a-z]+)$/i.test(color.trim()) ? color : undefined;
 }
 
 /**
  * The theme's palette as swatches first, then a custom hex value (12.5: a ColorRef takes either). Swatches are radio
- * buttons named after the colour, so the choice never depends on seeing the colour (13.11).
+ * buttons named after the color, so the choice never depends on seeing the color (13.11).
  */
 export function ColorPicker({
   legend,

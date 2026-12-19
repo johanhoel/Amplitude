@@ -51,11 +51,19 @@ h1 {
   border: 0;
 }
 
+/*
+ * Reduced motion turns transitions off rather than making them very short. Every element has transition-property
+ * `all` by default, so a 0.01 ms duration made each style change a transition that drew one frame at the old value:
+ * the block toolbar first showed at the edge of the canvas. Nothing in the admin waits for a transitionend event.
+ * Animations run once at 0.01 ms and stop: an `infinite` one would otherwise cycle thousands of times a frame and
+ * stop at any point (the spinner has a still state of its own, Misc.module.css).
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
   }
 }

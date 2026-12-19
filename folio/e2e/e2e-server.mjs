@@ -12,6 +12,9 @@
 //   node e2e/e2e-server.mjs                                  a fresh server that is not installed
 //   node e2e/e2e-server.mjs --demo --password <password>     FOLIO_DEMO=1 with FOLIO_DEMO_PASSWORD
 //   node e2e/e2e-server.mjs --env FOLIO_ALLOW_PRIVATE_WEBHOOKS=1 --keep --verbose
+//   node e2e/e2e-server.mjs --demo --password <password> --clock 2026-12-01T10:00:00Z
+//
+// --clock starts the server's clock at that time (server-clock.mjs), for the screenshots (17.1).
 //
 // SIGTERM or SIGINT stops the server and deletes the temporary folder, unless --keep was given. With
 // --stop-on-stdin-end the end of stdin does the same: e2e/helpers/server.ts passes it, so the server stops when the
@@ -25,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 
 const folioRoot = fileURLToPath(new URL('..', import.meta.url));
 const serverEntry = join(folioRoot, 'packages', 'server', 'dist', 'index.js');
+const clockModule = new URL('server-clock.mjs', import.meta.url).href;
 const adminIndex = join(folioRoot, 'packages', 'admin', 'dist', 'index.html');
 
 const START_TIMEOUT_MS = 60_000;
@@ -36,7 +40,7 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { demo: false, password: null, keep: false, verbose: false, stdinEnd: false, env: {} };
+  const opts = { demo: false, password: null, keep: false, verbose: false, stdinEnd: false, clock: null, env: {} };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const [name, inline] = arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg, undefined];
@@ -62,6 +66,10 @@ function parseArgs(argv) {
       case '--stop-on-stdin-end':
         opts.stdinEnd = true;
         break;
+      case '--clock':
+        opts.clock = value();
+        if (Number.isNaN(Date.parse(opts.clock))) fail(`--clock takes a time such as 2026-12-01T10:00:00Z, not "${opts.clock}"`);
+        break;
       case '--env': {
         const pair = value();
         const eq = pair.indexOf('=');
@@ -74,7 +82,7 @@ function parseArgs(argv) {
         break;
       }
       default:
-        fail(`unknown argument "${arg}". Use --demo, --password <password>, --env KEY=VALUE, --keep, --verbose, --stop-on-stdin-end`);
+        fail(`unknown argument "${arg}". Use --demo, --password <password>, --env KEY=VALUE, --clock <time>, --keep, --verbose, --stop-on-stdin-end`);
     }
   }
   if (opts.demo && (opts.password === null || opts.password.length < 10)) {
@@ -137,9 +145,12 @@ Object.assign(env, {
   ...(opts.demo ? { FOLIO_DEMO: '1', FOLIO_DEMO_PASSWORD: opts.password } : {}),
   ...opts.env,
 });
+delete env['E2E_SERVER_CLOCK'];
+if (opts.clock !== null) env['E2E_SERVER_CLOCK'] = opts.clock;
 
 const log = createWriteStream(logFile, { flags: 'a' });
-const child = spawn(process.execPath, [serverEntry], { cwd: folioRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
+const nodeArgs = opts.clock !== null ? ['--import', clockModule, serverEntry] : [serverEntry];
+const child = spawn(process.execPath, nodeArgs, { cwd: folioRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
 for (const stream of [child.stdout, child.stderr]) {
   stream.on('data', (chunk) => {
     log.write(chunk);

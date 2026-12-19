@@ -10,7 +10,6 @@ import {
   collectMediaIds,
   collectPatternRefs,
   denormalize,
-  diffDocs,
   findById,
   folioDocSchema,
   formatPath,
@@ -379,12 +378,6 @@ describe('styleAttrsSchema', () => {
     ]) {
       expect(styleAttrsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
-  });
-});
-
-describe('diffDocs', () => {
-  it('names the phase that fills it in', () => {
-    expect(() => diffDocs({ v: 1, blocks: [] }, { v: 1, blocks: [] }, registry(), (k) => k)).toThrow(/P2/);
   });
 });
 

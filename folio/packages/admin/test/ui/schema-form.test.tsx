@@ -153,13 +153,13 @@ describe('SchemaForm', () => {
     expect([...FIELD_TYPES].filter((type) => !covered.has(type))).toEqual([]);
   });
 
-  it('renders a labelled control for every type, in the groups below', () => {
+  it('renders a labeled control for every type, in the groups below', () => {
     expect(Object.values(GROUPS).flat().sort()).toEqual(Object.keys(EVERY).sort());
   });
 
   // One form of every type in one render made each role query walk some 1,200 nodes, a hundred icon radios among
   // them; under the full parallel run that took the test past its time limit. Each group renders its own fields.
-  it('renders labelled text, number, date and file controls', () => {
+  it('renders labeled text, number, date and file controls', () => {
     renderGroup('text', { loadData: { note: 'Yesterday at noon' }, initial: { key: { set: true }, intro: [{ type: 'text', text: 'Hello' }] } });
     const box = (name: RegExp | string) => screen.getByRole('textbox', { name });
     expect(box(/Title/).id).toBe('fo-sf-title');
@@ -194,7 +194,7 @@ describe('SchemaForm', () => {
     expect(screen.queryByText('Id')).toBeNull();
   });
 
-  it('renders labelled choice controls, with options from the server and a plugin route', async () => {
+  it('renders labeled choice controls, with options from the server and a plugin route', async () => {
     renderGroup('choice');
     expect(screen.getByRole('checkbox', { name: 'Show the date' })).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Sticky' })).toBeTruthy();
@@ -208,7 +208,7 @@ describe('SchemaForm', () => {
     expect(calls).toContain('/ext/shop/currencies');
   });
 
-  it('renders labelled color, media and picker controls', async () => {
+  it('renders labeled color, media and picker controls', async () => {
     renderGroup('picker');
     expect(screen.getByRole('group', { name: 'Accent' })).toBeTruthy();
     expect(await screen.findByRole('radio', { name: 'Primary' })).toBeTruthy();
@@ -219,12 +219,12 @@ describe('SchemaForm', () => {
     expect(screen.getByRole('combobox', { name: 'Owner' })).toBeTruthy();
   });
 
-  it('renders the icon picker as a labelled radio group', () => {
+  it('renders the icon picker as a labeled radio group', () => {
     renderGroup('icon');
     expect(screen.getByRole('radiogroup', { name: 'Icon' })).toBeTruthy();
   });
 
-  it('renders repeaters, grids and groups as labelled groups', () => {
+  it('renders repeaters, grids and groups as labeled groups', () => {
     renderGroup('composite');
     expect(screen.getByRole('group', { name: 'Links' })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Prices' })).toBeTruthy();

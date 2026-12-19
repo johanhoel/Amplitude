@@ -14,14 +14,14 @@ afterEach(() => f.close());
 
 describe('home page', () => {
   it('lists the latest published posts on a fresh site', async () => {
-    await f.save({ title: 'Harbour days', doc: doc(heading('Morning'), paragraph('The ferry left at seven.')) });
+    await f.save({ title: 'Harbor days', doc: doc(heading('Morning'), paragraph('The ferry left at seven.')) });
     await f.save({ title: 'Kept back', status: 'draft' });
     const res = await request(f.app).get('/');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/^text\/html/);
-    expect(res.text).toContain('Harbour days');
+    expect(res.text).toContain('Harbor days');
     expect(res.text).not.toContain('Kept back');
-    expect(res.text).toContain('<title>Harbour Notes - Notes from the quay</title>');
+    expect(res.text).toContain('<title>Harbor Notes - Notes from the quay</title>');
   });
 
   it('says so when there are no posts yet', async () => {
@@ -49,16 +49,16 @@ describe('home page', () => {
 
 describe('singles and pages', () => {
   it('serves a post at its permalink and 301s the other slash form and a wrong date', async () => {
-    const saved = await f.save({ title: 'Harbour days' });
+    const saved = await f.save({ title: 'Harbor days' });
     const path = pathOf(saved);
-    expect(path).toMatch(/^\/\d{4}\/\d{2}\/harbour-days\/$/);
+    expect(path).toMatch(/^\/\d{4}\/\d{2}\/harbor-days\/$/);
     const res = await request(f.app).get(path);
     expect(res.status).toBe(200);
-    expect(res.text).toContain('<h1 class="entry-title">Harbour days</h1>');
+    expect(res.text).toContain('<h1 class="entry-title">Harbor days</h1>');
     const bare = await request(f.app).get(path.slice(0, -1));
     expect(bare.status).toBe(301);
     expect(bare.headers['location']).toBe(path);
-    const wrong = await request(f.app).get('/1999/01/harbour-days/');
+    const wrong = await request(f.app).get('/1999/01/harbor-days/');
     expect(wrong.status).toBe(301);
     expect(wrong.headers['location']).toBe(path);
   });
@@ -99,48 +99,48 @@ describe('front page and posts page', () => {
   it('shows the chosen page at / and 301s its own URL there; the posts page lists posts', async () => {
     const home = await f.save({ type: 'page', title: 'Welcome', doc: doc(paragraph('Hello from the quay.')) });
     const blog = await f.save({ type: 'page', title: 'Journal' });
-    await f.save({ title: 'Harbour days' });
+    await f.save({ title: 'Harbor days' });
     setOption(f.site.db, 'front_page', 'page');
     setOption(f.site.db, 'front_page_group', home.post.translationGroup);
     setOption(f.site.db, 'posts_page_group', blog.post.translationGroup);
     const front = await request(f.app).get('/');
     expect(front.status).toBe(200);
     expect(front.text).toContain('Hello from the quay.');
-    expect(front.text).not.toContain('Harbour days');
+    expect(front.text).not.toContain('Harbor days');
     const own = await request(f.app).get('/welcome/');
     expect(own.status).toBe(301);
     expect(own.headers['location']).toBe('/');
     const posts = await request(f.app).get('/journal/');
     expect(posts.status).toBe(200);
     expect(posts.text).toContain('<h1 class="archive-title">Journal</h1>');
-    expect(posts.text).toContain('Harbour days');
+    expect(posts.text).toContain('Harbor days');
   });
 });
 
 describe('archives and search', () => {
   it('has author, date and category archives', async () => {
-    await f.save({ title: 'Harbour days' });
+    await f.save({ title: 'Harbor days' });
     const year = new Date().getUTCFullYear();
     const author = await request(f.app).get('/author/keeper/');
     expect(author.status).toBe(200);
     expect(author.text).toContain('Posts by Ada Lindqvist');
-    expect(author.text).toContain('Harbour days');
+    expect(author.text).toContain('Harbor days');
     const date = await request(f.app).get(`/${year}/`);
     expect(date.status).toBe(200);
     expect(date.text).toContain(`Posts from ${year}`);
     expect((await request(f.app).get(`/${year}/13/`)).status).toBe(404);
     const category = await request(f.app).get('/category/uncategorized/');
     expect(category.status).toBe(200);
-    expect(category.text).toContain('Harbour days');
+    expect(category.text).toContain('Harbor days');
     expect((await request(f.app).get('/author/nobody-here/')).status).toBe(404);
   });
 
   it('searches with ?s= and /search/<terms>/, noindex', async () => {
-    await f.save({ title: 'Harbour days', doc: doc(paragraph('The ferry left at seven.')) });
+    await f.save({ title: 'Harbor days', doc: doc(paragraph('The ferry left at seven.')) });
     await f.save({ title: 'Inland', doc: doc(paragraph('Fields and barns.')) });
     const res = await request(f.app).get('/?s=ferry');
     expect(res.status).toBe(200);
-    expect(res.text).toContain('Harbour days');
+    expect(res.text).toContain('Harbor days');
     expect(res.text).not.toContain('>Inland<');
     expect(res.text).toContain('<meta name="robots" content="noindex">');
     expect(res.text).toContain('value="ferry"');

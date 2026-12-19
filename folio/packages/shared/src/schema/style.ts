@@ -1,8 +1,8 @@
 // Shared style attributes (PLAN 4.3). A block definition's `supports` adds these optional top-level attributes.
-// Every value is an enum member, a slug or a hex colour, so no free CSS ever reaches a page.
+// Every value is an enum member, a slug or a hex color, so no free CSS ever reaches a page.
 import { z } from 'zod';
 
-/** A palette slug or a hex colour. */
+/** A palette slug or a hex color. */
 export type ColorRef = string;
 export type SpaceRef = '0' | 'xs' | 's' | 'm' | 'l' | 'xl' | '2xl';
 export const SPACE_REFS = ['0', 'xs', 's', 'm', 'l', 'xl', '2xl'] as const satisfies readonly SpaceRef[];

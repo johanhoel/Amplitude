@@ -1,6 +1,6 @@
-// `core/cover` (PLAN 4.5): blocks over an image with a colour overlay. The image fills the cover through
+// `core/cover` (PLAN 4.5): blocks over an image with a color overlay. The image fills the cover through
 // `object-fit` (blocks.css) and always writes `object-position` from the block's focal point, else the media's.
-// The image is decoration, so its alt is empty; the overlay colour and opacity go to `--fo-overlay` and
+// The image is decoration, so its alt is empty; the overlay color and opacity go to `--fo-overlay` and
 // `--fo-overlay-opacity`.
 import { z } from 'zod';
 import type { BlockDef } from '../registry/types.js';

@@ -27,7 +27,7 @@ export interface NoticeProps {
 }
 
 /**
- * A message box. The level shows as an icon with a hidden label and a coloured edge, so colour is never the only
+ * A message box. The level shows as an icon with a hidden label and a colored edge, so color is never the only
  * cue (13.11). A Notice does not announce itself: use the live region (useAnnounce) for that.
  */
 export function Notice({ level = 'info', title, children, onDismiss, tabIndex, id, className, ref }: NoticeProps) {

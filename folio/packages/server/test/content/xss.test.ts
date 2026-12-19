@@ -194,15 +194,15 @@ describe('previews, sanitize and search', () => {
   });
 
   it('escapes search snippets before marking matches', async () => {
-    await makePost(cs.admin, { title: 'Guide', status: 'published', doc: docOf(paragraph('<b>harbour</b> & boats')) });
-    const { hits } = searchPosts(cs.site.db, { q: 'harbour', lang: 'en', types: ['post'] });
+    await makePost(cs.admin, { title: 'Guide', status: 'published', doc: docOf(paragraph('<b>harbor</b> & boats')) });
+    const { hits } = searchPosts(cs.site.db, { q: 'harbor', lang: 'en', types: ['post'] });
     expect(hits).toHaveLength(1);
-    expect(hits[0]?.snippet).toContain('&lt;b&gt;<mark>harbour</mark>&lt;/b&gt; &amp; boats');
+    expect(hits[0]?.snippet).toContain('&lt;b&gt;<mark>harbor</mark>&lt;/b&gt; &amp; boats');
     expect(highlightSnippet('\u0002<i>\u0003 \u0002')).toBe('<mark>&lt;i&gt;</mark> ');
   });
 
   it('never passes FTS syntax through', () => {
-    expect(ftsQuery('harbour OR "boats" NEAR(x) col:val *')).toBe('"harbour" "OR" "boats" "NEAR" "x" "col" "val"*');
+    expect(ftsQuery('harbor OR "boats" NEAR(x) col:val *')).toBe('"harbor" "OR" "boats" "NEAR" "x" "col" "val"*');
     expect(ftsQuery('"')).toBeNull();
     expect(ftsQuery('a'.repeat(300))).toBe(`"${'a'.repeat(100)}"*`);
   });

@@ -468,7 +468,7 @@ export function createApp(deps: AppDeps): Express {
   app.use('/api/v1', api);
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'not_found')));
 
-  // The admin SPA: index.html for every client route, no-store, the admin CSP, the user's colour scheme and the site
+  // The admin SPA: index.html for every client route, no-store, the admin CSP, the user's color scheme and the site
   // title in <title>, which the admin bar and the page titles read (admin/src/app/site.ts).
   const readAdminIndex = adminIndex();
   app.get(['/admin', '/admin/{*splat}'], (req, res, next) => {

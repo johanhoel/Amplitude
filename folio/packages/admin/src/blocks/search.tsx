@@ -1,9 +1,12 @@
-import type { BlockEditModule } from '../editor/api';
+// core/search (PLAN 4.5, 12.6): the search form with the block's label, placeholder and button text. The form is
+// inert on the canvas; its texts are set in the block settings.
+import type { SearchAttrs } from '@folio/shared/blocks';
+import { defineModule } from './common';
+import { SiteBlock } from './site-block';
 
-/** Edit module for `core/search` (PLAN 12.5). W2 writes Edit, Inspector and Toolbar in P1; until then the canvas shows an empty root. */
-export const searchEdit: BlockEditModule = {
+export const searchEdit = defineModule<SearchAttrs>({
   type: 'core/search',
-  Edit({ shellProps }) {
-    return <div {...shellProps} className={`fo-search ${shellProps.className}`} />;
+  Edit(p) {
+    return <SiteBlock p={p} tag="form" />;
   },
-};
+});

@@ -46,7 +46,7 @@ describe('POST /api/v1/posts', () => {
 
 describe('PATCH /api/v1/posts/:id', () => {
   it('saves a draft, then publishes it with a slug, a date and a revision', async () => {
-    const draft = await makePost(cs.admin, { title: 'Harbour notes', doc: docOf(paragraph('Boats at rest.')) });
+    const draft = await makePost(cs.admin, { title: 'Harbor notes', doc: docOf(paragraph('Boats at rest.')) });
     expect(draft.status).toBe('draft');
     expect(draft.slug).toBe('');
     expect(draft.publishedAt).toBeNull();
@@ -55,13 +55,13 @@ describe('PATCH /api/v1/posts/:id', () => {
     expect(res.status).toBe(200);
     const { post: published, revisionId, warnings } = res.body as { post: Post; revisionId: number; warnings: unknown[] };
     expect(published.status).toBe('published');
-    expect(published.slug).toBe('harbour-notes');
+    expect(published.slug).toBe('harbor-notes');
     expect(published.publishedAt).toBeGreaterThan(0);
     expect(published.version).toBe(draft.version + 1);
     expect(warnings).toEqual([]);
     const d = new Date(published.publishedAt as number);
     const month = String(d.getUTCMonth() + 1).padStart(2, '0');
-    expect(published.link).toBe(`http://127.0.0.1/${d.getUTCFullYear()}/${month}/harbour-notes/`);
+    expect(published.link).toBe(`http://127.0.0.1/${d.getUTCFullYear()}/${month}/harbor-notes/`);
     const revisions = (await get(cs.admin, `/api/v1/posts/${draft.id}/revisions`)).body as Array<{ id: number; reason: string }>;
     expect(revisions[0]).toMatchObject({ id: revisionId, reason: 'publish' });
 
@@ -261,6 +261,45 @@ describe('GET /api/v1/posts', () => {
     expect(searched.body.total).toBe(2);
   });
 
+  it('counts per type and language what each user may see', async () => {
+    cs.site.db.prepare("INSERT INTO languages (code, locale, name, url_prefix, public, position) VALUES ('sv', 'sv-SE', 'Svenska', 'sv', 1, 1)").run();
+    const author = await cs.as('author');
+    const inSwedish = async (title: string, status: string): Promise<void> => {
+      const created = await post(cs.admin, '/api/v1/posts', { type: 'post', lang: 'sv' });
+      expect(created.status).toBe(201);
+      expect((await patch(cs.admin, created.body.id, created.body.version, { title, status })).status).toBe(200);
+    };
+    await makePost(cs.admin, { title: 'Open', status: 'published' });
+    await makePost(cs.admin, { title: 'Draft' });
+    await makePost(cs.admin, { title: 'Hidden', status: 'private' });
+    const gone = await makePost(cs.admin, { title: 'Gone', status: 'published' });
+    expect((await del(cs.admin, `/api/v1/posts/${gone.id}`)).status).toBe(204);
+    await makePost(author, { title: 'Author draft' });
+    await makePost(author, { title: 'Author post', status: 'published' });
+    await makePost(author, { title: 'Author private', status: 'private' });
+    await inSwedish('Öppen', 'published');
+    await inSwedish('Utkast', 'draft');
+    await makePost(cs.admin, { title: 'About', status: 'published' }, 'page');
+    await makePost(cs.admin, { title: 'Page draft' }, 'page');
+
+    const counts = async (a: Awaited<ReturnType<typeof cs.as>>, query: string) => (await get(a, `/api/v1/posts?counts=1${query}`)).body.counts;
+    const none = { 'auto-draft': 0, pending: 0, scheduled: 0 };
+    expect(await counts(cs.admin, '')).toEqual({ ...none, all: 8, mine: 5, published: 3, draft: 3, private: 2, trash: 1 });
+    expect(await counts(cs.admin, '&lang=en')).toEqual({ ...none, all: 6, mine: 3, published: 2, draft: 2, private: 2, trash: 1 });
+    expect(await counts(cs.admin, '&lang=sv')).toEqual({ ...none, all: 2, mine: 2, published: 1, draft: 1, private: 0, trash: 0 });
+    expect(await counts(cs.admin, '&type=page')).toEqual({ ...none, all: 2, mine: 2, published: 1, draft: 1, private: 0, trash: 0 });
+    // An author sees the drafts of others but only their own private posts (read_private_posts, 6.3), and of the
+    // pages only the published ones (no edit_pages).
+    expect(await counts(author, '&lang=en')).toEqual({ ...none, all: 5, mine: 3, published: 2, draft: 2, private: 1, trash: 1 });
+    expect(await counts(author, '&type=page')).toEqual({ ...none, all: 1, mine: 0, published: 1, draft: 0, private: 0, trash: 0 });
+    // A subscriber may list published posts only.
+    expect(await counts(await cs.as('subscriber'), '')).toEqual({ ...none, all: 3, mine: 0, published: 3, draft: 0, private: 0, trash: 0 });
+    // A visitor gets the list without counts.
+    const anon = await request(cs.site.app).get('/api/v1/posts?counts=1');
+    expect(anon.status).toBe(200);
+    expect(anon.body.counts).toBeUndefined();
+  });
+
   it('finds a protected post by its excerpt only for users who may edit it', async () => {
     const locked = await makePost(cs.admin, { title: 'Members', status: 'published', password: 'open sesame', excerpt: 'zebracode summary' });
     const open = await makePost(cs.admin, { title: 'Open', status: 'published', excerpt: 'quokkacode summary' });
@@ -284,6 +323,52 @@ describe('GET /api/v1/posts', () => {
     expect((await get(author, '/api/v1/posts?search=zebracode')).body.total).toBe(1);
     expect(ids(await get(await cs.as('editor'), '/api/v1/posts?search=zebracode'))).toEqual([locked.id, own.id]);
     expect(ids(await get(cs.admin, '/api/v1/posts?search=zebracode'))).toEqual([locked.id, own.id]);
+  });
+
+  it("matches the body of other people's unpublished posts only by title (read_post, 6.3)", async () => {
+    const editor = await cs.as('editor');
+    const contributor = await cs.as('contributor');
+    const body = (text: string) => docOf(paragraph(`body text ${text} here`));
+    const draft = await makePost(editor, { title: 'Editor draft', status: 'draft', doc: body('zebradraft') });
+    const pending = await makePost(editor, { title: 'Editor pending', status: 'pending', doc: body('zebrapending') });
+    const later = await makePost(editor, { title: 'Editor later', status: 'published', publishedAt: Date.now() + 3600_000, doc: body('zebralater') });
+    const binned = await makePost(editor, { title: 'Editor binned', status: 'published', doc: body('zebrabinned') });
+    expect((await del(editor, `/api/v1/posts/${binned.id}`)).status).toBe(204);
+    const open = await makePost(editor, { title: 'Editor open', status: 'published', doc: body('zebrapublic') });
+    const own = await makePost(contributor, { title: 'My notes', status: 'draft', doc: body('zebramine') });
+    expect(later.status).toBe('scheduled');
+    const search = async (a: typeof editor, q: string) => {
+      const res = await get(a, `/api/v1/posts?type=post&status=draft,pending,scheduled,published,trash&search=${encodeURIComponent(q)}`);
+      expect(res.status).toBe(200);
+      return (res.body.items as PostSummary[]).map((p) => p.id).sort((a, b) => a - b);
+    };
+
+    for (const q of ['zebradraft', 'zebrad', 'body text zebrap', 'zebrapending', 'zebralater', 'zebrabinned', 'zebrab']) {
+      expect(await search(contributor, q)).not.toContain(draft.id);
+      expect(await search(contributor, q)).not.toContain(pending.id);
+      expect(await search(contributor, q)).not.toContain(later.id);
+      expect(await search(contributor, q)).not.toContain(binned.id);
+    }
+    expect(await search(contributor, 'zebrapublic')).toEqual([open.id]);
+    expect(await search(contributor, 'zebramine')).toEqual([own.id]);
+    // The titles are in the list anyway, so a title search still finds them.
+    expect(await search(contributor, 'editor draft')).toEqual([draft.id]);
+    expect(await search(contributor, 'editor')).toEqual([draft.id, pending.id, later.id, binned.id, open.id]);
+    // Someone who may edit them finds them by their body.
+    expect(await search(editor, 'zebrad')).toEqual([draft.id]);
+    expect(await search(cs.admin, 'zebrab')).toEqual([binned.id]);
+  });
+
+  it('names the front page in the pages list, and only while a page is the front page', async () => {
+    const home = await makePost(cs.admin, { title: 'Home', status: 'published' }, 'page');
+    expect((await get(cs.admin, '/api/v1/posts?type=page')).body.frontPageGroup).toBeNull();
+    setOption(cs.site.db, 'front_page', 'page');
+    setOption(cs.site.db, 'front_page_group', home.translationGroup);
+    expect((await get(cs.admin, '/api/v1/posts?type=page&counts=1')).body.frontPageGroup).toBe(home.translationGroup);
+    expect((await request(cs.site.app).get('/api/v1/posts?type=page')).body.frontPageGroup).toBe(home.translationGroup);
+    expect((await get(cs.admin, '/api/v1/posts?type=post')).body).not.toHaveProperty('frontPageGroup');
+    setOption(cs.site.db, 'front_page', 'posts');
+    expect((await get(cs.admin, '/api/v1/posts?type=page')).body.frontPageGroup).toBeNull();
   });
 
   it('pages and filters by month', async () => {
@@ -410,6 +495,7 @@ describe('post types and helpers', () => {
       site: { title: 'Demo Site', tagline: '', logo: null, icon: null, homeUrl: 'http://127.0.0.1/' },
       menus: {},
       socialDefaults: [],
+      features: { tokens: false, blockRender: false, users: false },
     });
     expect(res.body.languages[0]).toMatchObject({ code: 'en', isDefault: true });
   });

@@ -29,6 +29,8 @@ export interface ScreenHandle {
    * depends on its data (a post type's label) sets its own with useDocumentTitle.
    */
   title: string;
+  /** The screen fills the shell's main area edge to edge (the editor): main drops its padding. */
+  fullBleed?: boolean;
 }
 
 /** Shown while the first screen's code loads; empty, so the page does not flash. */
@@ -41,8 +43,9 @@ function screen(
   capability: ScreenHandle['capability'],
   title: string,
   load: () => Promise<ComponentType>,
+  opts: { fullBleed?: boolean } = {},
 ): RouteObject {
-  const handle: ScreenHandle = { capability, title };
+  const handle: ScreenHandle = opts.fullBleed === true ? { capability, title, fullBleed: true } : { capability, title };
   return { path, handle, HydrateFallback: Loading, lazy: async () => ({ Component: await load() }) };
 }
 
@@ -54,8 +57,8 @@ export const routes: RouteObject[] = [
   screen('/posts', 'edit_posts', 'shell.screen.posts', async () => (await import('../screens/Posts')).PostsScreen),
   screen('/pages', 'edit_pages', 'shell.screen.pages', async () => (await import('../screens/Posts')).PostsScreen),
   screen('/types/:type', 'edit_posts', 'shell.screen.posts', async () => (await import('../screens/Posts')).PostsScreen),
-  screen('/posts/new', 'edit_posts', 'shell.screen.editor', async () => (await import('../editor/EditorScreen')).EditorScreen),
-  screen('/edit/:id', 'edit_posts', 'shell.screen.editor', async () => (await import('../editor/EditorScreen')).EditorScreen),
+  screen('/posts/new', 'edit_posts', 'shell.screen.editor', async () => (await import('../editor/EditorScreen')).EditorScreen, { fullBleed: true }),
+  screen('/edit/:id', 'edit_posts', 'shell.screen.editor', async () => (await import('../editor/EditorScreen')).EditorScreen, { fullBleed: true }),
   screen('/edit/:id/revisions', 'edit_posts', 'shell.screen.revisions', async () => (await import('../editor/history/RevisionsScreen')).RevisionsScreen),
   screen('/terms/:taxonomy', 'manage_categories', 'shell.screen.terms', async () => (await import('../screens/Terms')).TermsScreen),
   screen('/media', 'upload_files', 'shell.screen.media', async () => (await import('../screens/Media')).MediaScreen),

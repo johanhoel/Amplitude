@@ -22,20 +22,40 @@ export interface ToolbarProps {
   label: string;
   orientation?: 'horizontal' | 'vertical';
   className?: string;
+  /**
+   * False takes the toolbar out of the page's Tab order: no control gets tabindex 0, and its owner moves focus
+   * in with focusToolbar (the block toolbar, whose Tab stop counts as just before its block). Default true.
+   */
+  tabStop?: boolean;
   children: ReactNode;
   ref?: Ref<HTMLDivElement>;
 }
+
+/** Marks the control that Tab, or focusToolbar, enters the toolbar at. */
+const CURRENT = 'data-toolbar-current';
 
 /**
  * A toolbar with one tab stop (WAI-ARIA toolbar, roving tabindex): Tab enters at the control used last, the arrow
  * keys move between the controls, Home and End go to the first and last. Any button, link or input inside takes
  * part, so edit modules can add their own buttons (12.5); give a custom control `data-toolbar-item` to join.
  */
-function itemsIn(root: HTMLElement | null): HTMLElement[] {
+function itemsIn(root: Element | null): HTMLElement[] {
   return root ? Array.from(root.querySelectorAll<HTMLElement>(ITEM_SELECTOR)) : [];
 }
 
-export function Toolbar({ label, orientation = 'horizontal', className, children, ref }: ToolbarProps) {
+/**
+ * Moves focus into the toolbar: to its current control (the one used last, as Tab does), or to the first one.
+ * False when it has no control.
+ */
+export function focusToolbar(toolbar: Element | null, at: 'current' | 'first' = 'current'): boolean {
+  const list = itemsIn(toolbar);
+  const target = (at === 'current' ? list.find((item) => item.hasAttribute(CURRENT)) : undefined) ?? list[0];
+  if (target === undefined) return false;
+  target.focus();
+  return true;
+}
+
+export function Toolbar({ label, orientation = 'horizontal', className, tabStop = true, children, ref }: ToolbarProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const active = useRef<HTMLElement | null>(null);
 
@@ -44,8 +64,11 @@ export function Toolbar({ label, orientation = 'horizontal', className, children
     const list = itemsIn(rootRef.current);
     if (list.length === 0) return;
     if (!active.current || !list.includes(active.current)) active.current = list[0] ?? null;
-    for (const item of list) item.tabIndex = item === active.current ? 0 : -1;
-  }, []);
+    for (const item of list) {
+      item.tabIndex = tabStop && item === active.current ? 0 : -1;
+      item.toggleAttribute(CURRENT, item === active.current);
+    }
+  }, [tabStop]);
 
   useLayoutEffect(sync);
   useEffect(() => {

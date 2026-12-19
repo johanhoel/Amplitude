@@ -19,7 +19,7 @@ function Stateful<T>({ initial, children }: { initial: T; children(value: T, set
 }
 
 describe('Toggle', () => {
-  it('is a labelled switch that reports on and off', () => {
+  it('is a labeled switch that reports on and off', () => {
     const onChange = vi.fn();
     render(<Toggle label="Allow comments" checked={false} onChange={onChange} />);
     const toggle = screen.getByRole('switch', { name: 'Allow comments' });

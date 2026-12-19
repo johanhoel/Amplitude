@@ -1,0 +1,44 @@
+/* The content lists (PLAN 13.4). */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.heading {
+  margin: 0;
+}
+
+.heading:focus {
+  outline: none;
+}
+
+.heading:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+.addNew {
+  min-height: 32px;
+}
+
+.titleLink {
+  font-weight: 600;
+}
+
+.titleText {
+  font-weight: 600;
+}
+
+.flag {
+  margin-inline-start: 0.25rem;
+  font-weight: 400;
+}

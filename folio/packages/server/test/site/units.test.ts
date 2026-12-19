@@ -18,7 +18,7 @@ describe('templateCandidates (8.5)', () => {
       'index',
     ]);
     expect(templateCandidates({ kind: 'home' })).toEqual(['home', 'index']);
-    expect(templateCandidates({ kind: 'single', type: 'post', slug: 'harbour' })).toEqual(['single-post-harbour', 'single-post', 'single', 'singular', 'index']);
+    expect(templateCandidates({ kind: 'single', type: 'post', slug: 'harbor' })).toEqual(['single-post-harbor', 'single-post', 'single', 'singular', 'index']);
     expect(templateCandidates({ kind: 'page', id: 7, slug: 'about' })).toEqual(['page-about', 'page-7', 'page', 'singular', 'index']);
     expect(templateCandidates({ kind: 'category', id: 3, slug: 'news' })).toEqual(['category-news', 'category-3', 'category', 'archive', 'index']);
     expect(templateCandidates({ kind: 'tag', id: 5, slug: 'boats' })).toEqual(['tag-boats', 'tag-5', 'tag', 'archive', 'index']);
@@ -43,10 +43,10 @@ describe('templateCandidates (8.5)', () => {
 
 describe('permalinks (8.2)', () => {
   it('matches the default structure and the others', () => {
-    expect(matchStructure('/%year%/%monthnum%/%postname%/', '/2026/12/harbour-days/')).toEqual({ year: 2026, month: 12, slug: 'harbour-days' });
-    expect(matchStructure('/%year%/%monthnum%/%postname%/', '/2026/12/harbour-days')).toEqual({ year: 2026, month: 12, slug: 'harbour-days' });
-    expect(matchStructure('/%year%/%monthnum%/%postname%/', '/2026/harbour-days/')).toBeNull();
-    expect(matchStructure('/%postname%/', '/harbour-days/')).toEqual({ slug: 'harbour-days' });
+    expect(matchStructure('/%year%/%monthnum%/%postname%/', '/2026/12/harbor-days/')).toEqual({ year: 2026, month: 12, slug: 'harbor-days' });
+    expect(matchStructure('/%year%/%monthnum%/%postname%/', '/2026/12/harbor-days')).toEqual({ year: 2026, month: 12, slug: 'harbor-days' });
+    expect(matchStructure('/%year%/%monthnum%/%postname%/', '/2026/harbor-days/')).toBeNull();
+    expect(matchStructure('/%postname%/', '/harbor-days/')).toEqual({ slug: 'harbor-days' });
     expect(matchStructure('/archives/%post_id%', '/archives/42')).toEqual({ id: 42 });
     expect(matchStructure('/%year%/%monthnum%/%day%/%postname%/', '/2026/12/18/x/')).toEqual({ year: 2026, month: 12, day: 18, slug: 'x' });
     expect(compileStructure('/%year%/%postname%/').names).toEqual(['year', 'postname']);

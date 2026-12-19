@@ -4,7 +4,7 @@ import styles from './Misc.module.css';
 export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
 
 export interface StatusChipProps {
-  /** Translated text: the status is always said in words, never by colour alone (13.11). */
+  /** Translated text: the status is always said in words, never by color alone (13.11). */
   children: ReactNode;
   tone?: StatusTone;
   className?: string;

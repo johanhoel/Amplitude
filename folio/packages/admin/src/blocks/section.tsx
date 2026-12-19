@@ -1,9 +1,23 @@
-import type { BlockEditModule } from '../editor/api';
+// core/section (PLAN 4.5, 12.7): a full-width band with its content in .fo-section-inner, which takes the child
+// blocks and their drop slots.
+import type { SectionAttrs } from '@folio/shared/blocks';
+import { defineModule, mod, useAttrs, useRootProps } from './common';
 
-/** Edit module for `core/section` (PLAN 12.5). W2 writes Edit, Inspector and Toolbar in P1; until then the canvas shows an empty root. */
-export const sectionEdit: BlockEditModule = {
+const TAGS = ['section', 'div', 'header', 'footer', 'aside'] as const;
+
+export const sectionEdit = defineModule<SectionAttrs>({
   type: 'core/section',
-  Edit({ shellProps }) {
-    return <div {...shellProps} className={`fo-section ${shellProps.className}`} />;
+  Edit(p) {
+    const a = useAttrs(p);
+    const root = useRootProps(p, a, {
+      class: [mod('inner', a.innerWidth, 'content'), mod('min-h', a.minHeight, 'auto'), mod('valign', a.vAlign, 'top')],
+    });
+    const Tag = TAGS.includes(a.tag) ? a.tag : 'section';
+    const { InnerBlocks } = p;
+    return (
+      <Tag {...root}>
+        <InnerBlocks className="fo-section-inner" />
+      </Tag>
+    );
   },
-};
+});

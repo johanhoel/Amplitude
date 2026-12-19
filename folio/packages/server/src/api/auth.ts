@@ -53,7 +53,7 @@ function userMeta(db: Database, userId: number, key: string): unknown {
   }
 }
 
-/** Builds Me for a user: admin language, capabilities after `user.capabilities`, colour scheme. */
+/** Builds Me for a user: admin language, capabilities after `user.capabilities`, color scheme. */
 export async function toMe(db: Database, user: User): Promise<Me> {
   const scheme = userMeta(db, user.id, 'admin_color_scheme');
   return {

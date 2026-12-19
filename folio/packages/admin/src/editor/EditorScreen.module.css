@@ -1,0 +1,128 @@
+/* The editor screen (PLAN 12, 13.1): it fills the shell's main area below the admin bar. The top bar stays put;
+   the library or list view, the canvas and the inspector scroll on their own. */
+
+.editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* The route is full-bleed (ScreenHandle.fullBleed), so the shell's main element has no padding around it. */
+  height: calc(100vh - var(--fo-bar-height));
+  height: calc(100dvh - var(--fo-bar-height));
+  background: var(--fo-bg);
+}
+
+.top {
+  position: relative;
+  z-index: 3;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+
+.start {
+  flex: none;
+  display: flex;
+  width: 20rem;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--fo-border-subtle);
+  background: var(--fo-surface);
+}
+
+.start > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The title and the canvas sit on the theme's page color, in the light scheme like the canvas (13.17). */
+.canvasArea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 2rem 0 0;
+  background: var(--fo-color-base, var(--fo-surface));
+  /* Focus is never hidden under sticky chrome (13.11): the block toolbar sticks to the top of this scroller. */
+  scroll-padding-top: 3.5rem;
+}
+
+.canvasArea > :first-child {
+  padding: 0 3rem;
+}
+
+.end {
+  flex: none;
+  width: 20rem;
+}
+
+/* Under 960 px the side panels lie over the canvas instead of beside it. */
+@media (max-width: 959px) {
+  .start,
+  .end {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    max-width: 90vw;
+    box-shadow: var(--fo-shadow);
+  }
+
+  .start {
+    left: 0;
+  }
+
+  .end {
+    right: 0;
+  }
+
+  .canvasArea > :first-child {
+    padding: 0 1rem;
+  }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 32px;
+  padding: 0 0.5rem;
+  border-radius: var(--fo-radius);
+  color: var(--fo-text);
+  text-decoration: none;
+}
+
+.back:hover {
+  background: var(--fo-surface-alt);
+}
+
+.back:focus-visible {
+  outline: var(--fo-focus-width) solid var(--fo-focus);
+  outline-offset: 2px;
+}
+
+/* Loading and load errors: the shell's main padding, which the full-bleed editor route drops. */
+.message {
+  max-width: 40rem;
+  padding: 1.25rem 1.5rem 3rem;
+}
+
+@media (max-width: 781px) {
+  .message {
+    padding: 1rem;
+  }
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}

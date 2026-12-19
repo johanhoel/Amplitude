@@ -109,7 +109,7 @@ export function Shell() {
           toggleId={MENU_TOGGLE_ID}
           onClose={() => setMenuOpenOn(null)}
         />
-        <main id={MAIN_ID} tabIndex={-1} className={styles.main}>
+        <main id={MAIN_ID} tabIndex={-1} className={handle?.fullBleed === true ? `${styles.main} ${styles.fullBleed}` : styles.main}>
           <DocumentTitleProvider setTitle={setTitle}>{allowed ? <Outlet /> : <ForbiddenScreen />}</DocumentTitleProvider>
         </main>
       </div>

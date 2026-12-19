@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { useI18n } from '../app/i18n';
 import { IconButton } from './IconButton';
 import fieldStyles from './Field.module.css';
@@ -19,6 +19,19 @@ export interface PaginationProps {
 /** The number of pages for a list (PLAN 7.1 `{items, total, page, perPage}`), at least 1. */
 export function pageCount(total: number, perPage: number): number {
   return Math.max(1, Math.ceil(total / Math.max(1, perPage)));
+}
+
+/**
+ * Moves a list that is past its last page back to the last one: after the only row of the last page went to the
+ * trash, or from an old bookmark. `total` is the server's count for the page shown, or undefined while there is no
+ * answer for it yet (placeholder data of another query does not count).
+ */
+export function useClampPage(page: number, perPage: number, total: number | undefined, onPage: (page: number) => void): void {
+  const last = total === undefined ? null : pageCount(total, perPage);
+  const go = useEffectEvent(onPage);
+  useEffect(() => {
+    if (last !== null && page > last) go(last);
+  }, [page, last]);
 }
 
 /**

@@ -116,6 +116,8 @@ describe('webhooks and privacy registries', () => {
 describe('security helpers', () => {
   it('builds the install CSP without scripts and adds only safe values', () => {
     expect(buildCsp('install')).toContain("script-src 'none'");
+    // Images come from the site (4.5); a plugin names any other image host through csp.directives.
+    for (const area of ['site', 'preview'] as const) expect(buildCsp(area)).toContain("img-src 'self' data:;");
     const site = buildCsp('site', { scriptHashes: ["'sha256-abc='", "'unsafe-eval'"], directives: { 'img-src': ['https://cdn.example.com', '*'] } });
     expect(site).toContain("script-src 'self' 'sha256-abc='");
     expect(site).not.toContain('unsafe-eval');
@@ -130,7 +132,26 @@ describe('security helpers', () => {
     expect(out).not.toContain('javascript:');
   });
 
-  it('recognises files by their first bytes', () => {
+  it('keeps only images with a path on this site in post HTML (4.5, 4.8)', () => {
+    expect(sanitize('<img src="/uploads/2026/01/a.jpg" alt="A" onerror="x()">')).toBe('<img src="/uploads/2026/01/a.jpg" alt="A" />');
+    for (const src of [
+      'https://tracker.example.com/p.gif',
+      'HTTP://cdn.example.com/a.jpg',
+      '//cdn.example.com/a.jpg',
+      '/\\cdn.example.com/a.jpg',
+      '/&#9;/cdn.example.com/a.jpg',
+      ' //cdn.example.com/a.jpg',
+      'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
+      'javascript:alert(1)',
+      'uploads/a.jpg',
+    ]) {
+      expect(sanitize(`<p>a<img src="${src}" alt="x">b</p>`), src).toBe('<p>ab</p>');
+    }
+    expect(sanitize('<img alt="no source">')).toBe('');
+    expect(sanitize('<a href="https://example.com/">a link still works</a>')).toBe('<a href="https://example.com/">a link still works</a>');
+  });
+
+  it('recognizes files by their first bytes', () => {
     expect(sniff(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]))?.mime).toBe('image/png');
     expect(sniff(Buffer.from('%PDF-1.7\n'))?.mime).toBe('application/pdf');
     expect(sniff(Buffer.from([0x00, 0x01, 0x02, 0x03]))).toBeNull();

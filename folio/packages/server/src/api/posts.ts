@@ -118,6 +118,22 @@ const slugQuery = z
 const sanitizeBody = z.strictObject({ html: z.string().max(SANITIZE_MAX) });
 const contextQuery = z.object({ lang: langParam.optional() }).strict();
 
+/** The editor features `GET /editor/context` reports (7.4), each named after the route it needs. */
+export interface EditorFeatures {
+  /** `GET /tokens` (P3). */
+  tokens: boolean;
+  /** `POST /blocks/render` (P3). */
+  blockRender: boolean;
+  /** `GET /users`, the author picker (P2). */
+  users: boolean;
+}
+
+/**
+ * What this server serves of those routes. Each one still answers 501 `not_implemented`, so the editor asks for
+ * none of them and the browser shows no failed request. Turn a flag on in the change that builds its route.
+ */
+export const EDITOR_FEATURES: Readonly<EditorFeatures> = { tokens: false, blockRender: false, users: false };
+
 function optionalUser(res: Response): User | null {
   const user: unknown = res.locals['user'];
   return typeof user === 'object' && user !== null ? (user as User) : null;
@@ -308,6 +324,11 @@ export function register(router: Router, deps: AppDeps): void {
     const items = await toSummaries(db, rows);
     const body: Record<string, unknown> = { items, total, page, perPage };
     if (q.counts && user) body['counts'] = await statusCounts(db, user, query.type, q.lang);
+    // The pages list marks the front page (13.4); the site shows that page at /, so it is no secret.
+    if (query.type === 'page') {
+      const group = getOption<string | null>(db, 'front_page_group', null);
+      body['frontPageGroup'] = getOption<string>(db, 'front_page', 'posts') === 'page' && group ? group : null;
+    }
     res.json(body);
   });
 
@@ -516,6 +537,7 @@ export function register(router: Router, deps: AppDeps): void {
       menus: {},
       languages,
       socialDefaults: [],
+      features: { ...EDITOR_FEATURES },
     });
   });
 }

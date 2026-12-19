@@ -63,6 +63,6 @@ describe('slugify (PLAN 11.5)', () => {
 
   it('keeps an existing slug as it is', () => {
     expect(slugify('privacy-policy', 'sv')).toBe('privacy-policy');
-    expect(slugify('harbour-bakery')).toBe('harbour-bakery');
+    expect(slugify('harbor-bakery')).toBe('harbor-bakery');
   });
 });

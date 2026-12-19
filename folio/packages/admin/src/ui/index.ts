@@ -29,6 +29,7 @@ export {
   valuesForValidation,
 } from './SchemaForm';
 export type { AssistFieldContext, FieldServices, MediaPickerProps, SchemaFormProps } from './SchemaForm';
+export { MediaPicker } from './MediaPicker';
 export { BULK_MAX_IDS, ListTable } from './ListTable';
 export type { ListBulkAction, ListColumn, ListRowAction, ListSort, ListTableProps, ListView, RowId } from './ListTable';
 export { AdminLink } from './AdminLink';
@@ -39,7 +40,7 @@ export { MENU_SEPARATOR, Menu, MenuButton } from './Menu';
 export type { MenuButtonProps, MenuEntry, MenuItem, MenuProps } from './Menu';
 export { Tooltip } from './Tooltip';
 export type { TooltipProps } from './Tooltip';
-export { Toolbar, ToolbarSeparator } from './Toolbar';
+export { Toolbar, ToolbarSeparator, focusToolbar } from './Toolbar';
 export type { ToolbarProps } from './Toolbar';
 export { Tabs } from './Tabs';
 export type { TabItem, TabsProps } from './Tabs';
@@ -71,7 +72,7 @@ export { EmptyState } from './EmptyState';
 export type { EmptyStateProps } from './EmptyState';
 export { StatusChip } from './StatusChip';
 export type { StatusChipProps, StatusTone } from './StatusChip';
-export { Pagination, pageCount } from './Pagination';
+export { Pagination, pageCount, useClampPage } from './Pagination';
 export type { PaginationProps } from './Pagination';
 export { SearchBox } from './SearchBox';
 export type { SearchBoxProps } from './SearchBox';
