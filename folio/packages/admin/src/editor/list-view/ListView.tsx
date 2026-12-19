@@ -32,13 +32,14 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react';
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { useT } from '../../app/i18n';
 import { IconButton, Menu, useAnnounce, type MenuEntry } from '../../ui';
 import { iconFor } from '../../ui/icons';
-import { useListDrop, useRowDrag } from '../dnd/hooks';
+import { useListDrop, useRowDrag, type RowDragBinding } from '../dnd/hooks';
 import { moveByOne, moverIds, stepSlot } from '../dnd/move';
 import { useEditor } from '../store/context';
 import type { Editor } from '../store/editor';
@@ -274,13 +275,40 @@ export function ListView({ onClose }: ListViewProps) {
   );
 }
 
+const NO_ROW_DRAG: RowDragBinding = Object.freeze({
+  setItemRef: () => undefined,
+  setActivatorRef: () => undefined,
+  listeners: undefined,
+  describedBy: undefined,
+  isDragging: false,
+});
+
+/** The row's drag binding; RowDragSource provides it. */
+const RowDragContext = createContext<RowDragBinding>(NO_ROW_DRAG);
+
+/**
+ * The row's draggable (`row:<id>`, 12.7), in a component of its own. dnd-kit's context changes several times as a
+ * drag starts and ends, and each change renders every useDraggable again. The row keeps its props and the binding
+ * keeps its identity, so with 250 rows a drag start renders 250 of these, not 250 rows.
+ */
+function RowDragSource({ id, children }: { id: string; children: ReactNode }) {
+  return <RowDragContext value={useRowDrag(id)}>{children}</RowDragContext>;
+}
+
 /** A row and, for an open container, the rows of its children. */
 const ListRow = memo(function ListRow({ id, level }: { id: string; level: number }) {
   const container = useDocState((s) => s.children[id] !== undefined);
-  return container ? <ContainerRow id={id} level={level} /> : <RowItem id={id} level={level} container={false} dropRef={null} />;
+  return (
+    <RowDragSource id={id}>
+      {container ? <ContainerRow id={id} level={level} /> : <RowItem id={id} level={level} container={false} dropRef={null} />}
+    </RowDragSource>
+  );
 });
 
-/** A container's row also registers the container's `lst:` droppable, on the same element as its row. */
+/**
+ * A container's row also registers the container's `lst:` droppable, on the same element as its row. It renders
+ * again with dnd-kit's context; the memoized row below it does not.
+ */
 function ContainerRow({ id, level }: { id: string; level: number }) {
   const dropRef = useListDrop(id);
   return <RowItem id={id} level={level} container dropRef={dropRef} />;
@@ -292,7 +320,7 @@ function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return <Icon className={styles.icon} size={16} aria-hidden="true" focusable="false" />;
 }
 
-function RowItem({
+const RowItem = memo(function RowItem({
   id,
   level,
   container,
@@ -322,7 +350,7 @@ function RowItem({
   const isStop = useStore(local, (s) => s.stop === id);
   const renaming = useStore(local, (s) => s.renaming === id);
   const menuOpen = useStore(local, (s) => s.menu === id);
-  const drag = useRowDrag(id);
+  const drag = useContext(RowDragContext);
   const groupId = useId();
   const line = useRef<HTMLDivElement | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -476,7 +504,7 @@ function RowItem({
       ) : null}
     </li>
   );
-}
+});
 
 /** F2 or the menu's Rename: edits the block's anchor in place. Enter or leaving the field saves, Escape does not. */
 function RenameField({ id, label, onDone }: { id: string; label: string; onDone(): void }) {

@@ -1,5 +1,6 @@
 // EditorDnd on the canvas (PLAN 12.7): the keyboard path from a block's drag handle, a library item lifted with
-// Space, files dropped from the desktop, and "Move to" offering the same places as the keyboard path.
+// Space, files dropped from the desktop, "Move to" offering the same places as the keyboard path, and a pointer
+// drag on a 250-block page that renders the dragged block alone.
 import type { Block } from '@folio/shared/schema';
 import { act, cleanup, createEvent, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +14,7 @@ import { listSlots, effectiveIndex, movingIds } from '../../../src/editor/dnd/sl
 import { EditorProvider } from '../../../src/editor/store';
 import { moveTargets } from '../../../src/editor/toolbar/move-targets';
 import { AnnouncerProvider, LiveRegion } from '../../../src/ui';
-import { TEST_MODULES } from '../canvas/harness';
+import { renders, TEST_MODULES } from '../canvas/harness';
 import { bid, columns, group, makeEditor, para } from '../store/fixtures';
 import { editorI18n } from './catalogs';
 
@@ -210,6 +211,62 @@ describe('files from the desktop', () => {
     const first = (h.s().children['root'] ?? [])[0] as string;
     expect(h.s().byId[first]?.type).toBe('core/image');
     await waitFor(() => expect(h.ui().notices.map((n) => n.key)).toContain('editor.files.upload_failed'));
+  });
+});
+
+describe('a pointer drag on a 250-block page', () => {
+  /** Blocks stacked 40 px high in document order, in a page whose drop area holds them all. */
+  function stacked(order: () => string[]) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const id = this.getAttribute('data-block-id');
+      if (id !== null) return new DOMRect(0, order().indexOf(id) * 40, 800, 40);
+      if (this.classList.contains('fo-content')) return new DOMRect(0, 0, 800, 250 * 40);
+      return new DOMRect(0, 0, 0, 0);
+    });
+  }
+
+  const pointer = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', target: Element | Document, x: number, y: number) =>
+    fireEvent[type](target, { button: 0, isPrimary: true, clientX: x, clientY: y });
+
+  // dnd-kit's context changes several times while a drag starts and ends, and each change renders every
+  // useDraggable and useDroppable again. A block's draggable lives in a small component of its own, so those
+  // renders stop there and the 250 blocks are not rendered with it (PLAN 12.1: drags stay smooth with 250 blocks).
+  it('renders only the dragged block when the drag starts, moves and drops', async () => {
+    const ids = Array.from({ length: 250 }, (_, i) => bid(`n${String(i).padStart(3, '0')}`));
+    renders.clear();
+    const h = renderEditor(ids.map((id, i) => para(id, `Paragraph ${i}`)));
+    stacked(() => [...(h.s().children['root'] ?? [])]);
+    expect(renders.size).toBe(250);
+    const moved = ids[2] as string;
+    act(() => h.ui().setHovered(moved));
+    const handle = document.querySelector(`[data-fo-handle="${moved}"]`) as HTMLElement;
+    expect(handle).not.toBeNull();
+
+    renders.clear();
+    pointer('pointerDown', handle, 10, 100);
+    // Past the 6 px activation distance: the drag starts.
+    pointer('pointerMove', document, 14, 108);
+    await flush(30);
+    expect(h.ui().drag?.source).toEqual({ kind: 'blocks', ids: [moved] });
+    expect(document.querySelector('[data-drag-chip]')).not.toBeNull();
+    // The dragged block renders once, to fade in place; no other block renders.
+    expect([...renders.keys()]).toEqual([moved]);
+
+    renders.clear();
+    for (let y = 120; y <= 230; y += 10) pointer('pointerMove', document, 14, y);
+    await flush(30);
+    const line = document.querySelector('[data-drop-indicator]');
+    expect(line?.getAttribute('data-parent')).toBe('root');
+    expect(line?.getAttribute('data-index')).toBe('6');
+    expect([...renders.keys()]).toEqual([]);
+
+    pointer('pointerUp', document, 14, 230);
+    await flush(30);
+    expect(h.ui().drag).toBeNull();
+    expect((h.s().children['root'] ?? []).indexOf(moved)).toBe(5);
+    // The drop renders the moved block (no longer faded, now selected) and the first block, which hands the
+    // page's one tab stop to the selection. No other block renders.
+    expect([...renders.keys()].sort()).toEqual([ids[0] as string, moved]);
   });
 });
 

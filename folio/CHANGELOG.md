@@ -225,3 +225,11 @@
 - `@playwright/test` is 1.66.1 (Chromium 161, Firefox 162). With 1.63.0, Playwright's Firefox sometimes lost the
   message that a navigation had committed when the page was sent with `Cross-Origin-Opener-Policy: same-origin`,
   so `page.goto` timed out on admin pages such as the editor. Playwright fixed it in 1.64.
+- A drag on a long page no longer renders every block. Each block's `useDraggable` and each container's
+  `useDroppable` run in a small component of their own, and so does each list view row's draggable. A block
+  renders again only when its own state changes. The pointer and touch sensor options are constants, so a drag
+  start no longer gives every block new listeners. A new selection renders only the blocks whose tab stop
+  changes. On the 250 blocks of `e2e/editor/perf.spec.ts`, the slowest pointer move took 63 to 69 ms in Chromium
+  and 121 to 123 ms in Firefox; it now takes 42 to 44 ms and 49 to 53 ms. In full runs with 4 workers, Firefox
+  took 177 to 255 ms (over the 200 ms budget in 2 of 3 runs) and now takes 49 to 79 ms. Two tests in
+  `packages/admin/test/editor` count the renders: one drags a block among 250, and one lifts a list view row.

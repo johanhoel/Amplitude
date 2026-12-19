@@ -1,11 +1,12 @@
 // The list view (PLAN 12.8, 13.11): a WAI-ARIA tree of the blocks, synced with the selection, with collapse,
 // the anchor rename, the row menu (Move up, Move down, Move to), Ctrl+Shift+arrows, and the keyboard drag of
-// 12.7 through the one DndContext.
+// 12.7 through the one DndContext, which renders the lifted row alone among 250.
 import type { Block } from '@folio/shared/schema';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../src/app/i18n';
 import { EditorDnd } from '../../../src/editor/dnd/EditorDnd';
+import { blockLabel } from '../../../src/editor/list-view/labels';
 import { ListView } from '../../../src/editor/list-view/ListView';
 import { EditorProvider } from '../../../src/editor/store';
 import { AnnouncerProvider, LiveRegion } from '../../../src/ui';
@@ -19,7 +20,16 @@ const P3 = bid('p3');
 const G1 = bid('g1');
 const H1 = bid('h1');
 
+// A row calls blockLabel once per render: the spy counts the rows that render.
+vi.mock('../../../src/editor/list-view/labels', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../src/editor/list-view/labels')>();
+  return { ...actual, blockLabel: vi.fn(actual.blockLabel) };
+});
+
 afterEach(() => {
+  // A test that fails in the middle of a keyboard drag leaves it on, and the keyboard sensor listens on the window.
+  // Escape ends it, so the next test starts without it.
+  fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
   cleanup();
 });
 
@@ -246,6 +256,38 @@ describe('ListView', () => {
     expect(h.s().children['root']).toEqual([P3, P1, P2]);
     await flush(80);
     expect(h.polite()).toBe('2 blocks dropped at position 2 of 3 on the page.');
+  });
+
+  // dnd-kit's context changes several times while a drag starts and ends, and each change renders every
+  // useDraggable and useDroppable again. A row's draggable lives in a small component of its own, so the 250 rows
+  // do not render with it.
+  it('renders only the lifted row when a keyboard drag starts, moves and is canceled among 250 rows', async () => {
+    const ids = Array.from({ length: 250 }, (_, i) => bid(`n${String(i).padStart(3, '0')}`));
+    const h = renderList(ids.map((id, i) => para(id, `Paragraph ${i}`)));
+    const lifted = ids[2] as string;
+    const rendered = () => [...new Set(vi.mocked(blockLabel).mock.calls.map((call) => call[2]))];
+    act(() => h.row(lifted).focus());
+    await flush();
+
+    vi.mocked(blockLabel).mockClear();
+    h.key(h.row(lifted), ' ');
+    await flush(80);
+    expect(h.ui().drag?.source).toEqual({ kind: 'blocks', ids: [lifted] });
+    // The lifted row renders to fade in place; no other row renders.
+    expect(rendered()).toEqual([lifted]);
+
+    vi.mocked(blockLabel).mockClear();
+    fireEvent.keyDown(window, { key: 'ArrowDown', code: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'ArrowDown', code: 'ArrowDown' });
+    expect(h.ui().drag?.slot).toEqual({ parentId: 'root', index: 5 });
+    await flush(80);
+    expect(rendered()).toEqual([]);
+
+    fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+    expect(h.ui().drag).toBeNull();
+    await flush(80);
+    expect(rendered()).toEqual([lifted]);
+    expect(h.s().children['root']).toEqual(ids);
   });
 
   it('cancels a keyboard drag with Escape and leaves the blocks where they were', async () => {

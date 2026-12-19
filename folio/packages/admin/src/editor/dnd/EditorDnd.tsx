@@ -40,6 +40,13 @@ import { listSlots, type Dragged, type Slot } from './slots';
 /** Hovering this long over a collapsed list view row opens it, so blocks can be dropped inside (12.7). */
 export const OPEN_ON_HOVER_MS = 600;
 
+/**
+ * The pointer and touch sensors' options (12.7). They are constants: dnd-kit rebuilds every draggable's listeners
+ * when a sensor's options change, and EditorDnd renders again on each drag start and end.
+ */
+const POINTER_OPTIONS = { activationConstraint: { distance: 6 } };
+const TOUCH_OPTIONS = { activationConstraint: { delay: 200, tolerance: 8 } };
+
 /** dnd-kit's own live region stays silent: the announcements go to the shell's polite region instead. */
 const SILENT: Announcements = {
   onDragStart: () => undefined,
@@ -225,8 +232,8 @@ export function EditorDnd({ children, uploadFile = uploadMedia }: EditorDndProps
 
   const keyboardOptions = useMemo<FolioKeyboardOptions>(() => ({ step: (direction) => stepRef.current(direction) }), []);
   const sensors = useSensors(
-    useSensor(FolioPointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(FolioTouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(FolioPointerSensor, POINTER_OPTIONS),
+    useSensor(FolioTouchSensor, TOUCH_OPTIONS),
     useSensor(FolioKeyboardSensor, keyboardOptions),
   );
   const collisionDetection = useMemo(() => folioCollision(() => runtime), [runtime]);

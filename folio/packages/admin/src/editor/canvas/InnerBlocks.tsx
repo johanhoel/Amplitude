@@ -2,7 +2,7 @@
 // (`ctr:<id>`, registered by the dnd module through ShellSlots), a drop area at least 48 px high while the
 // container is empty, and the + appender when the container is empty or holds the selection.
 import { containerOrientation } from '@folio/shared/registry';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { InnerBlocksProps } from '../api';
 import { useEditor } from '../store/context';
 import { getAncestors, selectedIds, useBlock, useChildren, useUiState } from '../store/selectors';
@@ -32,23 +32,32 @@ export interface BlockListProps {
   alwaysAppend?: boolean;
 }
 
+/**
+ * The container's droppable on its drop area, in a component of its own: dnd-kit's context changes several times
+ * as a drag starts and ends, and each change renders every useDroppable again. The list of children does not
+ * render with it.
+ */
+function ContainerDrop({ parentId, element }: { parentId: string; element: HTMLElement | null }) {
+  const { setNodeRef } = useShellSlots().useContainerDrop(parentId);
+  useEffect(() => {
+    setNodeRef(element);
+    return () => setNodeRef(null);
+  }, [setNodeRef, element]);
+  return null;
+}
+
 /** The children of `parentId` with their drop slot and appender. */
 export function BlockList({ parentId, className, orientation, renderAppender = true, dropElement, alwaysAppend }: BlockListProps) {
   const kids = useChildren(parentId);
-  const { useContainerDrop } = useShellSlots();
-  const drop = useContainerDrop(parentId);
   const holdsSelection = useHoldsSelection(parentId);
-  const { setNodeRef } = drop;
+  const [wrapper, setWrapper] = useState<HTMLDivElement | null>(null);
   const wrapped = className !== undefined;
-
-  useEffect(() => {
-    if (!wrapped) setNodeRef(dropElement ?? null);
-  }, [wrapped, setNodeRef, dropElement]);
 
   const empty = kids.length === 0;
   const showAppender = renderAppender && (alwaysAppend || empty || holdsSelection);
   const content = (
     <>
+      <ContainerDrop parentId={parentId} element={wrapped ? wrapper : (dropElement ?? null)} />
       {kids.map((id) => (
         <BlockRenderer key={id} id={id} />
       ))}
@@ -60,7 +69,7 @@ export function BlockList({ parentId, className, orientation, renderAppender = t
   );
   if (!wrapped) return content;
   return (
-    <div ref={setNodeRef} className={className} data-fo-inner={parentId} data-orientation={orientation}>
+    <div ref={setWrapper} className={className} data-fo-inner={parentId} data-orientation={orientation}>
       {content}
     </div>
   );

@@ -1,7 +1,8 @@
 // The editor chrome around each block (PLAN 12.4): BlockShell adds no element to the block's own markup. It hands
 // the Edit `shellProps` (data-block-id, tabIndex, focus, key and pointer handlers, ref, the selected and hovered
 // classes) for its root, and draws the hover chrome (drag handle, add after) and the toolbar anchor in a portal.
-// The dnd module plugs its draggable and droppables in through ShellSlots; without it the slots do nothing.
+// The dnd module plugs its draggable and droppables in through ShellSlots; without it the slots do nothing. The
+// draggable lives in BlockDragSource, a component of its own, so the block does not render with it during a drag.
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core';
 import { autoUpdate, offset, shift, useFloating } from '@floating-ui/react-dom';
 import { GripVertical, Plus } from 'lucide-react';
@@ -43,7 +44,6 @@ export interface BlockDragBinding {
   setActivatorNodeRef(element: HTMLElement | null): void;
   listeners: DraggableSyntheticListeners;
   attributes: DraggableAttributes | Record<string, never>;
-  isDragging: boolean;
 }
 
 /** What the dnd module's useDroppable gives one container (`ctr:<id>`, 12.7). */
@@ -69,7 +69,9 @@ export interface QuickInserterSlotProps {
 
 /**
  * Where the other editor modules plug into the canvas. The hooks are called once per block or container on
- * every render, so each must be the same function for the life of the canvas.
+ * every render, so each must be the same function for the life of the canvas. They run in BlockDragSource and
+ * ContainerDrop, small components that render again whenever dnd-kit's context changes: what they return should
+ * keep its identity across those renders, or the block's handle renders with them.
  */
 export interface ShellSlots {
   useBlockDrag(blockId: string): BlockDragBinding;
@@ -85,7 +87,6 @@ const NO_DRAG: BlockDragBinding = Object.freeze({
   setActivatorNodeRef: () => undefined,
   listeners: undefined,
   attributes: {},
-  isDragging: false,
 });
 const NO_DROP: ContainerDropBinding = Object.freeze({ setNodeRef: () => undefined });
 
@@ -99,6 +100,9 @@ export const ShellSlotsContext = createContext<ShellSlots>(DEFAULT_SLOTS);
 export function useShellSlots(): ShellSlots {
   return useContext(ShellSlotsContext);
 }
+
+/** The block's drag binding, for its handle. BlockDragSource provides it. */
+const BlockDragContext = createContext<BlockDragBinding>(NO_DRAG);
 
 /** The block an edit module renders, and its root element once mounted. RichText and InnerBlocks read it. */
 export const BlockContext = createContext<{ id: string; element: HTMLElement | null } | null>(null);
@@ -250,11 +254,16 @@ export function removeAndSelectNeighbor(editor: Editor, ids: string[]): void {
   else editor.ui.getState().clearSelection();
 }
 
-/** The one block Tab reaches: the selection's anchor, else the first top-level block. */
+/**
+ * The one block Tab reaches: the selection's anchor, else the first top-level block. The selectors give each block
+ * a yes or no, so a new selection renders the blocks whose answer changes, not every block on the page.
+ */
 function useIsTabStop(id: string): boolean {
-  const anchor = useUiState((s) => (s.selection.kind === 'blocks' ? s.selection.anchor : s.selection.kind === 'text' ? s.selection.id : null));
-  const firstRoot = useDocState((s) => s.children.root?.[0] ?? null);
-  return anchor === id || (anchor === null && firstRoot === id);
+  const isFirstRoot = useDocState((s) => s.children.root?.[0] === id);
+  return useUiState((s) => {
+    const anchor = s.selection.kind === 'blocks' ? s.selection.anchor : s.selection.kind === 'text' ? s.selection.id : null;
+    return anchor === id || (anchor === null && isFirstRoot);
+  });
 }
 
 export interface BlockShellState {
@@ -262,21 +271,24 @@ export interface BlockShellState {
   element: HTMLElement | null;
   isSelected: boolean;
   isHovered: boolean;
-  drag: BlockDragBinding;
 }
 
-/** The shell of one block: its shellProps, root element and drag binding. */
+/** True while the block is one of the blocks being dragged: it fades in place (12.7). */
+function useIsDragged(id: string): boolean {
+  return useUiState((s) => s.drag !== null && s.drag.source.kind === 'blocks' && s.drag.source.ids.includes(id));
+}
+
+/** The shell of one block: its shellProps and root element. */
 export function useBlockShell(id: string, type: string | undefined): BlockShellState {
   const editor = useEditor();
   const t = useT();
-  const slots = useShellSlots();
   const isSelected = useIsSelected(id);
   const isHovered = useIsHovered(id);
+  const isDragged = useIsDragged(id);
   const tabStop = useIsTabStop(id);
   const hasError = useDocState((s) => s.serverErrors.some((e) => e.blockId === id));
   const focusSeq = useUiState((s) => (s.focusRequest?.id === id ? s.focusRequest.seq : null));
   const caretSeq = useUiState((s) => (s.caret?.id === id ? s.caret.seq : null));
-  const drag = slots.useBlockDrag(id);
   const [element, setElement] = useState<HTMLElement | null>(null);
 
   const ref = useCallback(
@@ -287,11 +299,6 @@ export function useBlockShell(id: string, type: string | undefined): BlockShellS
     },
     [editor, id],
   );
-
-  const { setNodeRef } = drag;
-  useEffect(() => {
-    setNodeRef(element);
-  }, [setNodeRef, element]);
 
   useEffect(() => {
     // When a field's live editor gives way to static markup the root element is replaced; the request waits
@@ -375,7 +382,7 @@ export function useBlockShell(id: string, type: string | undefined): BlockShellS
     styles.block,
     isSelected ? styles.selected : '',
     isHovered ? styles.hovered : '',
-    drag.isDragging ? styles.dragging : '',
+    isDragged ? styles.dragging : '',
     hasError ? styles.error : '',
   ]
     .filter(Boolean)
@@ -400,13 +407,29 @@ export function useBlockShell(id: string, type: string | undefined): BlockShellS
     [id, label, tabStop, className, hasError, ref, onFocus, onKeyDown, onPointerDown, onPointerEnter, onPointerLeave],
   );
 
-  return { shellProps, element, isSelected, isHovered, drag };
+  return { shellProps, element, isSelected, isHovered };
+}
+
+/**
+ * The block's one draggable (`blk:<id>`, 12.7) on its root element. dnd-kit's context changes several times as a
+ * drag starts and ends, and the dragged block's transform changes on every pointer move; each change renders every
+ * useDraggable again. Here that is this small component: its children (the block's chrome) keep their props and
+ * the binding keeps its identity, so on a 250-block page a drag start renders 250 of these, not 250 blocks.
+ */
+export function BlockDragSource({ id, element, children }: { id: string; element: HTMLElement | null; children: ReactNode }) {
+  const drag = useShellSlots().useBlockDrag(id);
+  const { setNodeRef } = drag;
+  useEffect(() => {
+    setNodeRef(element);
+  }, [setNodeRef, element]);
+  return <BlockDragContext value={drag}>{children}</BlockDragContext>;
 }
 
 /** The six-dot handle: the drag activator, and a button that selects the block. */
-export function DragHandle({ blockId, drag, title }: { blockId: string; drag: BlockDragBinding; title: string }) {
+export function DragHandle({ blockId, title }: { blockId: string; title: string }) {
   const editor = useEditor();
   const t = useT();
+  const drag = useContext(BlockDragContext);
   const { attributes, listeners } = drag;
   const setActivator = useCallback((el: HTMLElement | null) => drag.setActivatorNodeRef(el), [drag]);
   return (
@@ -452,7 +475,7 @@ export function BlockChrome({ id, shell, type }: { id: string; shell: BlockShell
   const setFloating = useCallback((el: HTMLElement | null) => refs.setFloating(el), [refs]);
   if (!visible || element === null || layer === null) return null;
   const title = t(blockTitleKey(editor, type));
-  const handle = <DragHandle blockId={id} drag={shell.drag} title={title} />;
+  const handle = <DragHandle blockId={id} title={title} />;
   if (showToolbar) {
     return createPortal(
       <div data-fo-chrome={id}>

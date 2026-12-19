@@ -31,21 +31,24 @@ function useIsDragged(blockId: string): boolean {
   return useUiState((s) => s.drag !== null && s.drag.source.kind === 'blocks' && s.drag.source.ids.includes(blockId));
 }
 
-/** The canvas draggable of one block (`blk:<id>`); BlockShell puts its activator on the drag handle. */
+/**
+ * The canvas draggable of one block (`blk:<id>`); BlockShell puts its activator on the drag handle. It runs in
+ * BlockDragSource, which renders whenever dnd-kit's context changes: the binding keeps its identity unless the
+ * draggable itself changes, so the handle does not render with it.
+ */
 export function useBlockDrag(blockId: string): BlockDragBinding {
   const t = useT();
   const { setNodeRef, setActivatorNodeRef, listeners, attributes } = useDraggable({
     id: blockDragId(blockId),
     attributes: { roleDescription: t('editor.dnd.role_description') },
   });
-  const isDragging = useIsDragged(blockId);
-  return useMemo(
-    () => ({ setNodeRef, setActivatorNodeRef, listeners, attributes, isDragging }),
-    [setNodeRef, setActivatorNodeRef, listeners, attributes, isDragging],
-  );
+  return useMemo(() => ({ setNodeRef, setActivatorNodeRef, listeners, attributes }), [setNodeRef, setActivatorNodeRef, listeners, attributes]);
 }
 
-/** The canvas droppable of a container or of the page (`ctr:<id>`), covering its children's area. */
+/**
+ * The canvas droppable of a container or of the page (`ctr:<id>`), covering its children's area. It runs in
+ * ContainerDrop, which renders whenever dnd-kit's context changes.
+ */
 export function useContainerDrop(containerId: string): ContainerDropBinding {
   const runtime = useDndRuntime();
   const { setNodeRef } = useDroppable({ id: dropId('canvas', containerId) });
