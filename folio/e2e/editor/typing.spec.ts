@@ -12,6 +12,23 @@ async function press(page: import('@playwright/test').Page, key: string, times =
   for (let i = 0; i < times; i++) await page.keyboard.press(key, { delay: KEY_DELAY });
 }
 
+/**
+ * Puts HTML and plain text on the browser's clipboard with a real Ctrl+C: a one-time copy listener writes them, the
+ * way a word processor fills the clipboard. A ClipboardEvent made in a script can't stand in for the paste:
+ * Firefox ignores its clipboardData and delivers an empty one.
+ */
+async function copyToClipboard(page: import('@playwright/test').Page, data: { html: string; text: string }): Promise<void> {
+  await page.evaluate(({ html, text }) => {
+    const write = (event: ClipboardEvent) => {
+      event.clipboardData?.setData('text/html', html);
+      event.clipboardData?.setData('text/plain', text);
+      event.preventDefault();
+    };
+    document.addEventListener('copy', write, { capture: true, once: true });
+  }, data);
+  await page.keyboard.press('ControlOrMeta+c');
+}
+
 test('Enter splits a paragraph at the caret and Backspace at the start merges it back', async ({ page, seed, admin }) => {
   const post = await seedAndOpen(page, seed, 'Split and merge', doc(paragraph('words', 'BirchBrook'), paragraph('last', 'Last.')));
 
@@ -153,13 +170,9 @@ test('HTML pasted from a word processor becomes a heading, paragraphs and a list
     '<p class="MsoNormal"><span style="font-family:Calibri">Closed on Mondays.</span></p><!--EndFragment--></body></html>',
   ].join('');
 
-  const live = await editText(page, bid('target'));
-  await live.evaluate((el, markup) => {
-    const data = new DataTransfer();
-    data.setData('text/html', markup);
-    data.setData('text/plain', 'Winter opening hours\nWeekdays from seven.\nBread at eight\nSoup at noon\nClosed on Mondays.');
-    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-  }, html);
+  await editText(page, bid('target'));
+  await copyToClipboard(page, { html, text: 'Winter opening hours\nWeekdays from seven.\nBread at eight\nSoup at noon\nClosed on Mondays.' });
+  await page.keyboard.press('ControlOrMeta+v');
 
   await expect(page.locator('[data-fo-canvas] h2')).toHaveText('Winter opening hours');
   await expect(page.locator('[data-fo-canvas] li')).toHaveText(['Bread at eight', 'Soup at noon']);

@@ -218,3 +218,10 @@
   there as a dependency of TipTap's link extension. `engines.node` is `>=22.12 <23`, which vitest 5 and Vite
   need. Only `StaticInline.tsx` may use `dangerouslySetInnerHTML`; the six site block files on the ESLint
   allowlist no longer use it.
+- The editor no longer grows taller than the window when a block is selected. The inspector's hidden radio
+  buttons and switches were placed outside its scrolling, so at 1280 by 720 with a section selected the page was
+  296 px taller than the window. A scroll wheel then moved the whole editor, top bar and all, and a drag near the
+  bottom of the window scrolled the page under the pointer. `e2e/editor/page-height.spec.ts` checks it.
+- `@playwright/test` is 1.66.1 (Chromium 161, Firefox 162). With 1.63.0, Playwright's Firefox sometimes lost the
+  message that a navigation had committed when the page was sent with `Cross-Origin-Opener-Policy: same-origin`,
+  so `page.goto` timed out on admin pages such as the editor. Playwright fixed it in 1.64.

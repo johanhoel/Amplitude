@@ -320,7 +320,7 @@ folio/
   tsconfig.base.json        strict, target ES2023, module and moduleResolution NodeNext, composite
   tsconfig.json             project references to every package and plugin
   vitest.config.ts          test.projects: packages/shared, packages/plugin-api, packages/server, packages/admin, plugins/*
-  playwright.config.ts      @playwright/test 1.63.0 (exact); no webServer: the worker fixture in
+  playwright.config.ts      @playwright/test 1.66.1 (exact); no webServer: the worker fixture in
                             e2e/helpers/server.ts starts one e2e-server.mjs per worker on port 0 (16.3)
   Dockerfile  .dockerignore  docker-compose.yml  docker-compose.staging.yml  .env.example
   README.md  CHANGELOG.md  AGENTS.md  THIRD_PARTY.md (licenses and attribution of files shipped from elsewhere)
@@ -544,7 +544,7 @@ line in this table in the same pull request.
 
 | Package | Dependencies |
 |---|---|
-| root | devDependencies: `typescript ~5.9.3`, `vitest ^5.1`, `@vitest/coverage-v8 ^5.1`, `@playwright/test 1.63.0` (exact), `supertest ^7`, `@axe-core/playwright ^4.14`, `jsdom`, `@testing-library/react ^16`, `eslint ^9`, `typescript-eslint ^8`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@types/*` |
+| root | devDependencies: `typescript ~5.9.3`, `vitest ^5.1`, `@vitest/coverage-v8 ^5.1`, `@playwright/test 1.66.1` (exact), `supertest ^7`, `@axe-core/playwright ^4.14`, `jsdom`, `@testing-library/react ^16`, `eslint ^9`, `typescript-eslint ^8`, `eslint-plugin-react`, `eslint-plugin-react-hooks`, `@types/*` |
 | `@folio/shared` | `zod ^4`, `diff ^9` (jsdiff: word diff for revision compare; ESM, types bundled, no dependencies) |
 | `@folio/server` | `@folio/shared`, `@folio/plugin-api` (the manifest schema and error classes the extension loader uses, and the `PluginApi` types it implements), `express ^5.1`, `better-sqlite3 ^12`, `sharp ^0.35.6`, `nunjucks ^3.2.4`, `sanitize-html ^2.17`, `htmlparser2 ^10`, `zod ^4`, `multer ^2`, `yauzl ^3`, `yazl ^3` (privacy export and site export zips), `semver ^7` |
 | `@folio/admin` (all devDependencies) | `@folio/shared`, `react ^19`, `react-dom ^19`, `vite ^7`, `@vitejs/plugin-react`, `@tiptap/react ^3`, `@tiptap/pm ^3`, `@tiptap/starter-kit ^3`, `@tiptap/extensions ^3` (Placeholder), `@tiptap/suggestion ^3`, `@tiptap/extension-subscript ^3`, `@tiptap/extension-superscript ^3`, `linkifyjs ^4.3` (the link schemes of 4.6 for typed addresses; the one TipTap's link extension uses), `@dnd-kit/core ^6.3`, `@dnd-kit/sortable ^10`, `@dnd-kit/utilities ^3`, `zustand ^5`, `immer ^10`, `@floating-ui/react-dom ^2`, `@tanstack/react-query ^5`, `react-router ^7`, `lucide-react` |
@@ -5623,7 +5623,7 @@ that the three files exist and that `setup.sh` installs them.
 | Unit | vitest (D32) | `packages/*/test/`, `plugins/*/test/` | every push |
 | Server integration | vitest + supertest over a temp data dir (`createTestApp`) | `packages/server/test/` | every push |
 | Admin components and stores | vitest + jsdom + Testing Library | `packages/admin/test/` | every push |
-| End to end | `@playwright/test` 1.63.0, Chromium, plus Firefox for the editor specs | `e2e/` | every push |
+| End to end | `@playwright/test` 1.66.1, Chromium, plus Firefox for the editor specs | `e2e/` | every push |
 | Accessibility | `@axe-core/playwright` plus keyboard, focus and target size checks in Playwright | `e2e/a11y/` | every push, in the `e2e` job; a failure fails CI |
 | Update helper | Python `unittest` with stub `docker`, `git` and `curl` on `PATH` | `installers/tests/folio_update_test.py` | every push touching `folio/` or `installers/` |
 | Screenshots | Playwright, fixed viewport and demo data | `e2e/screenshots/` | on demand and before a release; checked by `check-screenshots.mjs` on every push |

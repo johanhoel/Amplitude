@@ -21,7 +21,10 @@
   min-height: 0;
 }
 
+/* Each panel is positioned, so it is the containing block of what it holds. Otherwise a visually hidden input in
+   the inspector is placed against .body, escapes the panel's scrolling, and makes the page taller than the window. */
 .start {
+  position: relative;
   flex: none;
   display: flex;
   width: 20rem;
@@ -38,6 +41,7 @@
 
 /* The title and the canvas sit on the theme's page color, in the light scheme like the canvas (13.17). */
 .canvasArea {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -53,6 +57,7 @@
 }
 
 .end {
+  position: relative;
   flex: none;
   width: 20rem;
 }

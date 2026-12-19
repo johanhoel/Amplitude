@@ -100,6 +100,16 @@ export async function pointIn(target: Locator, at?: Point | 'top' | 'bottom' | '
   }
 }
 
+/**
+ * Scrolls `target` to the middle of each scroller around it. While the pointer rests in the top or bottom fifth of a
+ * scroller, dnd-kit scrolls it by itself (12.7). The block under a resting pointer then slides away, and the drop
+ * lands one slot off. In the middle, the pointer stays out of those bands. A target at the end of the page stops as
+ * close to the middle as its scroller allows.
+ */
+async function centerInScroller(target: Locator): Promise<void> {
+  await target.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+}
+
 export interface DragOptions {
   /** Where in the target to aim. Default its center. */
   at?: Point | 'top' | 'bottom' | 'start' | 'end';
@@ -120,6 +130,7 @@ export async function pointerDrag(page: Page, from: Locator, to: Locator | Point
   // A first small move passes the 6 px activation distance (12.7), so the drag starts at the handle.
   await page.mouse.move(start.x + 4, start.y + 8, { steps: 2 });
   await expect(dragChip(page)).toBeVisible();
+  if (!isPoint(to)) await centerInScroller(to);
   const end = isPoint(to) ? to : await pointIn(to, opts.at);
   await page.mouse.move(end.x, end.y, { steps: opts.steps ?? DRAG_STEPS });
   if (slot === 'refused') {
