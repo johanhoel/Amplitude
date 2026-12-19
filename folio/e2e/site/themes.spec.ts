@@ -19,12 +19,15 @@ test('the base theme renders every demo view cleanly', async ({ page, folio }) =
   );
   const watch = await watchPage(page, folio.url);
   const views = await demoViews(page);
+  // Lazy images do not hold up the load event. Each view waits until the network is quiet, so its own images are
+  // checked, and the next goto does not cancel them and count the cancelled requests against the next view.
+  await page.waitForLoadState('networkidle');
 
   for (const view of views) {
     await test.step(`${view.name} (${view.path})`, async () => {
       watch.clear();
       outside.length = 0;
-      const response = await page.goto(view.path, { waitUntil: 'load' });
+      const response = await page.goto(view.path, { waitUntil: 'networkidle' });
       expect.soft(response?.status(), `${view.path} status`).toBe(view.status);
       await expect.soft(page.locator('main')).toBeVisible();
       await expect.soft(page.locator('link[rel="stylesheet"]').first()).toBeAttached();
