@@ -2,6 +2,13 @@
 
 Newest changes first.
 
+## 2026-12-22 (2)
+
+- A picture book (13 pages, PDF) and a 3-minute narrated video (MP4) that explain Quorum to a five-year-old:
+  ten computer friends, magic keys, a box with a two-part lock, puzzle pieces in envelopes. Both come from
+  `docs/explainer/scenes.py` through `docs/explainer/make.py`. The voice is espeak-ng with mbrola-us1.
+- New screenshot: `explainer.jpg`.
+
 ## 2026-12-22
 
 - First version (0.1). Ten computers in one process, USB tokens as folders, threshold 5.

@@ -17,6 +17,7 @@ folders standing in for USB sticks. Real networking and smart-card tokens are th
 |---|---|
 | ![Send](docs/screenshots/send.jpg)<br>**Send**: A writes to B. Eight relays each open one share with their token and pass it on; B rebuilds the key | ![Quorum loss](docs/screenshots/quorum-loss.jpg)<br>**Quorum loss**: at 4 of 10 tokens every computer freezes the epoch, and it stays frozen when the tokens come back |
 | ![Rekey](docs/screenshots/rekey.jpg)<br>**Rekey**: every connected token gets a new key, a replayed old packet is dropped, and devices that were away rejoin at the next rekey | ![Collusion](docs/screenshots/collusion.jpg)<br>**Collusion**: five relays pool their shares and the full ciphertext, and still cannot decrypt without B's token |
+| ![Explainer](docs/screenshots/explainer.jpg)<br>**Explainer**: the picture book, page 8 of 13. A 3-minute narrated video tells the same story | |
 
 ## Features
 
@@ -56,6 +57,12 @@ python -m quorum token init /media/usb        # Windows: python -m quorum token 
 python -m quorum token show /media/usb
 ```
 
+For people who are not engineers (or are five), there is a picture book and a narrated video:
+[docs/explainer/quorum-for-kids.pdf](docs/explainer/quorum-for-kids.pdf) and
+[docs/explainer/quorum-for-kids.mp4](docs/explainer/quorum-for-kids.mp4). Both are built from
+`docs/explainer/scenes.py` by `python3 docs/explainer/make.py`, which needs Playwright, ffmpeg and
+espeak-ng with the mbrola-us1 voice.
+
 Tests:
 
 ```bash
@@ -75,6 +82,7 @@ quorum/
   quorum/demo.py      the scenario
   tests/              22 tests
   tools/screenshots.py  regenerates docs/screenshots from the demo
+  docs/explainer/     the picture book and video: scenes.py (drawings and words), make.py (PDF + MP4)
 ```
 
 ### Sending A to B, step by step
