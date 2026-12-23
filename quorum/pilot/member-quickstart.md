@@ -14,7 +14,7 @@ open while you use Quorum. Quorum talks only through it.
 Copy from the kit to the stick:
 
 - Windows: `windows/quorum.exe`
-- macOS: `macos/quorum` (works on Intel and Apple silicon)
+- macOS: `quorum` from the separate `quorum-macos` download (works on Intel and Apple silicon)
 
 ## 3. Set up your stick
 

@@ -29,7 +29,6 @@ jobs:
           - { os: ubuntu-24.04, kit: linux-x64 }
           - { os: ubuntu-24.04-arm, kit: linux-arm64 }
           - { os: windows-latest, kit: windows }
-          - { os: macos-latest, kit: macos }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -49,17 +48,39 @@ jobs:
           cargo build --release
           mkdir -p dist
           case "$RUNNER_OS" in
-            macOS)
-              # one program for Intel and Apple silicon Macs
-              rustup target add x86_64-apple-darwin
-              cargo build --release --target x86_64-apple-darwin
-              lipo -create -output dist/quorum target/release/quorum target/x86_64-apple-darwin/release/quorum ;;
             Windows) cp target/release/quorum.exe dist/ ;;
             *) cp target/release/quorum dist/ ;;
           esac
       - uses: actions/upload-artifact@v4
         with:
           name: quorum-${{ matrix.kit }}
+          path: quorum/rs/dist/
+
+  # Its own job: macOS runners are often short, and the pilot kit should not wait for one.
+  rust-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Tests
+        working-directory: quorum/rs
+        run: cargo test --release
+      - name: Clippy
+        working-directory: quorum/rs
+        run: cargo clippy --release --all-targets -- -D warnings
+      - name: Build one program for Intel and Apple silicon Macs
+        working-directory: quorum/rs
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo build --release
+          cargo build --release --target x86_64-apple-darwin
+          mkdir -p dist
+          lipo -create -output dist/quorum target/release/quorum target/x86_64-apple-darwin/release/quorum
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quorum-macos
           path: quorum/rs/dist/
 
   pilot-kit:
@@ -75,10 +96,11 @@ jobs:
           k=quorum-pilot-kit
           mkdir -p "$k"
           cp quorum/pilot/* quorum/docs/how-it-works.md quorum/docs/relay-boxes.md "$k/"
-          for d in windows macos linux-x64 linux-arm64; do
+          for d in windows linux-x64 linux-arm64; do
             mkdir -p "$k/$d" && cp "bins/quorum-$d/"* "$k/$d/"
           done
-          chmod +x "$k"/*.sh "$k/macos/quorum" "$k"/linux-*/quorum
+          chmod +x "$k"/*.sh "$k"/linux-*/quorum
+          echo "The macOS program is built separately: the quorum-macos download of the same CI run." > "$k/MACOS.txt"
           zip -qr "$k.zip" "$k"
       - uses: actions/upload-artifact@v4
         with:

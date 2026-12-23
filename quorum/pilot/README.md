@@ -9,7 +9,7 @@ using Signal for anything real.
 | File | For |
 |---|---|
 | `windows/quorum.exe` | Members on Windows 10 and 11 (x64) |
-| `macos/quorum` | Members on macOS (Intel and Apple silicon) |
+| `quorum-macos` (separate download) | Members on macOS (Intel and Apple silicon). Built in its own CI job, as GitHub's Mac machines are often busy; see `MACOS.txt` |
 | `linux-x64/quorum` | A PC or VPS as server or relay box |
 | `linux-arm64/quorum` | A Raspberry Pi 4 or 5 (64-bit OS) as server or relay box |
 | `server-setup.sh` | One command sets up the mailbox server behind Tor |
