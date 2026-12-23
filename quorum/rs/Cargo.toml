@@ -1,0 +1,35 @@
+[package]
+name = "quorum"
+version = "0.2.0"
+edition = "2021"
+description = "Threshold-encrypted group messaging: 5 of N hardware keys per message, everything on the stick encrypted behind a start password"
+license = "UNLICENSED"
+publish = false
+
+[[bin]]
+name = "quorum"
+path = "src/main.rs"
+
+[dependencies]
+argon2 = { version = "0.5", features = ["std", "zeroize"] }
+chacha20poly1305 = "0.10"
+ed25519-dalek = { version = "2", features = ["rand_core", "zeroize"] }
+hkdf = "0.12"
+hex = { version = "0.4", features = ["serde"] }
+ml-kem = { version = "0.2", features = ["deterministic"] }
+rand = "0.8"
+rpassword = "7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "1"
+x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
+zeroize = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,101 @@
+//! Who is in the group, at which epoch, with which public keys.
+//!
+//! A roster is valid when every member in it has signed it. Epoch N+1 must
+//! also be signed by at least `threshold` members of epoch N, with the same
+//! identity keys, so nobody can write an epoch of their own.
+
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+use crate::crypto::{sha256_hex, verify, EncPublic};
+use crate::{Error, Result, MAX_MEMBERS};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Member {
+    pub id: String,
+    #[serde(with = "hex::serde")]
+    pub sign_pub: Vec<u8>,
+    pub enc_pub: EncPublic,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Roster {
+    pub group: String,
+    pub epoch: u64,
+    pub threshold: usize,
+    pub members: BTreeMap<String, Member>,
+    #[serde(default)]
+    pub signatures: BTreeMap<String, String>,
+}
+
+#[derive(Serialize)]
+struct Body<'a> {
+    group: &'a str,
+    epoch: u64,
+    threshold: usize,
+    members: &'a BTreeMap<String, Member>,
+}
+
+impl Roster {
+    pub fn new(group: &str, epoch: u64, threshold: usize, members: impl IntoIterator<Item = Member>) -> Self {
+        Roster {
+            group: group.into(),
+            epoch,
+            threshold,
+            members: members.into_iter().map(|m| (m.id.clone(), m)).collect(),
+            signatures: BTreeMap::new(),
+        }
+    }
+
+    /// The signed bytes: everything but the signatures, in a fixed order.
+    pub fn body(&self) -> Vec<u8> {
+        serde_json::to_vec(&Body { group: &self.group, epoch: self.epoch, threshold: self.threshold, members: &self.members })
+            .expect("roster serialises")
+    }
+
+    /// Short form to compare by voice or QR code at the setup meeting.
+    pub fn fingerprint(&self) -> String {
+        sha256_hex(&self.body())[..16].to_string()
+    }
+
+    pub fn add_signature(&mut self, id: &str, sig: &[u8]) {
+        self.signatures.insert(id.into(), hex::encode(sig));
+    }
+
+    pub fn verify(&self, previous: Option<&Roster>) -> Result<()> {
+        let n = self.members.len();
+        if !(1 < self.threshold && self.threshold <= n && n <= MAX_MEMBERS) {
+            return Err(Error::Roster(format!(
+                "epoch {}: {n} members, threshold {}, max {MAX_MEMBERS}",
+                self.epoch, self.threshold
+            )));
+        }
+        let body = self.body();
+        for (id, m) in &self.members {
+            let ok = self
+                .signatures
+                .get(id)
+                .and_then(|s| hex::decode(s).ok())
+                .is_some_and(|sig| verify(&m.sign_pub, &sig, &body));
+            if !ok {
+                return Err(Error::Roster(format!("epoch {}: {id} has not signed", self.epoch)));
+            }
+        }
+        let Some(prev) = previous else { return Ok(()) };
+        if self.group != prev.group || self.epoch != prev.epoch + 1 {
+            return Err(Error::Roster(format!("epoch {} does not follow {}/{}", self.epoch, prev.group, prev.epoch)));
+        }
+        let carried = self
+            .members
+            .iter()
+            .filter(|(id, m)| prev.members.get(*id).is_some_and(|p| p.sign_pub == m.sign_pub))
+            .count();
+        if carried < prev.threshold {
+            return Err(Error::Roster(format!(
+                "epoch {} is signed by {carried} members of epoch {}, needs {}",
+                self.epoch, prev.epoch, prev.threshold
+            )));
+        }
+        Ok(())
+    }
+}
