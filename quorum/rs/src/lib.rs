@@ -8,12 +8,16 @@
 //!   roster   members, epoch, threshold, and the rule for a valid next epoch
 //!   group    freeze below threshold, rekey
 //!   message  send, relay, collect and open one message
+//!   kill     the per-group kill switch
+//!   setup    group setup and new keys, in person, with cards
 //!   vault    the encrypted file on the USB stick
 
 pub mod crypto;
 pub mod group;
+pub mod kill;
 pub mod message;
 pub mod roster;
+pub mod setup;
 pub mod shamir;
 pub mod token;
 pub mod vault;

@@ -52,6 +52,11 @@ impl SoftKeys {
         SoftKeys { sign: random(32), x25519: random(32), mlkem_seed: random(64) }
     }
 
+    /// Same identity key, new encryption keys: what a member brings to the next epoch.
+    pub fn with_new_encryption_keys(&self) -> Self {
+        SoftKeys { sign: self.sign.clone(), x25519: random(32), mlkem_seed: random(64) }
+    }
+
     fn signing(&self) -> ed25519_dalek::SigningKey {
         ed25519_dalek::SigningKey::from_bytes(self.sign.as_slice().try_into().unwrap())
     }

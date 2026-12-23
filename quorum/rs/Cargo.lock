@@ -412,6 +412,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "qrcode"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d68782463e408eb1e668cf6152704bd856c78c5b6417adaee3203d8f4c1fc9ec"
+
+[[package]]
 name = "quorum"
 version = "0.2.0"
 dependencies = [
@@ -420,7 +426,9 @@ dependencies = [
  "ed25519-dalek",
  "hex",
  "hkdf",
+ "libc",
  "ml-kem",
+ "qrcode",
  "rand",
  "rpassword",
  "serde",

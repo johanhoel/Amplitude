@@ -17,6 +17,7 @@ ed25519-dalek = { version = "2", features = ["rand_core", "zeroize"] }
 hkdf = "0.12"
 hex = { version = "0.4", features = ["serde"] }
 ml-kem = { version = "0.2", features = ["deterministic"] }
+qrcode = { version = "0.14", default-features = false }
 rand = "0.8"
 rpassword = "7"
 serde = { version = "1", features = ["derive"] }
@@ -25,6 +26,9 @@ sha2 = "0.10"
 thiserror = "1"
 x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
 zeroize = { version = "1", features = ["derive"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"
