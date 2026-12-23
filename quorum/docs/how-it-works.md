@@ -1,6 +1,6 @@
 # How Quorum works, from start to end
 
-This follows one message through the Rust app (`rs/`, version 0.3): how the
+This follows one message through the Rust app (`rs/`, version 0.4): how the
 group is set up, how A writes to B, how the relays pass it on, how B reads it,
 what happens when someone tampers with any part of it, and how the kill switch
 reaches every stick. File names point at the code that does each step.
@@ -42,9 +42,10 @@ Every member has, per group:
 Groups do not share keys, so two groups on the same stick cannot be linked
 by their keys.
 
-## 1. Setting up the group (in person)
+## 1. Setting up the group
 
-All seven meet with their sticks (`setup.rs`).
+The group can meet in person, or set up remotely (section 10). In person,
+all seven meet with their sticks (`setup.rs`).
 
 1. Each member runs `quorum start <stick>`, types the start password, then
    `card <group-id> card-X.json`. The card holds the member's name and public
@@ -187,7 +188,7 @@ If a member's app hears from fewer than `threshold` members of a group
 (counting itself) after 4 minutes of listening, it freezes that group's
 epoch. A frozen epoch never thaws. Sending and relaying stop.
 
-The way out is a rekey, in person: each member makes a `card` again (new
+The way out is a rekey, remotely with `reinvite` (section 10) or in person: each member makes a `card` again (new
 encryption keys, same identity key), someone runs
 `propose ... --previous <old roster>`, everyone signs and joins. The new
 roster needs signatures from at least `threshold` members of the old epoch.
@@ -253,14 +254,43 @@ drop's .onion address, which is stored encrypted on every stick at setup.
 The drop runs as a Tor hidden service, so its own location is hidden too, and
 members can be anywhere.
 
-Setup is in person today: cards and rosters are files passed around one
-laptop. A remote setup over the same drop, with a one-time invite code to
-find the right mailbox, is planned but not built. It will still need every
-member to compare the roster fingerprint over a second channel (reading it
-aloud on a call, say), because a remote exchange is open to someone swapping
-keys in between.
+Setting up remotely (`remote.rs`):
 
-## 11. What it does not protect against yet
+1. The host runs `invite board 7 5`. The stick makes the host's card and an
+   invite line: the drop's address, the group id and a random 160-bit code,
+   written as 8 groups of 4 letters and digits. The host sends that line to
+   each member over a channel they already trust, such as Signal.
+2. Each member runs `accept <line>`. Their stick makes a card and puts it in
+   the host's setup mailbox. The mailbox id and the encryption key both come
+   from the code, so the server cannot read the card, cannot add one, and
+   cannot link the setup to the group's later mailboxes.
+3. The host runs `setup`. Once every card is in, the stick builds the roster
+   and shows it with the fingerprint.
+4. Everyone gets on a call. The host reads the fingerprint and every name
+   aloud. Each member runs `setup`, sees the same roster, and types `yes`
+   only if it matches. The signatures go back to the host.
+5. The host's `setup` collects every signature, joins, and sends the signed
+   roster to all. Each member's `setup` checks every signature and joins.
+
+The voice check is what makes this safe. Someone who stole the invite line
+could send a card, but their name shows up in the roster everyone reads. A
+dishonest host could give members different rosters, but then the
+fingerprints differ on the call.
+
+`reinvite <group> <members> <threshold>` runs the same steps for new keys, so
+a frozen group can recover without meeting. A member who was left out of an
+earlier key round cannot rejoin yet.
+
+## 11. Relay boxes
+
+A relay box is an always-on machine with its own stick, in the roster with
+the role `relay`. It heartbeats and relays like any member, so fewer people
+need to be online: with 3 boxes and threshold 5, any 4 people can send. It
+cannot send, receive or kill, and its signature does not count towards a new
+epoch. A seized box gives away one share per message it relayed, which
+reveals nothing. `relay-boxes.md` has the details.
+
+## 12. What it does not protect against yet
 
 - It has not been audited. Until it is, use Signal for anything real.
 - The server sees which mailboxes are used together and when. Tor hides who

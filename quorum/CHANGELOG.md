@@ -2,6 +2,22 @@
 
 Newest changes first.
 
+## 2026-12-23 (3)
+
+- Rust app 0.4. Remote group setup: `invite <name> <members> <threshold>` prints one line (mailbox
+  server, group id, a 160-bit code in 8 groups of 4 characters). Members `accept` it; `setup` moves
+  each step on and shows the roster to compare by voice. Setup traffic is encrypted under the code and
+  padded like everything else. `reinvite` gives an existing (or frozen) group new keys the same way.
+- Relay boxes: `init --relay` and `quorum run`. A box relays and counts as online but cannot send,
+  receive or kill, and does not count towards a new epoch. Rosters must have fewer boxes than the
+  threshold. `docs/relay-boxes.md` covers the trade-offs, costs and where to put them.
+- Pilot kit in `pilot/`: `server-setup.sh` (mailbox server as a systemd service behind a Tor onion
+  address), `relay-box-setup.sh` (relay box with SSH over Tor for unlocking), a member quickstart and
+  a test plan. CI now also builds for Raspberry Pi (Linux arm64) and one macOS program for Intel and
+  Apple silicon, and packs everything into one `quorum-pilot-kit` download.
+- 56 Rust tests.
+- New screenshot: `remote.jpg`.
+
 ## 2026-12-23 (2)
 
 - Rust app 0.3. Kill switch per group: `kill <group>` signs an order, wipes the group on this stick,

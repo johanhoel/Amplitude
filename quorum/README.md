@@ -9,14 +9,16 @@ its own token. If fewer than 5 tokens are connected, the group freezes its keys,
 again until every connected token has been given a new key.
 
 There are two versions side by side. `quorum/` (Python, 0.1) is the working model: ten computers in
-one process, folders standing in for USB sticks. `rs/` (Rust, 0.3) is the real app for Windows and
+one process, folders standing in for USB sticks. `rs/` (Rust, 0.4) is the real app for Windows and
 macOS. It runs from each member's USB stick, stores everything there encrypted behind a start password
 and an optional YubiKey, talks to the other members only through a mailbox server on Tor, and has a
-kill switch per group and a duress password. Its encryption also holds against future quantum
+kill switch per group and a duress password. Groups can be set up in person or remotely, and relay
+boxes (always-on machines) keep a group able to send when most laptops are closed. Its encryption also holds against future quantum
 computers. Phones, a desktop interface and an external audit are still to come; see Notes.
 
 [docs/how-it-works.md](docs/how-it-works.md) follows one message from setup to reading, with every
-tampering case and the kill switch.
+tampering case and the kill switch. [docs/relay-boxes.md](docs/relay-boxes.md) covers relay boxes,
+and [pilot/](pilot/README.md) is a kit for a two-week trial.
 
 ## Screenshots
 
@@ -27,6 +29,7 @@ tampering case and the kill switch.
 | ![Explainer](docs/screenshots/explainer.jpg)<br>**Explainer**: the picture book, page 8 of 13. A 3-minute narrated video tells the same story | ![Stick](docs/screenshots/stick-start.jpg)<br>**Stick**: the Rust app sets up a stick, refuses a wrong start password, unlocks with the right one and locks again |
 | ![Setup](docs/screenshots/setup.jpg)<br>**Setup**: seven members meet, write cards, check one roster fingerprint (also as a QR code), sign and join | ![Message](docs/screenshots/message.jpg)<br>**Message**: A sends to B over the mailbox server; relay C passes its share on without seeing the text; B reads it |
 | ![Kill](docs/screenshots/kill.jpg)<br>**Kill switch**: C kills the group; A and B wipe it on their next sync and keep only a tombstone | ![Duress](docs/screenshots/duress.jpg)<br>**Duress**: D unlocks with the duress password and gets an empty stick; the real password no longer opens anything |
+| ![Remote](docs/screenshots/remote.jpg)<br>**Remote setup and a relay box**: A invites, B accepts, both check the same fingerprint; the unattended box passes a share on to B | |
 
 ## Features
 
@@ -54,6 +57,12 @@ tampering case and the kill switch.
 - Rust app: a duress password. Unlocking with it empties the stick and looks like a normal unlock.
 - Rust app: members talk only to a mailbox server reached as a Tor .onion address. Every frame is
   16 KiB, sealed to its recipient and padded with random bytes.
+- Rust app: remote setup. The host's `invite` prints one line; members `accept` it and the cards,
+  roster and signatures travel through the mailbox server, encrypted under the invite code. Everyone
+  still compares the roster fingerprint by voice before signing. `reinvite` gives a frozen group new keys.
+- Rust app: relay boxes (`init --relay`, `quorum run`). A box relays and counts as online but cannot
+  send, receive or kill, and does not count towards a new epoch. With 3 boxes and threshold 5, any 4
+  people can talk.
 - Rust app: a relay that lies about its share, a replayed frame or a malformed header cannot block or
   repeat a message, or crash the app.
 
@@ -111,6 +120,30 @@ HiddenServicePort 7000 127.0.0.1:7000
 
 After restarting Tor, `/var/lib/tor/quorum/hostname` holds the .onion address. Every member needs Tor
 running (the tor service on port 9050, or Tor Browser on 9150).
+
+### Setting up a group remotely
+
+```
+A> set drop <address>.onion:7000
+A> invite board 7 5                  # prints an invite line; send it to each member over Signal
+B> accept <the invite line>          # every member
+A> setup                             # when all cards are in: shows the roster and fingerprint
+B> setup                             # everyone compares the fingerprint on a call, types yes
+A> setup                             # host joins once every signature is in
+B> setup                             # everyone joins
+```
+
+After a freeze, `reinvite <group> <members> <threshold>` runs the same steps for new keys.
+
+### A relay box
+
+```
+quorum init /media/quorum --name box1 --relay
+quorum run /media/quorum             # asks the start password once, then relays until stopped
+```
+
+`pilot/relay-box-setup.sh` sets up a Raspberry Pi or Linux machine for this, with SSH over Tor for
+unlocking after a reboot. A roster must have fewer boxes than its threshold.
 
 ### Setting up a group (in person)
 
@@ -192,8 +225,10 @@ quorum/
   rs/src/wire.rs      Rust: 16 KiB sealed frames
   rs/src/server.rs    Rust: the mailbox server
   rs/src/net.rs       Rust: Tor SOCKS5, heartbeats, sync, relaying, kill delivery
+  rs/src/remote.rs    Rust: invite, accept, setup over the mailbox server
   rs/src/main.rs      Rust: the quorum program
-  rs/tests/           Rust: 50 tests (protocol, vault, network over localhost, ykman)
+  rs/tests/           Rust: 56 tests (protocol, vault, network and remote setup over localhost, ykman)
+  pilot/              the pilot kit: server and relay box setup scripts, member quickstart, test plan
   tools/screenshots.py       regenerates the Python screenshots from the demo
   tools/live_screenshots.py  runs seven sticks and a mailbox server, writes the Rust screenshots
   docs/explainer/     the picture book and video: scenes.py (drawings and words), make.py (PDF + MP4)
@@ -233,6 +268,10 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
 | `this stick already signed another roster for epoch N` | Two different rosters were proposed for the same epoch. Agree on one; this stick signs only that. |
 | `kill order for old epoch` | The order came from an epoch this stick has moved past. Kill orders must come from a current member. |
 | `the mailbox server is out of reach` after `kill` | The order is kept on the stick and sent at the next sync. |
+| `setup` keeps saying `waiting, 3 of 7 cards` | Not everyone has run `accept` yet, or one typed the line wrong (it must be the whole line). |
+| `the invite for ... has expired` | Invites last 7 days. `setup-cancel <group>` and invite again. |
+| `... relay boxes for threshold ...` | A roster needs fewer relay boxes than its threshold. |
+| `... is a relay box and cannot receive messages` | Send to a person; boxes only relay. |
 | `wrong PIN` / `token is locked` | Unlock the token again; pulling the stick drops its keys from memory. |
 
 ## Notes
@@ -254,6 +293,7 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
   who the members are.
 - A 10-member group at threshold 5 could split into two halves that each sign a different next
   epoch; each stick signs only one roster per epoch, and a threshold of 6 rules it out.
+- Rosters gained member roles in 0.4; 0.3 sticks open fine, and their groups keep working.
 - The Rust file format changed in 0.3 (vault v4 duress slot, roster chaining). Sticks made with 0.2
   must be set up again.
 - The FileToken keeps keys in a file on the stick, sealed with the PIN. Someone with the stick and the
@@ -261,8 +301,9 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
   chip) keeps them from ever leaving the hardware. `token.py` is the interface to replace:
   `present`, `sign`, `dh`, `rotate`.
 - Python cannot reliably wipe memory, so a rotated key can linger in RAM until the process exits.
-- Roadmap, in order: remote group setup over the mailbox server (invite code plus a fingerprint check
-  by voice), relay boxes (an always-on machine per member with its key plugged in), Nitrokey and
+- A member left out of a key round cannot rejoin that group yet, remotely or in person; start a new
+  group for them.
+- Roadmap, in order: the pilot (see `pilot/`), a remote-unlock helper for relay boxes, Nitrokey and
   on-chip Ed25519/X25519 keys, MLS (RFC 9420) for group chats, a desktop app with a proper interface,
   then iOS and Android from the same Rust core, then an external audit.
 - Licence: none chosen yet.

@@ -14,6 +14,10 @@
 //! 5. With every signature in, the host's stick joins and sends the signed
 //!    roster to everyone, whose sticks check every signature and join.
 //!
+//! The same steps move an existing group to new keys (`rehost`): cards carry
+//! fresh encryption keys for epoch N+1, and the new roster needs signatures
+//! from `threshold` people of epoch N, exactly as in person.
+//!
 //! Every setup frame is encrypted under a key from the invite secret and
 //! padded to 16 KiB like all other traffic, so the server cannot read or add
 //! to a setup, and its mailboxes cannot be linked to the group's later ones.
@@ -134,6 +138,9 @@ pub struct PendingSetup {
     /// "cards" | "review" | "signatures" (host); "proposal" | "review" | "final" (member)
     pub stage: String,
     pub created: u64,
+    /// The epoch being set up: 1 for a new group, N+1 for new keys.
+    #[serde(default = "one")]
+    pub epoch: u64,
     /// Parts of messages that arrived in several frames: id -> (parts, total).
     #[serde(default)]
     pub parts: BTreeMap<String, (BTreeMap<u8, String>, u8)>,
@@ -209,6 +216,10 @@ fn fetch(c: &mut Conn, inv: &Invite, mb: &Mailbox, p: &mut PendingSetup) -> Resu
     Ok(out)
 }
 
+fn one() -> u64 {
+    1
+}
+
 fn my_sign_pub(v: &Vault, group: &str) -> Result<Vec<u8>> {
     SoftToken::new(v.group(group)?.keys.clone()).sign_public()
 }
@@ -218,8 +229,29 @@ pub fn host(v: &mut Vault, drop: &str, name: &str, members: usize, threshold: us
     if !(2..=crate::MAX_MEMBERS).contains(&members) || !(2..=members).contains(&threshold) {
         return Err(Error::Roster(format!("{members} members with threshold {threshold}: need 2 to {} members, threshold 2 to members", crate::MAX_MEMBERS)));
     }
-    let group = setup::group_id(name);
+    start_host(v, drop, &setup::group_id(name), members, threshold)
+}
+
+/// Move an existing group to new keys over the mailbox server, after a
+/// freeze or as routine. Only members of the current epoch can take part;
+/// one left out of an earlier epoch needs a new group for now.
+pub fn rehost(v: &mut Vault, drop: &str, group: &str, members: usize, threshold: usize) -> Result<Invite> {
+    if v.group(group)?.state.roster.is_none() {
+        return Err(Error::Roster(format!("{group} has no roster yet; use invite for a new group")));
+    }
+    if !(2..=crate::MAX_MEMBERS).contains(&members) || !(2..=members).contains(&threshold) {
+        return Err(Error::Roster(format!("{members} members with threshold {threshold}")));
+    }
+    start_host(v, drop, group, members, threshold)
+}
+
+fn start_host(v: &mut Vault, drop: &str, group: &str, members: usize, threshold: usize) -> Result<Invite> {
+    if v.state.setups.contains_key(group) {
+        return Err(Error::Roster(format!("a setup for {group} is already running; 'setup-cancel {group}' first")));
+    }
+    let group = group.to_string();
     let card = setup::make_card(v, &group)?;
+    let epoch = card.epoch;
     let inv = Invite::new(drop, &group);
     v.state.setups.insert(
         group,
@@ -232,6 +264,7 @@ pub fn host(v: &mut Vault, drop: &str, name: &str, members: usize, threshold: us
             roster: None,
             stage: "cards".into(),
             created: now(),
+            epoch,
             parts: BTreeMap::new(),
         },
     );
@@ -242,10 +275,12 @@ pub fn host(v: &mut Vault, drop: &str, name: &str, members: usize, threshold: us
 /// Join a group from an invite line: make a card and send it to the host.
 pub fn accept(v: &mut Vault, ep: &Endpoint, line: &str) -> Result<String> {
     let inv = Invite::parse(line)?;
-    if v.state.groups.get(&inv.group).is_some_and(|g| g.state.roster.is_some()) {
-        return Err(Error::Roster(format!("this stick is already in {}", inv.group)));
+    if v.state.setups.contains_key(&inv.group) {
+        return Err(Error::Roster(format!("a setup for {} is already running on this stick", inv.group)));
     }
+    // a new group, or new keys for one this stick is in (or was left out of)
     let card = setup::make_card(v, &inv.group)?;
+    let epoch = card.epoch;
     let mut c = Conn::open(ep)?;
     put(&mut c, &inv, &inv.host_box(), &SetupMsg::Card(card))?;
     c.cover()?;
@@ -260,6 +295,7 @@ pub fn accept(v: &mut Vault, ep: &Endpoint, line: &str) -> Result<String> {
             roster: None,
             stage: "proposal".into(),
             created: now(),
+            epoch,
             parts: BTreeMap::new(),
         },
     );
@@ -286,12 +322,13 @@ pub fn step(v: &mut Vault, ep: &Endpoint, group: &str) -> Result<Status> {
                 for m in msgs {
                     let SetupMsg::Card(card) = m else { continue };
                     let fresh = !p.cards.iter().any(|x| x.member == card.member || x.sign_pub == card.sign_pub);
-                    if card.group == group && card.epoch == 1 && fresh && p.cards.len() < p.expect {
+                    if card.group == group && card.epoch == p.epoch && fresh && p.cards.len() < p.expect {
                         p.cards.push(card);
                     }
                 }
                 if p.cards.len() == p.expect {
-                    p.roster = Some(setup::propose(&p.cards, p.threshold, None)?);
+                    let previous = v.group(group)?.state.roster.clone();
+                    p.roster = Some(setup::propose(&p.cards, p.threshold, previous.as_ref())?);
                     p.stage = "review".into();
                     Status::Review(p.roster.clone().unwrap())
                 } else {
@@ -333,7 +370,7 @@ pub fn step(v: &mut Vault, ep: &Endpoint, group: &str) -> Result<Status> {
         let msgs = fetch(&mut c, &inv, &inv.member_box(&mine), &mut p)?;
         for m in msgs {
             match (p.stage.as_str(), m) {
-                ("proposal", SetupMsg::Proposal(r)) if r.group == group => {
+                ("proposal", SetupMsg::Proposal(r)) if r.group == group && r.epoch == p.epoch => {
                     p.roster = Some(r);
                     p.stage = "review".into();
                 }

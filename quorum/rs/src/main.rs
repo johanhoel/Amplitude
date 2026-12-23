@@ -37,6 +37,7 @@ const HELP: &str = "\
   invite <name> <members> <threshold>  start a group over the mailbox server; prints an invite line
   accept <invite line>        join a group from an invite line
   setup [group]               move a remote setup on; shows the roster to check by voice
+  reinvite <group> <members> <threshold>  new keys for a group over the mailbox server (after a freeze)
   setup-cancel <group>        drop a remote setup
   card <group> <file>         write this member's card for a group (new group or next keys)
   sign <roster-file>          check and sign a proposed roster
@@ -450,6 +451,16 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
             println!("  over a channel you already trust (in person, Signal, paper). It is good for 7 days:\n");
             println!("  {line}\n{}", qr(&line));
             println!("  Then 'setup' shows how many have answered.");
+        }
+        ["reinvite", group, members, threshold] => {
+            let drop = v.state.settings.get("drop").cloned().ok_or_else(|| Error::Send("set the mailbox server first: 'set drop <onion:port>'".into()))?;
+            let (Ok(m), Ok(t)) = (members.parse(), threshold.parse()) else {
+                return Err(Error::Roster("reinvite <group> <members> <threshold>".into()));
+            };
+            let inv = remote::rehost(v, &drop, group, m, t)?;
+            let line = inv.line();
+            println!("  new keys for {group}: {m} members, threshold {t}. Send this line to each member who stays:\n");
+            println!("  {line}\n{}", qr(&line));
         }
         ["accept", rest @ ..] if rest.len() == 3 => {
             let inv = remote::Invite::parse(&rest.join(" "))?;

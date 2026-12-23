@@ -189,3 +189,52 @@ fn relay_boxes_relay_but_cannot_receive_send_kill_or_rekey() {
     let three_boxes: Vec<_> = [0usize, 1, 2, 5, 6, 7].iter().map(|&i| quorum::setup::make_card(&mut open(&w.sticks[i]), &g).unwrap()).collect();
     assert!(quorum::setup::propose(&three_boxes, 3, Some(&r)).is_err());
 }
+
+#[test]
+fn a_frozen_group_gets_new_keys_without_meeting() {
+    let w = world(&["A", "B", "C", "D", "E", "F", "G"], &[]);
+    let g = remote_setup(&w, 5);
+    for p in &w.sticks {
+        let mut v = open(p);
+        v.group_mut(&g).unwrap().state.frozen = true; // as after too few were online
+        v.save().unwrap();
+    }
+    // six of seven take part (G is away), so the threshold drops to 4 to leave enough relays
+    let inv = remote::rehost(&mut open(&w.sticks[0]), "drop", &g, 6, 4).unwrap();
+    let line = inv.line();
+    for p in &w.sticks[1..6] {
+        remote::accept(&mut open(p), &w.ep, &line).unwrap();
+    }
+    let mut host = open(&w.sticks[0]);
+    let Status::Review(r) = remote::step(&mut host, &w.ep, &g).unwrap() else { panic!() };
+    assert_eq!(r.epoch, 2);
+    remote::approve(&mut host, &w.ep, &g).unwrap();
+    drop(host);
+    for p in &w.sticks[1..6] {
+        let mut v = open(p);
+        assert!(matches!(remote::step(&mut v, &w.ep, &g).unwrap(), Status::Review(_)));
+        remote::approve(&mut v, &w.ep, &g).unwrap();
+    }
+    assert!(matches!(remote::step(&mut open(&w.sticks[0]), &w.ep, &g).unwrap(), Status::Done(_)));
+    for p in &w.sticks[1..6] {
+        assert!(matches!(remote::step(&mut open(p), &w.ep, &g).unwrap(), Status::Done(_)));
+    }
+    for p in &w.sticks[..6] {
+        let v = open(p);
+        let st = &v.group(&g).unwrap().state;
+        assert_eq!(st.roster.as_ref().unwrap().epoch, 2);
+        assert!(!st.frozen, "the new epoch is not frozen");
+    }
+    let mut nodes: Vec<Node> = (0..6).map(|i| online_node(&w, i)).collect();
+    for (i, n) in nodes.iter_mut().enumerate() {
+        n.sync(&mut open(&w.sticks[i])).unwrap();
+    }
+    nodes[0].send(&open(&w.sticks[0]), &g, "B", "epoch two").unwrap();
+    let mut got = vec![];
+    for _ in 0..3 {
+        for (i, n) in nodes.iter_mut().enumerate() {
+            got.extend(n.sync(&mut open(&w.sticks[i])).unwrap());
+        }
+    }
+    assert!(got.iter().any(|e| matches!(e, Event::Message { text, .. } if text == "epoch two")));
+}
