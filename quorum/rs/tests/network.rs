@@ -118,8 +118,8 @@ fn kill_order_over_the_wire() {
     w.nodes[2].broadcast_kill(&order, &roster, "C").unwrap();
     let events = w.sync(&[0, 1, 3, 4, 5]);
     assert_eq!(events.iter().filter(|(_, e)| matches!(e, Event::Killed { .. })).count(), 5);
-    for i in 0..6 {
-        let v = open(&w.sticks[i]);
+    for (i, stick) in w.sticks.iter().enumerate().take(6) {
+        let v = open(stick);
         assert!(v.is_dead(&g), "stick {i} still has the group");
         assert!(!v.state.groups.contains_key(&g));
     }
