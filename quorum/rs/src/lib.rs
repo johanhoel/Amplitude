@@ -11,16 +11,22 @@
 //!   kill     the per-group kill switch
 //!   setup    group setup and new keys, in person, with cards
 //!   vault    the encrypted file on the USB stick
+//!   wire     packets and 16 KiB frames
+//!   server   the mailbox server ("drop"), run behind a Tor onion service
+//!   net      Tor SOCKS client and the node: send, relay, collect, heartbeats, freeze, kill
 
 pub mod crypto;
 pub mod group;
 pub mod kill;
 pub mod message;
+pub mod net;
 pub mod roster;
+pub mod server;
 pub mod setup;
 pub mod shamir;
 pub mod token;
 pub mod vault;
+pub mod wire;
 
 pub const MAX_MEMBERS: usize = 10;
 pub const DEFAULT_THRESHOLD: usize = 5;

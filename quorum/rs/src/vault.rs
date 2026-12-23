@@ -119,11 +119,14 @@ pub struct VaultState {
     pub member: String,
     pub groups: BTreeMap<String, GroupEntry>,
     pub tombstones: BTreeMap<String, Tombstone>,
+    /// drop (the mailbox server's .onion:port) and socks (Tor's SOCKS port), kept encrypted with the rest.
+    #[serde(default)]
+    pub settings: BTreeMap<String, String>,
 }
 
 impl VaultState {
     pub fn new(member: &str) -> Self {
-        VaultState { member: member.into(), groups: BTreeMap::new(), tombstones: BTreeMap::new() }
+        VaultState { member: member.into(), groups: BTreeMap::new(), tombstones: BTreeMap::new(), settings: BTreeMap::new() }
     }
 }
 

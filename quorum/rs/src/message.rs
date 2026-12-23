@@ -220,6 +220,11 @@ impl Collector {
         Ok(())
     }
 
+    /// The sender, once a share (and with it the signed header) has arrived.
+    pub fn sender(&self) -> Option<&str> {
+        self.header.as_ref().map(|h| h.from.as_str())
+    }
+
     pub fn add_chunk(&mut self, index: usize, data: Vec<u8>) {
         self.loose.push((index, data));
     }

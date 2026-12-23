@@ -4,10 +4,17 @@
 //!   quorum group-id <name>                       a new group id, e.g. board-3f9a2c1e
 //!   quorum propose <out> --threshold N <card>... [--previous <roster>]
 //!   quorum start <stick>                         unlock, then a prompt (type 'help')
+//!   quorum drop --listen 127.0.0.1:7000          run the mailbox server (put it behind a Tor onion service)
 
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use rand::Rng;
+
+use quorum::net::{Endpoint, Event, Node};
 
 use quorum::kill::KillOrder;
 use quorum::roster::Roster;
@@ -17,13 +24,19 @@ use quorum::vault::{Kdf, Vault, VaultState, MIN_PASSWORD};
 use quorum::Error;
 
 const HELP: &str = "\
+  set drop <onion:port>       the group's mailbox server (stored encrypted on the stick)
+  set socks <host:port>       Tor's SOCKS port (default 127.0.0.1:9050; Tor Browser uses 9150)
+  connect                     go online: heartbeats, relaying and fetching every 15-25 s
+  send <group> <member> <text>  send a message (needs 5 of N online)
+  online <group>              who has been heard from in the last 3 minutes
+  sync                        fetch now
   groups                      the groups on this stick
   card <group> <file>         write this member's card for a group (new group or next keys)
   sign <roster-file>          check and sign a proposed roster
   join <roster-file>          install a fully signed roster
   inbox <group>               received messages
   id <group>                  this member's public keys in a group
-  kill <group> <order-file>   KILL SWITCH: wipe the group here and write the order for the others
+  kill <group> [order-file]   KILL SWITCH: wipe the group here and send the order to every member
   apply-kill <order-file>     a kill order from another member: wipe that group
   duress                      set a duress password (opening with it empties the stick)
   passwd                      change the start password
@@ -33,7 +46,8 @@ const HELP: &str = "\
 fn usage() -> ExitCode {
     eprintln!(
         "usage:\n  quorum init <stick> --name <member>\n  quorum group-id <name>\n  \
-         quorum propose <out> --threshold <n> <card>... [--previous <roster>]\n  quorum start <stick>"
+         quorum propose <out> --threshold <n> <card>... [--previous <roster>]\n  quorum start <stick>\n  \
+         quorum drop --listen <127.0.0.1:port>"
     );
     ExitCode::from(2)
 }
@@ -95,6 +109,7 @@ fn main() -> ExitCode {
         }
         Some("propose") if args.len() >= 5 => propose(&args[1..]),
         Some("start") if args.len() == 2 => start(PathBuf::from(&args[1])),
+        Some("drop") if args.len() == 3 && args[1] == "--listen" => drop_server(&args[2]),
         _ => return usage(),
     };
     match r {
@@ -141,13 +156,39 @@ fn propose(args: &[String]) -> Result<(), Error> {
     Ok(())
 }
 
+fn drop_server(listen: &str) -> Result<(), Error> {
+    if !listen.starts_with("127.0.0.1:") && !listen.starts_with("[::1]:") {
+        eprintln!("warning: listening on {listen}, not localhost. Members' IP addresses will reach this machine.");
+    }
+    let l = std::net::TcpListener::bind(listen)?;
+    println!("Mailbox server on {listen}. Frames are kept in memory for 14 days. Ctrl+C stops it.");
+    quorum::server::serve(l, Arc::new(Mutex::new(quorum::server::Store::default())));
+    Ok(())
+}
+
+struct App {
+    vault: Arc<Mutex<Vault>>,
+    node: Option<Arc<Mutex<Node>>>,
+}
+
+fn show(events: &[Event]) {
+    for e in events {
+        match e {
+            Event::Message { group, from, text } => println!("\n  [{group}] {from}: {text}"),
+            Event::Killed { group, by } => println!("\n  [{group}] KILLED by {by}: wiped on this stick"),
+            Event::Frozen { group, online } => println!("\n  [{group}] FROZEN: only {online} members online. Rekey in person."),
+            Event::Relayed { .. } | Event::Rejected(_) => {}
+        }
+    }
+}
+
 fn start(stick: PathBuf) -> Result<(), Error> {
     let pw = ask("Start password: ")?;
     println!("Unlocking...");
-    let mut v = match Vault::open(&stick, &pw, None, Kdf::STRONG) {
+    let v = match Vault::open(&stick, &pw, None, Kdf::STRONG) {
         Ok((v, _)) => v, // a duress unlock looks exactly like a normal one
         Err(Error::WrongPassword) => {
-            std::thread::sleep(std::time::Duration::from_secs(2));
+            std::thread::sleep(Duration::from_secs(2));
             return Err(Error::WrongPassword);
         }
         Err(e) => return Err(e),
@@ -155,9 +196,11 @@ fn start(stick: PathBuf) -> Result<(), Error> {
     drop(pw);
     println!("Unlocked. Member {}, {} groups.", v.state.member, v.state.groups.len());
     println!("Type 'help' for commands. 'lock' wipes the keys from memory and quits.");
+    let member = v.state.member.clone();
+    let mut app = App { vault: Arc::new(Mutex::new(v)), node: None };
     let stdin = io::stdin();
     loop {
-        print!("{}> ", v.state.member);
+        print!("{member}> ");
         io::stdout().flush()?;
         let mut line = String::new();
         if stdin.lock().read_line(&mut line)? == 0 {
@@ -173,26 +216,122 @@ fn start(stick: PathBuf) -> Result<(), Error> {
         if words[0] == "wipe" {
             let typed = ask("  This destroys every key and message on this stick. Type WIPE to go on: ")?;
             if typed.as_str() == "WIPE" {
-                v.wipe()?;
+                app.node = None;
+                let v = Arc::try_unwrap(app.vault).map_err(|_| Error::Vault("still syncing, try again".into()))?;
+                v.into_inner().unwrap().wipe()?;
                 println!("Wiped. The stick is empty.");
                 return Ok(());
             }
             println!("  not wiped");
             continue;
         }
-        if let Err(e) = command(&mut v, &words) {
+        if let Err(e) = command(&mut app, &words, &line) {
             println!("  {e}");
         }
     }
-    v.save()?;
-    drop(v);
+    app.vault.lock().unwrap().save()?;
     println!("Locked.");
     Ok(())
 }
 
-fn command(v: &mut Vault, w: &[&str]) -> Result<(), Error> {
+fn endpoint(v: &Vault) -> Result<Endpoint, Error> {
+    let drop = v.state.settings.get("drop").ok_or_else(|| Error::Send("no mailbox server yet: 'set drop <onion:port>'".into()))?;
+    Endpoint::parse(drop, v.state.settings.get("socks").map(String::as_str))
+}
+
+fn connect(app: &mut App) -> Result<(), Error> {
+    if app.node.is_some() {
+        println!("  already online");
+        return Ok(());
+    }
+    let ep = endpoint(&app.vault.lock().unwrap())?;
+    let node = Arc::new(Mutex::new(Node::new(ep)));
+    {
+        let mut n = node.lock().unwrap();
+        let mut v = app.vault.lock().unwrap();
+        n.heartbeat(&v)?;
+        show(&n.sync(&mut v)?);
+    }
+    let (vault, n2) = (app.vault.clone(), node.clone());
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(rand::thread_rng().gen_range(15..=25)));
+        let mut n = n2.lock().unwrap();
+        let mut v = vault.lock().unwrap();
+        let _ = n.heartbeat(&v);
+        match n.sync(&mut v) {
+            Ok(e) => show(&e),
+            Err(e) => println!("\n  (sync failed: {e})"),
+        }
+    });
+    app.node = Some(node);
+    println!("  online. Groups judge the quorum after 4 minutes of listening.");
+    Ok(())
+}
+
+fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
+    match w {
+        ["connect"] => return connect(app),
+        ["sync"] => {
+            let node = app.node.clone().ok_or_else(|| Error::Send("not online: 'connect' first".into()))?;
+            let mut v = app.vault.lock().unwrap();
+            show(&node.lock().unwrap().sync(&mut v)?);
+            return Ok(());
+        }
+        ["send", group, to, ..] => {
+            let text = line.trim_start().splitn(4, char::is_whitespace).nth(3).unwrap_or("").trim();
+            if text.is_empty() {
+                return Err(Error::Send("nothing to send".into()));
+            }
+            let node = app.node.clone().ok_or_else(|| Error::Send("not online: 'connect' first".into()))?;
+            let v = app.vault.lock().unwrap();
+            let id = node.lock().unwrap().send(&v, group, to, text)?;
+            println!("  sent ({}), split over the online relays", &id[..8]);
+            return Ok(());
+        }
+        ["online", group] => {
+            let node = app.node.clone().ok_or_else(|| Error::Send("not online: 'connect' first".into()))?;
+            let v = app.vault.lock().unwrap();
+            let on = node.lock().unwrap().online(&v, group);
+            let r = v.group(group)?.state.current()?;
+            println!("  {} of {} online (threshold {}): {}", on.len(), r.members.len(), r.threshold, on.into_iter().collect::<Vec<_>>().join(" "));
+            return Ok(());
+        }
+        ["kill", group, rest @ ..] => {
+            let typed = ask(&format!("  KILL {group}: every member's keys and messages for it will be wiped. Type KILL: "))?;
+            if typed.as_str() != "KILL" {
+                println!("  not killed");
+                return Ok(());
+            }
+            let mut v = app.vault.lock().unwrap();
+            let roster = v.group(group)?.state.current()?.clone();
+            let order = v.kill_group(group)?;
+            println!("  {group} is wiped on this stick.");
+            if let Some(f) = rest.first() {
+                write_json(Path::new(f), &order)?;
+                println!("  kill order written to {f}");
+            }
+            let me = v.state.member.clone();
+            let sent = match &app.node {
+                Some(n) => n.lock().unwrap().broadcast_kill(&order, &roster, &me),
+                None => endpoint(&v).and_then(|ep| Node::new(ep).broadcast_kill(&order, &roster, &me)),
+            };
+            match sent {
+                Ok(()) => println!("  kill order sent to the other {} members", roster.members.len() - 1),
+                Err(e) => println!("  could not send the kill order ({e}). Hand them the file instead."),
+            }
+            return Ok(());
+        }
+        _ => {}
+    }
+    let mut v = app.vault.lock().unwrap();
+    let v = &mut *v;
     match w {
         ["help"] => println!("{HELP}"),
+        ["set", key @ ("drop" | "socks"), value] => {
+            v.state.settings.insert(key.to_string(), value.to_string());
+            v.save()?;
+            println!("  {key} = {value}");
+        }
         ["groups"] => {
             if v.state.groups.is_empty() && v.state.tombstones.is_empty() {
                 println!("  no groups yet: 'card <group-id> <file>' to start one");
@@ -256,16 +395,6 @@ fn command(v: &mut Vault, w: &[&str]) -> Result<(), Error> {
             println!("  identity  Ed25519    {}...  (fingerprint {})", &hex::encode(&sp)[..32], short(&sp));
             println!("  encrypt   X25519     {}...", &hex::encode(&e.x25519)[..32]);
             println!("            ML-KEM-768 {} bytes, fingerprint {}", e.mlkem.len(), short(&e.mlkem));
-        }
-        ["kill", group, file] => {
-            let typed = ask(&format!("  KILL {group}: every member's keys and messages for it will be wiped. Type KILL: "))?;
-            if typed.as_str() != "KILL" {
-                println!("  not killed");
-                return Ok(());
-            }
-            let order = v.kill_group(group)?;
-            write_json(Path::new(file), &order)?;
-            println!("  {group} is wiped on this stick. Send {file} to the other members.");
         }
         ["apply-kill", file] => {
             let order: KillOrder = read_json(Path::new(file))?;
