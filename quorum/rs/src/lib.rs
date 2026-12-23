@@ -11,11 +11,13 @@
 //!   kill     the per-group kill switch
 //!   setup    group setup and new keys, in person, with cards
 //!   vault    the encrypted file on the USB stick
+//!   factor   the YubiKey second factor (via ykman)
 //!   wire     packets and 16 KiB frames
 //!   server   the mailbox server ("drop"), run behind a Tor onion service
 //!   net      Tor SOCKS client and the node: send, relay, collect, heartbeats, freeze, kill
 
 pub mod crypto;
+pub mod factor;
 pub mod group;
 pub mod kill;
 pub mod message;

@@ -157,6 +157,8 @@ pub enum Event {
 
 pub struct Node {
     pub endpoint: Endpoint,
+    /// The YubiKey, so a kill order that arrives over the network also reprograms it.
+    pub factor: Option<Box<dyn crate::factor::SecondFactor + Send>>,
     started: Instant,
     seen: HashMap<(String, String), u64>,
     collectors: HashMap<String, Collector>,
@@ -164,7 +166,7 @@ pub struct Node {
 
 impl Node {
     pub fn new(endpoint: Endpoint) -> Node {
-        Node { endpoint, started: Instant::now(), seen: HashMap::new(), collectors: HashMap::new() }
+        Node { endpoint, factor: None, started: Instant::now(), seen: HashMap::new(), collectors: HashMap::new() }
     }
 
     /// For tests: pretend the node has been listening long enough to judge the quorum.
@@ -345,7 +347,7 @@ impl Node {
             }
             Wire::Kill(order) => {
                 let by = order.from.clone();
-                if v.apply_kill(&order)? {
+                if v.apply_kill(&order, self.factor.as_deref().map(|f| f as &dyn crate::factor::SecondFactor))? {
                     self.collectors.clear();
                     Ok(Some(Event::Killed { group: order.group, by }))
                 } else {

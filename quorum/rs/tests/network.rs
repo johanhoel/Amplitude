@@ -114,7 +114,7 @@ fn kill_order_over_the_wire() {
     let g = w.group.clone();
     let mut c = open(&w.sticks[2]);
     let roster = c.group(&g).unwrap().state.roster.clone().unwrap();
-    let order = c.kill_group(&g).unwrap();
+    let order = c.kill_group(&g, None).unwrap();
     w.nodes[2].broadcast_kill(&order, &roster, "C").unwrap();
     let events = w.sync(&[0, 1, 3, 4, 5]);
     assert_eq!(events.iter().filter(|(_, e)| matches!(e, Event::Killed { .. })).count(), 5);

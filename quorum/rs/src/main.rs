@@ -1,9 +1,9 @@
 //! quorum: the app on the USB stick.
 //!
-//!   quorum init <stick> --name A                 set up a stick behind a start password
+//!   quorum init <stick> --name A [--yubikey]     set up a stick behind a start password (and a YubiKey)
 //!   quorum group-id <name>                       a new group id, e.g. board-3f9a2c1e
 //!   quorum propose <out> --threshold N <card>... [--previous <roster>]
-//!   quorum start <stick>                         unlock, then a prompt (type 'help')
+//!   quorum start <stick> [--yubikey]             unlock, then a prompt (type 'help')
 //!   quorum drop --listen 127.0.0.1:7000          run the mailbox server (put it behind a Tor onion service)
 
 use std::io::{self, BufRead, Write};
@@ -16,6 +16,7 @@ use rand::Rng;
 
 use quorum::net::{Endpoint, Event, Node};
 
+use quorum::factor::{SecondFactor, Ykman};
 use quorum::kill::KillOrder;
 use quorum::roster::Roster;
 use quorum::setup::{self, Card};
@@ -45,8 +46,8 @@ const HELP: &str = "\
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage:\n  quorum init <stick> --name <member>\n  quorum group-id <name>\n  \
-         quorum propose <out> --threshold <n> <card>... [--previous <roster>]\n  quorum start <stick>\n  \
+        "usage:\n  quorum init <stick> --name <member> [--yubikey]\n  quorum group-id <name>\n  \
+         quorum propose <out> --threshold <n> <card>... [--previous <roster>]\n  quorum start <stick> [--yubikey]\n  \
          quorum drop --listen <127.0.0.1:port>"
     );
     ExitCode::from(2)
@@ -100,15 +101,18 @@ fn write_json<T: serde::Serialize>(p: &Path, v: &T) -> Result<(), Error> {
 
 fn main() -> ExitCode {
     harden();
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let yubikey = args.iter().any(|a| a == "--yubikey");
+    args.retain(|a| a != "--yubikey");
+    let yk = yubikey.then(Ykman::from_env);
     let r = match args.first().map(String::as_str) {
-        Some("init") if args.len() == 4 && args[2] == "--name" => init(PathBuf::from(&args[1]), &args[3]),
+        Some("init") if args.len() == 4 && args[2] == "--name" => init(PathBuf::from(&args[1]), &args[3], yk),
         Some("group-id") if args.len() == 2 => {
             println!("{}", setup::group_id(&args[1]));
             Ok(())
         }
         Some("propose") if args.len() >= 5 => propose(&args[1..]),
-        Some("start") if args.len() == 2 => start(PathBuf::from(&args[1])),
+        Some("start") if args.len() == 2 => start(PathBuf::from(&args[1]), yk),
         Some("drop") if args.len() == 3 && args[1] == "--listen" => drop_server(&args[2]),
         _ => return usage(),
     };
@@ -121,11 +125,18 @@ fn main() -> ExitCode {
     }
 }
 
-fn init(stick: PathBuf, name: &str) -> Result<(), Error> {
+fn factor(yk: &Option<Ykman>) -> Option<&dyn SecondFactor> {
+    yk.as_ref().map(|y| y as &dyn SecondFactor)
+}
+
+fn init(stick: PathBuf, name: &str, yk: Option<Ykman>) -> Result<(), Error> {
     println!("New member {name} on {}", stick.display());
     let pw = ask_new("start password")?;
+    if yk.is_some() {
+        println!("Touch the YubiKey when it blinks.");
+    }
     println!("Encrypting the stick (Argon2id, 256 MiB)...");
-    Vault::create(&stick, &pw, None, Kdf::STRONG, VaultState::new(name))?;
+    Vault::create(&stick, &pw, factor(&yk), Kdf::STRONG, VaultState::new(name))?;
     println!("Done. Without the start password the stick holds only random-looking bytes.");
     println!("Next: 'quorum start {}', then 'duress' to set a duress password.", stick.display());
     Ok(())
@@ -169,6 +180,7 @@ fn drop_server(listen: &str) -> Result<(), Error> {
 struct App {
     vault: Arc<Mutex<Vault>>,
     node: Option<Arc<Mutex<Node>>>,
+    yk: Option<Ykman>,
 }
 
 fn show(events: &[Event]) {
@@ -182,10 +194,13 @@ fn show(events: &[Event]) {
     }
 }
 
-fn start(stick: PathBuf) -> Result<(), Error> {
+fn start(stick: PathBuf, yk: Option<Ykman>) -> Result<(), Error> {
     let pw = ask("Start password: ")?;
+    if yk.is_some() {
+        println!("Touch the YubiKey when it blinks.");
+    }
     println!("Unlocking...");
-    let v = match Vault::open(&stick, &pw, None, Kdf::STRONG) {
+    let v = match Vault::open(&stick, &pw, factor(&yk), Kdf::STRONG) {
         Ok((v, _)) => v, // a duress unlock looks exactly like a normal one
         Err(Error::WrongPassword) => {
             std::thread::sleep(Duration::from_secs(2));
@@ -197,7 +212,7 @@ fn start(stick: PathBuf) -> Result<(), Error> {
     println!("Unlocked. Member {}, {} groups.", v.state.member, v.state.groups.len());
     println!("Type 'help' for commands. 'lock' wipes the keys from memory and quits.");
     let member = v.state.member.clone();
-    let mut app = App { vault: Arc::new(Mutex::new(v)), node: None };
+    let mut app = App { vault: Arc::new(Mutex::new(v)), node: None, yk };
     let stdin = io::stdin();
     loop {
         print!("{member}> ");
@@ -218,8 +233,8 @@ fn start(stick: PathBuf) -> Result<(), Error> {
             if typed.as_str() == "WIPE" {
                 app.node = None;
                 let v = Arc::try_unwrap(app.vault).map_err(|_| Error::Vault("still syncing, try again".into()))?;
-                v.into_inner().unwrap().wipe()?;
-                println!("Wiped. The stick is empty.");
+                v.into_inner().unwrap().wipe(factor(&app.yk))?;
+                println!("Wiped. The stick is empty{}.", if app.yk.is_some() { " and the YubiKey reprogrammed" } else { "" });
                 return Ok(());
             }
             println!("  not wiped");
@@ -245,7 +260,11 @@ fn connect(app: &mut App) -> Result<(), Error> {
         return Ok(());
     }
     let ep = endpoint(&app.vault.lock().unwrap())?;
-    let node = Arc::new(Mutex::new(Node::new(ep)));
+    let mut nd = Node::new(ep);
+    if app.yk.is_some() {
+        nd.factor = Some(Box::new(Ykman::from_env()));
+    }
+    let node = Arc::new(Mutex::new(nd));
     {
         let mut n = node.lock().unwrap();
         let mut v = app.vault.lock().unwrap();
@@ -304,8 +323,11 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
             }
             let mut v = app.vault.lock().unwrap();
             let roster = v.group(group)?.state.current()?.clone();
-            let order = v.kill_group(group)?;
-            println!("  {group} is wiped on this stick.");
+            let order = v.kill_group(group, factor(&app.yk))?;
+            println!(
+                "  {group} is wiped on this stick{}.",
+                if app.yk.is_some() { ", and the YubiKey reprogrammed so old copies cannot be opened" } else { "" }
+            );
             if let Some(f) = rest.first() {
                 write_json(Path::new(f), &order)?;
                 println!("  kill order written to {f}");
@@ -398,7 +420,7 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
         }
         ["apply-kill", file] => {
             let order: KillOrder = read_json(Path::new(file))?;
-            if v.apply_kill(&order)? {
+            if v.apply_kill(&order, factor(&app.yk))? {
                 println!("  {} was killed by {}: wiped on this stick", order.group, order.from);
             } else {
                 println!("  {} was already dead", order.group);
@@ -407,12 +429,12 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
         ["duress"] => {
             println!("  Opening the stick with the duress password empties it and shows a member with no groups.");
             let d = ask_new("duress password")?;
-            v.set_duress(&d, None, Kdf::STRONG)?;
+            v.set_duress(&d, Kdf::STRONG)?;
             println!("  duress password set");
         }
         ["passwd"] => {
             let n = ask_new("new start password")?;
-            v.change_password(&n, None, Kdf::STRONG)?;
+            v.change_password(&n, factor(&app.yk), Kdf::STRONG)?;
             println!("  changed");
         }
         _ => println!("  unknown command '{}', try 'help'", w.join(" ")),

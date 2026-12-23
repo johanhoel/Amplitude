@@ -7,24 +7,23 @@
 //!
 //! File layout (`data.bin`), no magic number and no version in the clear:
 //!
-//!   salt (16) | slot 0 (72) | slot 1 (72) | nonce (24) | body + tag
+//!   salt (16) | slot 0 (104) | slot 1 (104) | nonce (24) | body + tag
 //!
-//! The body is encrypted with a random master key. Each slot holds the master
-//! key wrapped under a key derived from a password: slot 0 for the start
-//! password, slot 1 for the duress password (random bytes when there is none,
-//! so nobody can tell whether a duress password is set). The body is padded
-//! to 256 KiB steps.
+//! The body is encrypted with a random master key. Slot 0 holds the master
+//! key, wrapped under HKDF(Argon2id(start password) | YubiKey response).
+//! Slot 1 is the duress slot: it holds only the member's name, wrapped under
+//! a key from the duress password, and random bytes when no duress password is
+//! set, so nobody can tell whether there is one. The body is padded to 256 KiB.
 //!
-//! Password key = HKDF(Argon2id(password, salt, 256 MiB) | second factor).
+//! Duress: opening with the duress password shreds the vault and writes an
+//! empty one for the same member, which then opens with that password. The
+//! duress slot never held the master key, so the duress password opens
+//! nothing real, not even in an old copy of the file.
 //!
-//! Duress: opening with the duress password silently replaces the vault with
-//! an empty one for the same member, which then opens with the duress
-//! password. To whoever watches, it looks like a member with no groups.
-//!
-//! Flash memory keeps old copies of rewritten blocks. Wiping overwrites and
-//! deletes the file, but an old copy of slot 0 can survive on the chip, and
-//! together with the start password it opens the old contents. The second
-//! factor closes that: wipe its secret (a YubiKey slot) and every old copy is dead.
+//! Flash memory keeps old copies of rewritten blocks. After a kill or wipe the
+//! master key is replaced and the YubiKey reprogrammed, so old copies need a
+//! YubiKey secret that no longer exists. Without a YubiKey, an old copy and
+//! the start password still open the old contents.
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use rand::{rngs::OsRng, RngCore};
@@ -35,7 +34,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::crypto::{aead_open, aead_seal, hkdf32};
+use crate::crypto::{aead_open, aead_seal, hkdf32, sha256};
+use crate::factor::SecondFactor;
 use crate::group::GroupState;
 use crate::kill::KillOrder;
 use crate::roster::Roster;
@@ -45,7 +45,8 @@ use crate::{Error, Result};
 pub const FILE: &str = "data.bin";
 pub const MIN_PASSWORD: usize = 12;
 const PAD: usize = 256 * 1024;
-const SLOT: usize = 24 + 32 + 16;
+const SLOT_PT: usize = 64;
+const SLOT: usize = 24 + SLOT_PT + 16;
 const HEAD: usize = 16 + 2 * SLOT;
 
 /// Argon2id cost. `STRONG` is what the app uses; tests use `FAST`.
@@ -59,15 +60,33 @@ impl Kdf {
     pub const STRONG: Kdf = Kdf { mem_kib: 256 * 1024, passes: 3 };
     pub const FAST: Kdf = Kdf { mem_kib: 1024, passes: 1 };
 
-    fn derive(&self, password: &str, salt: &[u8], second: Option<&[u8]>) -> Result<Zeroizing<[u8; 32]>> {
+    fn argon(&self, password: &str, salt: &[u8]) -> Result<Zeroizing<[u8; 32]>> {
         let params = Params::new(self.mem_kib, self.passes, 1, Some(32)).map_err(|e| Error::Vault(e.to_string()))?;
         let mut out = Zeroizing::new([0u8; 32]);
         Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
             .hash_password_into(password.as_bytes(), salt, out.as_mut())
             .map_err(|e| Error::Vault(e.to_string()))?;
-        let ikm = Zeroizing::new([out.as_slice(), second.unwrap_or_default()].concat());
-        Ok(hkdf32(&ikm, b"quorum/vault-key/v2"))
+        Ok(out)
     }
+}
+
+fn challenge(salt: &[u8]) -> [u8; 32] {
+    sha256(&[b"quorum/yk-challenge/v1|".as_slice(), salt].concat())
+}
+
+fn response(second: Option<&dyn SecondFactor>, salt: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
+    match second {
+        Some(f) => f.respond(&challenge(salt)),
+        None => Ok(Zeroizing::new(vec![])),
+    }
+}
+
+fn k_start(argon: &[u8; 32], resp: &[u8]) -> Zeroizing<[u8; 32]> {
+    hkdf32(&Zeroizing::new([argon.as_slice(), resp].concat()), b"quorum/slot0/v3")
+}
+
+fn k_duress(argon: &[u8; 32]) -> Zeroizing<[u8; 32]> {
+    hkdf32(argon, b"quorum/slot1/v3")
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -142,6 +161,9 @@ pub struct Vault {
     path: PathBuf,
     salt: [u8; 16],
     master: Zeroizing<[u8; 32]>,
+    /// Argon2id of the start password, kept while unlocked so a kill can
+    /// rewrap the master key after reprogramming the YubiKey.
+    argon: Zeroizing<[u8; 32]>,
     slots: [[u8; SLOT]; 2],
     pub state: VaultState,
 }
@@ -164,16 +186,37 @@ fn random<const N: usize>() -> [u8; N] {
 }
 
 fn slot_aad(salt: &[u8], i: u8) -> Vec<u8> {
-    [b"quorum-vault-v2|slot".as_slice(), salt, &[i]].concat()
+    [b"quorum-vault-v3|slot".as_slice(), salt, &[i]].concat()
 }
 
-fn wrap(kek: &[u8; 32], master: &[u8; 32], salt: &[u8], i: u8) -> [u8; SLOT] {
-    aead_seal(kek, master, &slot_aad(salt, i)).try_into().expect("slot size")
+fn wrap(kek: &[u8; 32], pt: &[u8; SLOT_PT], salt: &[u8], i: u8) -> [u8; SLOT] {
+    aead_seal(kek, pt, &slot_aad(salt, i)).try_into().expect("slot size")
 }
 
-fn unwrap(kek: &[u8; 32], slot: &[u8], salt: &[u8], i: u8) -> Option<Zeroizing<[u8; 32]>> {
-    let m = aead_open(kek, slot, &slot_aad(salt, i)).ok()?;
-    Some(Zeroizing::new(m.as_slice().try_into().ok()?))
+fn unwrap(kek: &[u8; 32], slot: &[u8], salt: &[u8], i: u8) -> Option<Zeroizing<Vec<u8>>> {
+    aead_open(kek, slot, &slot_aad(salt, i)).ok()
+}
+
+fn master_slot(master: &[u8; 32]) -> Zeroizing<[u8; SLOT_PT]> {
+    let mut pt = Zeroizing::new([0u8; SLOT_PT]);
+    pt[..32].copy_from_slice(master);
+    pt
+}
+
+fn duress_slot(member: &str) -> Result<Zeroizing<[u8; SLOT_PT]>> {
+    let name = member.as_bytes();
+    if name.len() > SLOT_PT - 2 {
+        return Err(Error::Vault("member name too long for the duress slot".into()));
+    }
+    let mut pt = Zeroizing::new([0u8; SLOT_PT]);
+    pt[0] = 0xD0;
+    pt[1] = name.len() as u8;
+    pt[2..2 + name.len()].copy_from_slice(name);
+    Ok(pt)
+}
+
+fn body_aad(salt: &[u8]) -> Vec<u8> {
+    [b"quorum-vault-v3|body".as_slice(), salt].concat()
 }
 
 /// Overwrite with random bytes, flush, delete.
@@ -197,23 +240,28 @@ fn shred(path: &Path) -> Result<()> {
 
 impl Vault {
     /// Write a new vault to an empty stick. Refuses to overwrite one.
-    pub fn create(stick: &Path, password: &str, second: Option<&[u8]>, kdf: Kdf, state: VaultState) -> Result<Vault> {
+    pub fn create(stick: &Path, password: &str, second: Option<&dyn SecondFactor>, kdf: Kdf, state: VaultState) -> Result<Vault> {
         check_password(password)?;
         let path = path_on(stick);
         if path.exists() {
             return Err(Error::Vault(format!("{} already holds a vault", stick.display())));
         }
         fs::create_dir_all(stick)?;
-        let salt = random::<16>();
-        let master = Zeroizing::new(random::<32>());
-        let kek = kdf.derive(password, &salt, second)?;
-        let slots = [wrap(&kek, &master, &salt, 0), random::<SLOT>()];
-        let v = Vault { path, salt, master, slots, state };
+        let v = Self::fresh(path, password, second, kdf, state)?;
         v.save()?;
         Ok(v)
     }
 
-    pub fn open(stick: &Path, password: &str, second: Option<&[u8]>, kdf: Kdf) -> Result<(Vault, Opened)> {
+    fn fresh(path: PathBuf, password: &str, second: Option<&dyn SecondFactor>, kdf: Kdf, state: VaultState) -> Result<Vault> {
+        let salt = random::<16>();
+        let master = Zeroizing::new(random::<32>());
+        let argon = kdf.argon(password, &salt)?;
+        let resp = response(second, &salt)?;
+        let slots = [wrap(&k_start(&argon, &resp), &master_slot(&master), &salt, 0), random::<SLOT>()];
+        Ok(Vault { path, salt, master, argon, slots, state })
+    }
+
+    pub fn open(stick: &Path, password: &str, second: Option<&dyn SecondFactor>, kdf: Kdf) -> Result<(Vault, Opened)> {
         let path = path_on(stick);
         let raw = fs::read(&path).map_err(|_| Error::Vault(format!("no vault on {}", stick.display())))?;
         if raw.len() < HEAD + 24 + 16 {
@@ -221,34 +269,26 @@ impl Vault {
         }
         let salt: [u8; 16] = raw[..16].try_into().unwrap();
         let slots: [[u8; SLOT]; 2] = [raw[16..16 + SLOT].try_into().unwrap(), raw[16 + SLOT..HEAD].try_into().unwrap()];
-        let kek = kdf.derive(password, &salt, second)?;
-        let (master, how) = if let Some(m) = unwrap(&kek, &slots[0], &salt, 0) {
-            (m, Opened::Normal)
-        } else if let Some(m) = unwrap(&kek, &slots[1], &salt, 1) {
-            (m, Opened::Duress)
-        } else {
-            return Err(Error::WrongPassword);
-        };
-        let pt = aead_open(&master, &raw[HEAD..], &[b"quorum-vault-v2|body".as_slice(), &salt].concat())
-            .map_err(|_| Error::WrongPassword)?;
-        let len = u32::from_le_bytes(pt[..4].try_into().unwrap()) as usize;
-        if 4 + len > pt.len() {
-            return Err(Error::WrongPassword);
-        }
-        let state: VaultState = serde_json::from_slice(&pt[4..4 + len])?;
-        let mut v = Vault { path, salt, master, slots, state };
-        if how == Opened::Duress {
-            // Replace everything with an empty vault that opens with this password.
-            let member = v.state.member.clone();
-            shred(&v.path)?;
-            v.salt = random();
-            v.master = Zeroizing::new(random());
-            let kek = kdf.derive(password, &v.salt, second)?;
-            v.slots = [wrap(&kek, &v.master, &v.salt, 0), random()];
-            v.state = VaultState::new(&member);
+        let argon = kdf.argon(password, &salt)?;
+        // Ask the YubiKey either way, so a duress unlock looks and feels the same.
+        let resp = response(second, &salt)?;
+
+        if let Some(d) = unwrap(&k_duress(&argon), &slots[1], &salt, 1) {
+            let member = String::from_utf8_lossy(&d[2..2 + (d[1] as usize).min(SLOT_PT - 2)]).into_owned();
+            shred(&path)?;
+            let v = Self::fresh(path, password, second, kdf, VaultState::new(&member))?;
             v.save()?;
+            return Ok((v, Opened::Duress));
         }
-        Ok((v, how))
+        let pt = unwrap(&k_start(&argon, &resp), &slots[0], &salt, 0).ok_or(Error::WrongPassword)?;
+        let master = Zeroizing::new(<[u8; 32]>::try_from(&pt[..32]).unwrap());
+        let body = aead_open(&master, &raw[HEAD..], &body_aad(&salt)).map_err(|_| Error::WrongPassword)?;
+        let len = u32::from_le_bytes(body[..4].try_into().unwrap()) as usize;
+        if 4 + len > body.len() {
+            return Err(Error::WrongPassword);
+        }
+        let state: VaultState = serde_json::from_slice(&body[4..4 + len])?;
+        Ok((Vault { path, salt, master, argon, slots, state }, Opened::Normal))
     }
 
     /// Encrypt and write atomically: a pulled stick leaves the old file or the new one.
@@ -259,7 +299,7 @@ impl Vault {
         pt.extend_from_slice(&(json.len() as u32).to_le_bytes());
         pt.extend_from_slice(&json);
         pt.resize(total, 0);
-        let body = aead_seal(&self.master, &pt, &[b"quorum-vault-v2|body".as_slice(), &self.salt].concat());
+        let body = aead_seal(&self.master, &pt, &body_aad(&self.salt));
         let tmp = self.path.with_extension("tmp");
         {
             let mut f = fs::File::create(&tmp)?;
@@ -273,31 +313,50 @@ impl Vault {
         Ok(())
     }
 
-    /// Rewrap the master key; the body does not change.
-    pub fn change_password(&mut self, new: &str, second: Option<&[u8]>, kdf: Kdf) -> Result<()> {
+    pub fn change_password(&mut self, new: &str, second: Option<&dyn SecondFactor>, kdf: Kdf) -> Result<()> {
         check_password(new)?;
-        let kek = kdf.derive(new, &self.salt, second)?;
-        if unwrap(&kek, &self.slots[1], &self.salt, 1).is_some() {
+        let argon = kdf.argon(new, &self.salt)?;
+        if unwrap(&k_duress(&argon), &self.slots[1], &self.salt, 1).is_some() {
             return Err(Error::Vault("the start password must differ from the duress password".into()));
         }
-        self.slots[0] = wrap(&kek, &self.master, &self.salt, 0);
+        let resp = response(second, &self.salt)?;
+        self.slots[0] = wrap(&k_start(&argon, &resp), &master_slot(&self.master), &self.salt, 0);
+        self.argon = argon;
         self.save()
     }
 
     /// Set (or replace) the duress password. It must differ from the start password.
-    pub fn set_duress(&mut self, duress: &str, second: Option<&[u8]>, kdf: Kdf) -> Result<()> {
+    pub fn set_duress(&mut self, duress: &str, kdf: Kdf) -> Result<()> {
         check_password(duress)?;
-        let kek = kdf.derive(duress, &self.salt, second)?;
-        if unwrap(&kek, &self.slots[0], &self.salt, 0).is_some() {
+        let argon = kdf.argon(duress, &self.salt)?;
+        if *argon == *self.argon {
             return Err(Error::Vault("the duress password must differ from the start password".into()));
         }
-        self.slots[1] = wrap(&kek, &self.master, &self.salt, 1);
+        let pt = duress_slot(&self.state.member)?;
+        self.slots[1] = wrap(&k_duress(&argon), &pt, &self.salt, 1);
         self.save()
     }
 
     pub fn clear_duress(&mut self) -> Result<()> {
         self.slots[1] = random();
         self.save()
+    }
+
+    /// New master key; with a YubiKey, also a new YubiKey secret. Returns true
+    /// when old copies of the file on the flash chip can no longer be opened.
+    pub fn rotate(&mut self, second: Option<&dyn SecondFactor>) -> Result<bool> {
+        self.master = Zeroizing::new(random());
+        let erased = match second {
+            Some(f) => {
+                f.reprogram()?;
+                true
+            }
+            None => false,
+        };
+        let resp = response(second, &self.salt)?;
+        self.slots[0] = wrap(&k_start(&self.argon, &resp), &master_slot(&self.master), &self.salt, 0);
+        self.save()?;
+        Ok(erased)
     }
 
     // ---- groups and the kill switch ------------------------------------------
@@ -314,39 +373,47 @@ impl Vault {
         self.state.tombstones.contains_key(id)
     }
 
-    /// Wipe one group: keys, roster, messages. A tombstone stops it coming back.
-    fn bury(&mut self, id: &str, epoch: u64, by: &str) -> Result<()> {
+    /// Wipe one group: keys, roster, messages. A tombstone stops it coming
+    /// back. The master key (and YubiKey secret) is replaced so old copies of
+    /// the file do not bring the group back either.
+    fn bury(&mut self, id: &str, epoch: u64, by: &str, second: Option<&dyn SecondFactor>) -> Result<bool> {
         self.state.groups.remove(id); // GroupEntry and SoftKeys zeroize on drop
         self.state.tombstones.insert(id.into(), Tombstone { epoch, by: by.into() });
-        self.save()
+        self.save()?;
+        self.rotate(second)
     }
 
     /// Press the kill switch for a group: sign the order, wipe the group here,
     /// and return the order for the other members.
-    pub fn kill_group(&mut self, id: &str) -> Result<KillOrder> {
+    pub fn kill_group(&mut self, id: &str, second: Option<&dyn SecondFactor>) -> Result<KillOrder> {
         let me = self.state.member.clone();
         let g = self.group(id)?;
         let r = g.state.current()?;
         let order = KillOrder::new(&crate::token::SoftToken::new(g.keys.clone()), &me, r)?;
-        self.bury(id, order.epoch, &me)?;
+        self.bury(id, order.epoch, &me, second)?;
         Ok(order)
     }
 
     /// A kill order arrived. Returns Ok(true) if it wiped a group here.
-    pub fn apply_kill(&mut self, order: &KillOrder) -> Result<bool> {
+    pub fn apply_kill(&mut self, order: &KillOrder, second: Option<&dyn SecondFactor>) -> Result<bool> {
         if self.is_dead(&order.group) {
             return Ok(false);
         }
         let g = self.group(&order.group)?;
         order.verify(&g.history)?;
-        self.bury(&order.group, order.epoch, &order.from)?;
+        self.bury(&order.group, order.epoch, &order.from, second)?;
         Ok(true)
     }
 
-    /// The whole stick: overwrite and delete the vault. The app is useless after this.
-    pub fn wipe(self) -> Result<()> {
+    /// The whole stick: overwrite and delete the vault, and with a YubiKey,
+    /// reprogram it so no old copy of the file can ever be opened.
+    pub fn wipe(self, second: Option<&dyn SecondFactor>) -> Result<()> {
         let path = self.path.clone();
         drop(self);
-        shred(&path)
+        shred(&path)?;
+        if let Some(f) = second {
+            f.reprogram()?;
+        }
+        Ok(())
     }
 }
