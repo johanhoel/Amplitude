@@ -12,12 +12,37 @@ use std::collections::BTreeMap;
 use crate::crypto::{sha256_hex, verify, EncPublic};
 use crate::{Error, Result, MAX_MEMBERS};
 
+/// A person, or a relay box: an always-on machine with its own stick that
+/// relays shares and keeps the group online. A box cannot send, receive or
+/// kill, and its signature does not count towards a new epoch.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    #[default]
+    Person,
+    Relay,
+}
+
+impl Role {
+    pub fn is_person(&self) -> bool {
+        *self == Role::Person
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Member {
     pub id: String,
     #[serde(with = "hex::serde")]
     pub sign_pub: Vec<u8>,
     pub enc_pub: EncPublic,
+    #[serde(default, skip_serializing_if = "Role::is_person")]
+    pub role: Role,
+}
+
+impl Member {
+    pub fn person(id: &str, sign_pub: Vec<u8>, enc_pub: EncPublic) -> Member {
+        Member { id: id.into(), sign_pub, enc_pub, role: Role::Person }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -104,11 +129,11 @@ impl Roster {
         let carried = self
             .members
             .iter()
-            .filter(|(id, m)| prev.members.get(*id).is_some_and(|p| p.sign_pub == m.sign_pub))
+            .filter(|(id, m)| m.role.is_person() && prev.members.get(*id).is_some_and(|p| p.sign_pub == m.sign_pub && p.role.is_person()))
             .count();
         if carried < prev.threshold {
             return Err(Error::Roster(format!(
-                "epoch {} is signed by {carried} members of epoch {}, needs {}",
+                "epoch {} is signed by {carried} people of epoch {} (relay boxes do not count), needs {}",
                 self.epoch, prev.epoch, prev.threshold
             )));
         }

@@ -19,7 +19,7 @@ use rand::{rngs::OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 
 use crate::crypto::{sha256_hex, EncPublic};
-use crate::roster::{Member, Roster};
+use crate::roster::{Member, Role, Roster};
 use crate::token::{SoftKeys, SoftToken, Token};
 use crate::vault::Vault;
 use crate::{Error, Result};
@@ -32,6 +32,8 @@ pub struct Card {
     #[serde(with = "hex::serde")]
     pub sign_pub: Vec<u8>,
     pub enc_pub: EncPublic,
+    #[serde(default, skip_serializing_if = "Role::is_person")]
+    pub role: Role,
 }
 
 impl Card {
@@ -71,7 +73,7 @@ pub fn make_card(v: &mut Vault, group: &str) -> Result<Card> {
         }
     };
     let t = SoftToken::new(keys);
-    let card = Card { group: group.into(), epoch, member, sign_pub: t.sign_public()?, enc_pub: t.enc_public()? };
+    let card = Card { group: group.into(), epoch, member, sign_pub: t.sign_public()?, enc_pub: t.enc_public()?, role: v.state.role };
     v.save()?;
     Ok(card)
 }
@@ -98,10 +100,20 @@ pub fn propose(cards: &[Card], threshold: usize, previous: Option<&Roster>) -> R
         &first.group,
         epoch,
         threshold,
-        cards.iter().map(|c| Member { id: c.member.clone(), sign_pub: c.sign_pub.clone(), enc_pub: c.enc_pub.clone() }),
+        cards.iter().map(|c| Member { id: c.member.clone(), sign_pub: c.sign_pub.clone(), enc_pub: c.enc_pub.clone(), role: c.role }),
     );
     if let Some(p) = previous {
         r = r.follows(p);
+    }
+    let people = r.members.values().filter(|m| m.role.is_person()).count();
+    let boxes = r.members.len() - people;
+    if boxes >= threshold {
+        return Err(Error::Roster(format!(
+            "{boxes} relay boxes for threshold {threshold}: boxes alone would keep the group from ever freezing, so use fewer than {threshold}"
+        )));
+    }
+    if people < threshold {
+        return Err(Error::Roster(format!("{people} people for threshold {threshold}: relay boxes cannot rekey, so the threshold must not exceed the number of people")));
     }
     if !(1 < threshold && threshold <= r.members.len() && r.members.len() <= crate::MAX_MEMBERS) {
         return Err(Error::Roster(format!("{} members, threshold {threshold}", r.members.len())));

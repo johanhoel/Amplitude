@@ -22,6 +22,7 @@ use quorum::kill::KillOrder;
 use quorum::roster::Roster;
 use quorum::setup::{self, Card};
 use quorum::token::{SoftToken, Token};
+use quorum::remote;
 use quorum::vault::{Kdf, Vault, VaultState, MIN_PASSWORD};
 use quorum::Error;
 
@@ -33,6 +34,10 @@ const HELP: &str = "\
   online <group>              who has been heard from in the last 3 minutes
   sync                        fetch now
   groups                      the groups on this stick
+  invite <name> <members> <threshold>  start a group over the mailbox server; prints an invite line
+  accept <invite line>        join a group from an invite line
+  setup [group]               move a remote setup on; shows the roster to check by voice
+  setup-cancel <group>        drop a remote setup
   card <group> <file>         write this member's card for a group (new group or next keys)
   sign <roster-file>          check and sign a proposed roster
   join <roster-file>          install a fully signed roster
@@ -47,8 +52,9 @@ const HELP: &str = "\
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage:\n  quorum init <stick> --name <member> [--yubikey]\n  quorum group-id <name>\n  \
+        "usage:\n  quorum init <stick> --name <member> [--yubikey] [--relay]\n  quorum group-id <name>\n  \
          quorum propose <out> --threshold <n> <card>... [--previous <roster>]\n  quorum start <stick> [--yubikey]\n  \
+         quorum run <stick> [--yubikey]       (relay box: unlock once, then relay and stay online)\n  \
          quorum drop --listen <127.0.0.1:port>"
     );
     ExitCode::from(2)
@@ -104,16 +110,18 @@ fn main() -> ExitCode {
     harden();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let yubikey = args.iter().any(|a| a == "--yubikey");
-    args.retain(|a| a != "--yubikey");
+    let relay = args.iter().any(|a| a == "--relay");
+    args.retain(|a| a != "--yubikey" && a != "--relay");
     let yk = yubikey.then(Ykman::from_env);
     let r = match args.first().map(String::as_str) {
-        Some("init") if args.len() == 4 && args[2] == "--name" => init(PathBuf::from(&args[1]), &args[3], yk),
+        Some("init") if args.len() == 4 && args[2] == "--name" => init(PathBuf::from(&args[1]), &args[3], yk, relay),
         Some("group-id") if args.len() == 2 => {
             println!("{}", setup::group_id(&args[1]));
             Ok(())
         }
         Some("propose") if args.len() >= 5 => propose(&args[1..]),
         Some("start") if args.len() == 2 => start(PathBuf::from(&args[1]), yk),
+        Some("run") if args.len() == 2 => run(PathBuf::from(&args[1]), yk),
         Some("drop") if args.len() == 3 && args[1] == "--listen" => drop_server(&args[2]),
         _ => return usage(),
     };
@@ -130,15 +138,19 @@ fn factor(yk: &Option<Ykman>) -> Option<&dyn SecondFactor> {
     yk.as_ref().map(|y| y as &dyn SecondFactor)
 }
 
-fn init(stick: PathBuf, name: &str, yk: Option<Ykman>) -> Result<(), Error> {
-    println!("New member {name} on {}", stick.display());
+fn init(stick: PathBuf, name: &str, yk: Option<Ykman>, relay: bool) -> Result<(), Error> {
+    println!("New {} {name} on {}", if relay { "relay box" } else { "member" }, stick.display());
     let pw = ask_new("start password")?;
     if yk.is_some() {
         println!("The YubiKey's OTP slot {} gets a new secret; whatever it held is gone.", std::env::var("QUORUM_YK_SLOT").unwrap_or_else(|_| "2".into()));
         println!("Touch the YubiKey when it blinks.");
     }
     println!("Encrypting the stick (Argon2id, 256 MiB)...");
-    Vault::create(&stick, &pw, factor(&yk), Kdf::STRONG, VaultState::new(name))?;
+    let mut state = VaultState::new(name);
+    if relay {
+        state.role = quorum::roster::Role::Relay;
+    }
+    Vault::create(&stick, &pw, factor(&yk), Kdf::STRONG, state)?;
     println!("Done. Without the start password the stick holds only random-looking bytes.");
     println!("Next: 'quorum start {}', then 'duress' to set a duress password.", stick.display());
     Ok(())
@@ -205,21 +217,72 @@ fn show(events: &[Event]) {
     }
 }
 
-fn start(stick: PathBuf, yk: Option<Ykman>) -> Result<(), Error> {
+/// A relay box: unlock once, then heartbeat, relay and fetch until stopped.
+/// It prints what it does, never message contents (a box receives none).
+fn run(stick: PathBuf, yk: Option<Ykman>) -> Result<(), Error> {
+    let v = unlock(&stick, &yk)?;
+    if v.state.role.is_person() {
+        println!("Note: {} is a person's stick, not a relay box. Messages for it are only shown with 'quorum start'.", v.state.member);
+    }
+    let mut node = Node::new(endpoint(&v)?);
+    if yk.is_some() {
+        node.factor = Some(Box::new(Ykman::from_env()));
+    }
+    let mut v = v;
+    let started = std::time::Instant::now();
+    let (mut relayed, mut last_report) = (0usize, std::time::Instant::now());
+    println!("Running as {}. Ctrl+C stops it; the stick is saved after every change.", v.state.member);
+    loop {
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            node.heartbeat(&v)?;
+            node.sync(&mut v)
+        }));
+        let mins = started.elapsed().as_secs() / 60;
+        match r {
+            Ok(Ok(events)) => {
+                for e in &events {
+                    match e {
+                        Event::Relayed { group, for_member } => {
+                            relayed += 1;
+                            println!("[{mins} min] {group}: passed a share on to {for_member}");
+                        }
+                        Event::Killed { group, by } => println!("[{mins} min] {group}: KILLED by {by}, wiped here"),
+                        Event::Frozen { group, online } => println!("[{mins} min] {group}: FROZEN, {online} online"),
+                        Event::Message { group, from, .. } => println!("[{mins} min] {group}: a message from {from} (open with 'quorum start')"),
+                        Event::Rejected(why) => println!("[{mins} min] rejected: {why}"),
+                    }
+                }
+            }
+            Ok(Err(e)) => println!("[{mins} min] the mailbox server is out of reach ({e}); trying again"),
+            Err(_) => println!("[{mins} min] a bad packet was skipped"),
+        }
+        if last_report.elapsed() >= Duration::from_secs(600) {
+            let groups: Vec<String> = v.state.groups.keys().map(|g| format!("{g} ({} online)", node.online(&v, g).len())).collect();
+            println!("[{mins} min] relayed {relayed} shares so far; {}", groups.join(", "));
+            last_report = std::time::Instant::now();
+        }
+        std::thread::sleep(Duration::from_secs(rand::thread_rng().gen_range(15..=25)));
+    }
+}
+
+fn unlock(stick: &Path, yk: &Option<Ykman>) -> Result<Vault, Error> {
     let pw = ask("Start password: ")?;
     if yk.is_some() {
         println!("Touch the YubiKey when it blinks.");
     }
     println!("Unlocking...");
-    let v = match Vault::open(&stick, &pw, factor(&yk), Kdf::STRONG) {
-        Ok((v, _)) => v, // a duress unlock looks exactly like a normal one
+    match Vault::open(stick, &pw, factor(yk), Kdf::STRONG) {
+        Ok((v, _)) => Ok(v), // a duress unlock looks exactly like a normal one
         Err(Error::WrongPassword) => {
             std::thread::sleep(Duration::from_secs(2));
-            return Err(Error::WrongPassword);
+            Err(Error::WrongPassword)
         }
-        Err(e) => return Err(e),
-    };
-    drop(pw);
+        Err(e) => Err(e),
+    }
+}
+
+fn start(stick: PathBuf, yk: Option<Ykman>) -> Result<(), Error> {
+    let v = unlock(&stick, &yk)?;
     println!("Unlocked. Member {}, {} groups.", v.state.member, v.state.groups.len());
     println!("Type 'help' for commands. 'lock' wipes the keys from memory and quits.");
     let member = v.state.member.clone();
@@ -376,6 +439,65 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
     let v = &mut *v;
     match w {
         ["help"] => println!("{HELP}"),
+        ["invite", name, members, threshold] => {
+            let drop = v.state.settings.get("drop").cloned().ok_or_else(|| Error::Send("set the mailbox server first: 'set drop <onion:port>'".into()))?;
+            let (Ok(m), Ok(t)) = (members.parse(), threshold.parse()) else {
+                return Err(Error::Roster("invite <name> <members> <threshold>, e.g. invite board 7 5".into()));
+            };
+            let inv = remote::host(v, &drop, name, m, t)?;
+            let line = inv.line();
+            println!("  group {} for {m} members, threshold {t}. Send this line to each member,", inv.group);
+            println!("  over a channel you already trust (in person, Signal, paper). It is good for 7 days:\n");
+            println!("  {line}\n{}", qr(&line));
+            println!("  Then 'setup' shows how many have answered.");
+        }
+        ["accept", rest @ ..] if rest.len() == 3 => {
+            let inv = remote::Invite::parse(&rest.join(" "))?;
+            if v.state.settings.get("drop").is_some_and(|d| *d != inv.drop) {
+                println!("  note: this stick used another mailbox server; it now uses {}", inv.drop);
+            }
+            v.state.settings.insert("drop".into(), inv.drop.clone());
+            let ep = endpoint(v)?;
+            let g = remote::accept(v, &ep, &rest.join(" "))?;
+            println!("  card for {g} sent to the host. 'setup' fetches the roster when everyone has answered.");
+        }
+        ["setup", rest @ ..] if rest.len() <= 1 => {
+            let groups: Vec<String> = match rest.first() {
+                Some(g) => vec![g.to_string()],
+                None => v.state.setups.keys().cloned().collect(),
+            };
+            if groups.is_empty() {
+                println!("  no setup in progress: 'invite' starts one, 'accept' joins one");
+            }
+            let ep = endpoint(v)?;
+            for g in groups {
+                match remote::step(v, &ep, &g)? {
+                    remote::Status::Waiting { have, want, what } => println!("  {g}: waiting, {have} of {want} {what}"),
+                    remote::Status::Done(r) => println!("  joined {g} epoch {}, fingerprint {}", r.epoch, r.fingerprint()),
+                    remote::Status::Review(r) => {
+                        println!("  {g}: {} members, threshold {}:", r.members.len(), r.threshold);
+                        for (id, m) in &r.members {
+                            let kind = if m.role.is_person() { "" } else { "  (relay box)" };
+                            println!("    {id:<12} key {}{kind}", &quorum::crypto::sha256_hex(&m.sign_pub)[..16]);
+                        }
+                        println!("  fingerprint {}\n{}", r.fingerprint(), qr(&r.fingerprint()));
+                        println!("  Call the others and read the fingerprint and the names aloud. Sign only if every");
+                        println!("  name is someone you know and everyone sees the same fingerprint.");
+                        let ok = ask("  Does it match for everyone? Type yes: ")?;
+                        if ok.as_str() == "yes" {
+                            remote::approve(v, &ep, &g)?;
+                            println!("  signed and sent. 'setup' again later to finish.");
+                        } else {
+                            println!("  not signed. 'setup-cancel {g}' drops it.");
+                        }
+                    }
+                }
+            }
+        }
+        ["setup-cancel", g] => {
+            remote::cancel(v, g)?;
+            println!("  {g}: setup dropped");
+        }
         ["set", key @ ("drop" | "socks"), value] => {
             v.state.settings.insert(key.to_string(), value.to_string());
             v.save()?;

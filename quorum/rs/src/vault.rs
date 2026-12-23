@@ -174,6 +174,12 @@ pub struct VaultState {
     /// Kill orders this member signed that have not reached the mailbox server yet.
     #[serde(default)]
     pub pending_kills: Vec<(KillOrder, Roster)>,
+    /// Groups being set up over the mailbox server.
+    #[serde(default)]
+    pub setups: BTreeMap<String, crate::remote::PendingSetup>,
+    /// A person's stick or a relay box's.
+    #[serde(default)]
+    pub role: crate::roster::Role,
 }
 
 impl VaultState {
@@ -185,6 +191,8 @@ impl VaultState {
             settings: BTreeMap::new(),
             duress: None,
             pending_kills: vec![],
+            setups: BTreeMap::new(),
+            role: crate::roster::Role::Person,
         }
     }
 }

@@ -72,7 +72,7 @@ impl GroupState {
 pub fn form_group(group: &str, threshold: usize, tokens: &[(&str, &dyn Token)]) -> Result<Roster> {
     let mut members = Vec::new();
     for (id, t) in tokens {
-        members.push(Member { id: id.to_string(), sign_pub: t.sign_public()?, enc_pub: t.enc_public()? });
+        members.push(Member::person(id, t.sign_public()?, t.enc_public()?));
     }
     let mut r = Roster::new(group, 1, threshold, members);
     let body = r.body();
@@ -97,7 +97,7 @@ pub fn rekey(old: &Roster, tokens: &mut [(&str, &mut dyn Token)]) -> Result<Rost
     for (id, t) in tokens.iter_mut() {
         if t.present() {
             let enc_pub = t.rotate()?;
-            members.push(Member { id: id.to_string(), sign_pub: t.sign_public()?, enc_pub });
+            members.push(Member::person(id, t.sign_public()?, enc_pub));
         }
     }
     let mut r = Roster::new(&old.group, old.epoch + 1, old.threshold, members).follows(old);

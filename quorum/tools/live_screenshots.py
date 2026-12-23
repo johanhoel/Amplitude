@@ -1,4 +1,4 @@
-"""Writes docs/screenshots/{setup,message,kill,duress}.jpg from a real run of the Rust app.
+"""Writes docs/screenshots/{setup,message,kill,duress,remote}.jpg from a real run of the Rust app.
 
 Seven throwaway sticks (A to G) form a group in person, go online through a local mailbox server,
 send one message, then C pulls the kill switch. Every screen is real program output.
@@ -8,6 +8,7 @@ Run from the quorum folder: python3 tools/live_screenshots.py
 """
 
 import html
+import io
 import json
 import os
 import re
@@ -76,9 +77,19 @@ class Screen:
         else:
             self.prompt()
 
-    def clean(self) -> str:
+    def clean(self, qr: bool = True) -> str:
         t = ANSI.sub("", self.text).replace("\r", "")
-        return "\n".join(l.rstrip() for l in t.split("\n")).strip("\n")
+        lines = [l.rstrip() for l in t.split("\n")]
+        if not qr:  # a QR block becomes one line
+            out = []
+            for l in lines:
+                if l.strip() and set(l.strip()) <= set("█▀▄ "):
+                    if not out or out[-1] != "  [QR code]":
+                        out.append("  [QR code]")
+                elif not (out and out[-1] == "  [QR code]" and not l.strip()):
+                    out.append(l)
+            lines = out
+        return "\n".join(lines).strip("\n")
 
     def cut(self) -> None:
         self.text = f"{self.name}> " if self.p else ""
@@ -199,8 +210,70 @@ def main() -> None:
         d.text += "\n(later, the real start password)\n"
         d.run(f"start {d.stick.name}", [PW])
         render([("D: duress password", d.clean())], SHOTS / "duress.jpg", 1)
+        remote_scene(port, env, root)
     finally:
         drop.terminate()
+
+
+def remote_scene(port: int, env: dict, root: Path) -> None:
+    """Four people and a relay box set up a group without meeting, then the box relays."""
+    names = ["A", "B", "C", "D", "box1"]
+    sc = {n: Screen(n, root / f"R-{n}", env) for n in names}
+    for n, s in sc.items():
+        s.run(f"init {s.stick} --name {n}" + (" --relay" if n == "box1" else ""), [PW, PW])
+    for s in sc.values():
+        s.cut()
+        s.start()
+    a, b, box = sc["A"], sc["B"], sc["box1"]
+    a.cmd(f"set drop 127.0.0.1:{port}")
+    a.cut()
+    a.cmd("invite team 5 3")
+    line = re.search(r"127\.0\.0\.1:\d+ \S+ \S+", a.clean()).group(0)
+    for s in [b, sc["C"], sc["D"], box]:
+        s.cut()
+        s.cmd(f"accept {line}")
+    a.cmd("setup", ("yes",))
+    for s in [b, sc["C"], sc["D"], box]:
+        s.cmd("setup", ("yes",))
+    a.cmd("setup")
+    for s in [b, sc["C"], sc["D"], box]:
+        s.cmd("setup")
+    gid = line.split()[1]
+    host_text, member_text = a.clean(qr=False), b.clean(qr=False)
+
+    # The box runs on its own: unlock once, then it relays.
+    box.cmd("lock")
+    run = pexpect.spawn(BIN, ["run", str(box.stick)], env=env, encoding="utf-8", timeout=90, dimensions=(60, 200))
+    log = io.StringIO()
+    run.expect("Start password: ")
+    run.logfile_read = log
+    run.sendline(PW)
+    run.expect("Running as")
+    for n in "ABCD":
+        sc[n].cmd("connect")
+    time.sleep(1)
+    for n in "ABCD":
+        sc[n].cmd("sync")
+    a.cmd(f"send {gid} B the relay box carried this")
+    for n in "CD":
+        sc[n].cmd("sync")
+    run.expect("passed a share on to B", timeout=60)
+    time.sleep(0.5)
+    b.cut()
+    b.cmd("sync")
+    for _ in range(5):
+        if "carried this" in b.clean():
+            break
+        time.sleep(1)
+        b.cmd("sync")
+    box_text = "$ quorum run R-box1\nStart password:\n" + ANSI.sub("", log.getvalue()).replace("\r", "").strip("\n")
+    run.terminate(force=True)
+    for s in sc.values():
+        if s.p:
+            s.cmd("lock")
+    render([("A: hosts the group remotely", host_text), ("B: accepts the invite", member_text),
+            ("box1: a relay box, unattended", box_text + "\n\n(B, a little later)\n" + b.clean())],
+           SHOTS / "remote.jpg", 3)
 
 
 if __name__ == "__main__":

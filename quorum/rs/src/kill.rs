@@ -33,8 +33,10 @@ impl KillOrder {
     }
 
     pub fn new(tok: &dyn Token, me: &str, r: &Roster) -> Result<KillOrder> {
-        if !r.members.contains_key(me) {
-            return Err(Error::Roster(format!("{me} is not in {} epoch {}", r.group, r.epoch)));
+        match r.members.get(me) {
+            None => return Err(Error::Roster(format!("{me} is not in {} epoch {}", r.group, r.epoch))),
+            Some(m) if !m.role.is_person() => return Err(Error::Roster("a relay box cannot kill a group".into())),
+            _ => {}
         }
         let mut n = [0u8; 16];
         OsRng.fill_bytes(&mut n);
@@ -58,6 +60,7 @@ impl KillOrder {
         let m = r
             .members
             .get(&self.from)
+            .filter(|m| m.role.is_person())
             .ok_or_else(|| Error::Rejected(format!("kill order from non-member {}", self.from)))?;
         let sig = hex::decode(&self.sig).map_err(|_| Error::Rejected("bad kill signature".into()))?;
         if !verify(&m.sign_pub, &sig, &Self::body(&self.group, self.epoch, &self.from, &self.nonce)) {

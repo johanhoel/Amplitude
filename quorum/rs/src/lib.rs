@@ -22,6 +22,7 @@ pub mod group;
 pub mod kill;
 pub mod message;
 pub mod net;
+pub mod remote;
 pub mod roster;
 pub mod server;
 pub mod setup;

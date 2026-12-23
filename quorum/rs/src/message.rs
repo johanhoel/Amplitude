@@ -107,6 +107,12 @@ pub fn send(tok: &dyn Token, me: &str, r: &Roster, to: &str, online: &BTreeSet<S
         return Err(Error::QuorumLost(format!("only {connected} of {} tokens connected", r.threshold)));
     }
     let recipient = r.members.get(to).ok_or_else(|| Error::Send(format!("{to} is not in epoch {}", r.epoch)))?;
+    if !recipient.role.is_person() {
+        return Err(Error::Send(format!("{to} is a relay box and cannot receive messages")));
+    }
+    if !r.members.get(me).is_some_and(|m| m.role.is_person()) {
+        return Err(Error::Send("a relay box cannot send messages".into()));
+    }
     let mut relays: Vec<String> =
         r.members.keys().filter(|m| *m != me && *m != to && online.contains(*m)).cloned().collect();
     if relays.len() < r.threshold {
@@ -184,7 +190,8 @@ pub fn check_header(r: &Roster, frozen: bool, hb: &[u8], sig: &[u8]) -> Result<H
     let shape_ok = h.threshold == r.threshold
         && h.id.len() == 24
         && h.id.bytes().all(|b| b.is_ascii_hexdigit())
-        && r.members.contains_key(&h.to)
+        && r.members.get(&h.to).is_some_and(|m| m.role.is_person())
+        && sender.role.is_person()
         && h.to != h.from
         && distinct.len() == h.relays.len()
         && h.relays.len() >= h.threshold
