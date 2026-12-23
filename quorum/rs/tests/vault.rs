@@ -89,7 +89,7 @@ fn duress_password_empties_the_stick_and_looks_normal() {
     let d = tempfile::tempdir().unwrap();
     let mut v = Vault::create(d.path(), PW, None, Kdf::FAST, VaultState::new("A")).unwrap();
     v.state.groups.insert("secret-group".into(), GroupEntry::new());
-    v.set_duress(DURESS, Kdf::FAST).unwrap();
+    v.set_duress(DURESS, None, Kdf::FAST).unwrap();
     let size_before = std::fs::metadata(path_on(d.path())).unwrap().len();
     drop(v);
     let (v, how) = open(d.path(), DURESS).unwrap();
@@ -108,7 +108,7 @@ fn duress_password_empties_the_stick_and_looks_normal() {
 fn duress_must_differ_from_start_password() {
     let d = tempfile::tempdir().unwrap();
     let mut v = Vault::create(d.path(), PW, None, Kdf::FAST, VaultState::new("A")).unwrap();
-    assert!(v.set_duress(PW, Kdf::FAST).is_err());
+    assert!(v.set_duress(PW, None, Kdf::FAST).is_err());
 }
 
 #[test]
@@ -149,7 +149,7 @@ impl Sticks {
         let prev = self.v(who[0]).state.groups[group].state.roster.clone();
         let mut r = propose(&cards, threshold, prev.as_ref()).unwrap();
         for &i in who {
-            sign(&self.v(i), &mut r).unwrap();
+            sign(&mut self.v(i), &mut r).unwrap();
         }
         for &i in who {
             join(&mut self.v(i), &r).unwrap();
@@ -192,7 +192,7 @@ fn a_roster_with_a_missing_signature_is_refused() {
     let cards: Vec<_> = (0..5).map(|i| make_card(&mut s.v(i), &g).unwrap()).collect();
     let mut r = propose(&cards, 3, None).unwrap();
     for i in 0..4 {
-        sign(&s.v(i), &mut r).unwrap();
+        sign(&mut s.v(i), &mut r).unwrap();
     }
     assert!(join(&mut s.v(0), &r).is_err());
 }
@@ -204,7 +204,7 @@ fn a_swapped_card_is_caught_when_signing() {
     let mut cards: Vec<_> = (0..5).map(|i| make_card(&mut s.v(i), &g).unwrap()).collect();
     cards[1].enc_pub = cards[2].enc_pub.clone(); // someone tampered with B's card
     let mut r = propose(&cards, 3, None).unwrap();
-    assert!(sign(&s.v(1), &mut r).is_err());
+    assert!(sign(&mut s.v(1), &mut r).is_err());
 }
 
 #[test]
@@ -286,7 +286,7 @@ fn the_duress_password_opens_nothing_even_in_an_old_copy() {
     let stick = d.path().join("stick");
     let mut v = Vault::create(&stick, PW, None, Kdf::FAST, VaultState::new("A")).unwrap();
     v.state.groups.insert("secret".into(), GroupEntry::new());
-    v.set_duress(DURESS, Kdf::FAST).unwrap();
+    v.set_duress(DURESS, None, Kdf::FAST).unwrap();
     copy_file(&stick, &d.path().join("old-image"));
     let raw = std::fs::read(path_on(&d.path().join("old-image"))).unwrap();
     let (v2, how) = open(&d.path().join("old-image"), DURESS).unwrap();
@@ -306,16 +306,103 @@ fn duress_with_a_yubikey_still_asks_the_key() {
             self.1.set(self.1.get() + 1);
             self.0.respond(c)
         }
-        fn reprogram(&self) -> quorum::Result<()> {
-            self.0.reprogram()
+        fn reprogram(&self, s: &[u8; 20]) -> quorum::Result<()> {
+            self.0.reprogram(s)
         }
     }
     let d = tempfile::tempdir().unwrap();
+    let stick = d.path().join("stick");
     let yk = Counting(SoftFactor::new(b"k"), std::cell::Cell::new(0));
-    let mut v = Vault::create(d.path(), PW, Some(&yk), Kdf::FAST, VaultState::new("A")).unwrap();
-    v.set_duress(DURESS, Kdf::FAST).unwrap();
+    let mut v = Vault::create(&stick, PW, Some(&yk), Kdf::FAST, VaultState::new("A")).unwrap();
+    v.state.groups.insert("secret".into(), GroupEntry::new());
+    v.set_duress(DURESS, Some(&yk), Kdf::FAST).unwrap();
+    drop(v);
+    copy_file(&stick, &d.path().join("old-image"));
     let before = yk.1.get();
-    let (_, how) = Vault::open(d.path(), DURESS, Some(&yk), Kdf::FAST).unwrap();
+    let (v, how) = Vault::open(&stick, DURESS, Some(&yk), Kdf::FAST).unwrap();
     assert_eq!(how, Opened::Duress);
-    assert!(yk.1.get() > before, "the key must be touched on a duress unlock too");
+    assert_eq!(yk.1.get() - before, 1, "one touch, exactly like a normal unlock");
+    drop(v);
+    // the key was reprogrammed: the old image is dead with the real password too
+    assert!(matches!(Vault::open(&d.path().join("old-image"), PW, Some(&yk), Kdf::FAST), Err(Error::WrongPassword)));
+    // and the emptied stick opens with the duress password and the same key
+    assert_eq!(Vault::open(&stick, DURESS, Some(&yk), Kdf::FAST).unwrap().1, Opened::Normal);
+}
+
+#[test]
+fn without_the_yubikey_a_copy_does_not_reveal_a_duress_password() {
+    let d = tempfile::tempdir().unwrap();
+    let yk = SoftFactor::new(b"real");
+    let mut v = Vault::create(d.path(), PW, Some(&yk), Kdf::FAST, VaultState::new("A")).unwrap();
+    v.set_duress(DURESS, Some(&yk), Kdf::FAST).unwrap();
+    drop(v);
+    // an attacker guessing with the right duress password but no YubiKey learns nothing
+    let other = SoftFactor::new(b"guess");
+    assert!(matches!(Vault::open(d.path(), DURESS, Some(&other), Kdf::FAST), Err(Error::WrongPassword)));
+    assert!(matches!(Vault::open(d.path(), DURESS, None, Kdf::FAST), Err(Error::WrongPassword)));
+}
+
+#[test]
+fn a_kill_survives_a_yubikey_pulled_mid_write() {
+    let d = tempfile::tempdir().unwrap();
+    let stick = d.path().join("stick");
+    let yk = SoftFactor::new(b"yk");
+    let mut v = Vault::create(&stick, PW, Some(&yk), Kdf::FAST, VaultState::new("A")).unwrap();
+    v.state.groups.insert("keep".into(), GroupEntry::new());
+    v.save().unwrap();
+    yk.fail_next.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(v.rotate(Some(&yk)).is_err());
+    v.state.groups.insert("later".into(), GroupEntry::new());
+    v.save().unwrap(); // the app keeps working with the old key
+    drop(v);
+    let (v, _) = Vault::open(&stick, PW, Some(&yk), Kdf::FAST).unwrap();
+    assert!(v.state.groups.contains_key("keep") && v.state.groups.contains_key("later"));
+    assert!(!stick.join("data.new").exists());
+}
+
+#[test]
+fn a_rotation_cut_off_after_the_key_was_reprogrammed_still_opens() {
+    let d = tempfile::tempdir().unwrap();
+    let stick = d.path().join("stick");
+    let yk = SoftFactor::new(b"yk");
+    let mut v = Vault::create(&stick, PW, Some(&yk), Kdf::FAST, VaultState::new("A")).unwrap();
+    v.state.groups.insert("keep".into(), GroupEntry::new());
+    v.save().unwrap();
+    let old = std::fs::read(path_on(&stick)).unwrap();
+    v.rotate(Some(&yk)).unwrap();
+    drop(v);
+    // power cut before the rename: old file in place, new file beside it, key already new
+    let new = std::fs::read(path_on(&stick)).unwrap();
+    std::fs::write(path_on(&stick), old).unwrap();
+    std::fs::write(stick.join("data.new"), new).unwrap();
+    let (v, how) = Vault::open(&stick, PW, Some(&yk), Kdf::FAST).unwrap();
+    assert_eq!(how, Opened::Normal);
+    assert!(v.state.groups.contains_key("keep"));
+    assert!(!stick.join("data.new").exists(), "the rotation was finished on open");
+}
+
+#[test]
+fn a_member_left_out_at_a_rekey_cannot_kill_the_group() {
+    let s = Sticks::new(6);
+    let g = group_id("x");
+    s.ceremony(&g, 4, &[0, 1, 2, 3, 4, 5]);
+    s.ceremony(&g, 4, &[0, 1, 2, 3, 4]); // F (5) is out of epoch 2
+    let mut f = s.v(5);
+    let order = f.kill_group(&g, None).unwrap(); // F still has epoch 1 on its stick
+    assert_eq!(order.epoch, 1);
+    let mut a = s.v(0);
+    assert!(a.apply_kill(&order, None).is_err());
+    assert!(!a.is_dead(&g));
+}
+
+#[test]
+fn a_stick_signs_only_one_roster_per_epoch() {
+    let s = Sticks::new(5);
+    let g = group_id("x");
+    let cards: Vec<_> = (0..5).map(|i| make_card(&mut s.v(i), &g).unwrap()).collect();
+    let mut r1 = propose(&cards, 3, None).unwrap();
+    let mut r2 = propose(&cards, 4, None).unwrap(); // a rival roster for the same epoch
+    sign(&mut s.v(0), &mut r1).unwrap();
+    sign(&mut s.v(0), &mut r1).unwrap(); // the same one again is fine
+    assert!(sign(&mut s.v(0), &mut r2).is_err());
 }

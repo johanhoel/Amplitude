@@ -9,7 +9,8 @@
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use rand::Rng;
@@ -133,6 +134,7 @@ fn init(stick: PathBuf, name: &str, yk: Option<Ykman>) -> Result<(), Error> {
     println!("New member {name} on {}", stick.display());
     let pw = ask_new("start password")?;
     if yk.is_some() {
+        println!("The YubiKey's OTP slot {} gets a new secret; whatever it held is gone.", std::env::var("QUORUM_YK_SLOT").unwrap_or_else(|_| "2".into()));
         println!("Touch the YubiKey when it blinks.");
     }
     println!("Encrypting the stick (Argon2id, 256 MiB)...");
@@ -181,6 +183,15 @@ struct App {
     vault: Arc<Mutex<Vault>>,
     node: Option<Arc<Mutex<Node>>>,
     yk: Option<Ykman>,
+    /// The background sync thread and its stop flag, so `wipe` can end it.
+    stop: Arc<AtomicBool>,
+    worker: Option<std::thread::JoinHandle<()>>,
+}
+
+/// Lock, and carry on if another thread panicked while holding the lock:
+/// the vault on disk is only ever replaced whole, so its state stays usable.
+fn lk<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn show(events: &[Event]) {
@@ -212,7 +223,7 @@ fn start(stick: PathBuf, yk: Option<Ykman>) -> Result<(), Error> {
     println!("Unlocked. Member {}, {} groups.", v.state.member, v.state.groups.len());
     println!("Type 'help' for commands. 'lock' wipes the keys from memory and quits.");
     let member = v.state.member.clone();
-    let mut app = App { vault: Arc::new(Mutex::new(v)), node: None, yk };
+    let mut app = App { vault: Arc::new(Mutex::new(v)), node: None, yk, stop: Arc::new(AtomicBool::new(false)), worker: None };
     let stdin = io::stdin();
     loop {
         print!("{member}> ");
@@ -231,9 +242,13 @@ fn start(stick: PathBuf, yk: Option<Ykman>) -> Result<(), Error> {
         if words[0] == "wipe" {
             let typed = ask("  This destroys every key and message on this stick. Type WIPE to go on: ")?;
             if typed.as_str() == "WIPE" {
+                app.stop.store(true, Ordering::SeqCst);
+                if let Some(w) = app.worker.take() {
+                    let _ = w.join();
+                }
                 app.node = None;
                 let v = Arc::try_unwrap(app.vault).map_err(|_| Error::Vault("still syncing, try again".into()))?;
-                v.into_inner().unwrap().wipe(factor(&app.yk))?;
+                v.into_inner().unwrap_or_else(|e| e.into_inner()).wipe(factor(&app.yk))?;
                 println!("Wiped. The stick is empty{}.", if app.yk.is_some() { " and the YubiKey reprogrammed" } else { "" });
                 return Ok(());
             }
@@ -244,7 +259,7 @@ fn start(stick: PathBuf, yk: Option<Ykman>) -> Result<(), Error> {
             println!("  {e}");
         }
     }
-    app.vault.lock().unwrap().save()?;
+    lk(&app.vault).save()?;
     println!("Locked.");
     Ok(())
 }
@@ -259,29 +274,39 @@ fn connect(app: &mut App) -> Result<(), Error> {
         println!("  already online");
         return Ok(());
     }
-    let ep = endpoint(&app.vault.lock().unwrap())?;
+    let ep = endpoint(&lk(&app.vault))?;
     let mut nd = Node::new(ep);
     if app.yk.is_some() {
         nd.factor = Some(Box::new(Ykman::from_env()));
     }
     let node = Arc::new(Mutex::new(nd));
     {
-        let mut n = node.lock().unwrap();
-        let mut v = app.vault.lock().unwrap();
+        let mut n = lk(&node);
+        let mut v = lk(&app.vault);
         n.heartbeat(&v)?;
         show(&n.sync(&mut v)?);
     }
-    let (vault, n2) = (app.vault.clone(), node.clone());
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_secs(rand::thread_rng().gen_range(15..=25)));
-        let mut n = n2.lock().unwrap();
-        let mut v = vault.lock().unwrap();
-        let _ = n.heartbeat(&v);
-        match n.sync(&mut v) {
-            Ok(e) => show(&e),
-            Err(e) => println!("\n  (sync failed: {e})"),
+    let (vault, n2, stop) = (app.vault.clone(), node.clone(), app.stop.clone());
+    app.worker = Some(std::thread::spawn(move || loop {
+        for _ in 0..rand::thread_rng().gen_range(15..=25) {
+            if stop.load(Ordering::SeqCst) {
+                return;
+            }
+            std::thread::sleep(Duration::from_secs(1));
         }
-    });
+        // A bad packet must not end syncing: a panic is caught and reported.
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut n = lk(&n2);
+            let mut v = lk(&vault);
+            let _ = n.heartbeat(&v);
+            n.sync(&mut v)
+        }));
+        match r {
+            Ok(Ok(e)) => show(&e),
+            Ok(Err(e)) => println!("\n  (sync failed: {e})"),
+            Err(_) => println!("\n  (sync stopped on a bad packet; carrying on)"),
+        }
+    }));
     app.node = Some(node);
     println!("  online. Groups judge the quorum after 4 minutes of listening.");
     Ok(())
@@ -292,8 +317,8 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
         ["connect"] => return connect(app),
         ["sync"] => {
             let node = app.node.clone().ok_or_else(|| Error::Send("not online: 'connect' first".into()))?;
-            let mut v = app.vault.lock().unwrap();
-            show(&node.lock().unwrap().sync(&mut v)?);
+            let mut v = lk(&app.vault);
+            show(&lk(&node).sync(&mut v)?);
             return Ok(());
         }
         ["send", group, to, ..] => {
@@ -302,15 +327,15 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
                 return Err(Error::Send("nothing to send".into()));
             }
             let node = app.node.clone().ok_or_else(|| Error::Send("not online: 'connect' first".into()))?;
-            let v = app.vault.lock().unwrap();
-            let id = node.lock().unwrap().send(&v, group, to, text)?;
+            let v = lk(&app.vault);
+            let id = lk(&node).send(&v, group, to, text)?;
             println!("  sent ({}), split over the online relays", &id[..8]);
             return Ok(());
         }
         ["online", group] => {
             let node = app.node.clone().ok_or_else(|| Error::Send("not online: 'connect' first".into()))?;
-            let v = app.vault.lock().unwrap();
-            let on = node.lock().unwrap().online(&v, group);
+            let v = lk(&app.vault);
+            let on = lk(&node).online(&v, group);
             let r = v.group(group)?.state.current()?;
             println!("  {} of {} online (threshold {}): {}", on.len(), r.members.len(), r.threshold, on.into_iter().collect::<Vec<_>>().join(" "));
             return Ok(());
@@ -321,7 +346,7 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
                 println!("  not killed");
                 return Ok(());
             }
-            let mut v = app.vault.lock().unwrap();
+            let mut v = lk(&app.vault);
             let roster = v.group(group)?.state.current()?.clone();
             let order = v.kill_group(group, factor(&app.yk))?;
             println!(
@@ -332,20 +357,22 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
                 write_json(Path::new(f), &order)?;
                 println!("  kill order written to {f}");
             }
-            let me = v.state.member.clone();
             let sent = match &app.node {
-                Some(n) => n.lock().unwrap().broadcast_kill(&order, &roster, &me),
-                None => endpoint(&v).and_then(|ep| Node::new(ep).broadcast_kill(&order, &roster, &me)),
+                Some(n) => lk(n).flush_kills(&mut v),
+                None => endpoint(&v).and_then(|ep| Node::new(ep).flush_kills(&mut v)),
             };
             match sent {
-                Ok(()) => println!("  kill order sent to the other {} members", roster.members.len() - 1),
-                Err(e) => println!("  could not send the kill order ({e}). Hand them the file instead."),
+                Ok(n) if n > 0 => println!("  kill order sent to the other {} members", roster.members.len() - 1),
+                _ => println!(
+                    "  the mailbox server is out of reach. The order is kept on this stick and goes out at the next sync{}",
+                    if rest.is_empty() { "; 'kill <group> <file>' also writes it to a file" } else { "" }
+                ),
             }
             return Ok(());
         }
         _ => {}
     }
-    let mut v = app.vault.lock().unwrap();
+    let mut v = lk(&app.vault);
     let v = &mut *v;
     match w {
         ["help"] => println!("{HELP}"),
@@ -429,7 +456,7 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
         ["duress"] => {
             println!("  Opening the stick with the duress password empties it and shows a member with no groups.");
             let d = ask_new("duress password")?;
-            v.set_duress(&d, Kdf::STRONG)?;
+            v.set_duress(&d, factor(&app.yk), Kdf::STRONG)?;
             println!("  duress password set");
         }
         ["passwd"] => {

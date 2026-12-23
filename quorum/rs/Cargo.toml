@@ -1,6 +1,6 @@
 [package]
 name = "quorum"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Threshold-encrypted group messaging: 5 of N hardware keys per message, everything on the stick encrypted behind a start password"
 license = "UNLICENSED"
@@ -26,6 +26,8 @@ sha2 = "0.10"
 thiserror = "1"
 x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
 zeroize = { version = "1", features = ["derive"] }
+hmac = "0.12"
+sha1 = "0.10"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -12,7 +12,7 @@ fn calls_ykman_parses_the_response_and_reports_a_missing_ykman() {
     std::fs::write(
         &exe,
         format!(
-            "#!/bin/sh\necho \"$@\" >> {log}\ncase \"$2\" in\n  calculate) echo 0123456789abcdef0123456789abcdef01234567 ;;\n  chalresp) echo 'Using a randomly generated key: 00112233' ;;\nesac\n",
+            "#!/bin/sh\necho \"$@\" >> {log}\ncase \"$2\" in\n  calculate) echo 0123456789abcdef0123456789abcdef01234567 ;;\n  chalresp) true ;;\nesac\n",
             log = log.display()
         ),
     )
@@ -22,10 +22,10 @@ fn calls_ykman_parses_the_response_and_reports_a_missing_ykman() {
     let yk = Ykman::from_env();
     let r = yk.respond(&[7u8; 32]).unwrap();
     assert_eq!(hex::encode(&*r), "0123456789abcdef0123456789abcdef01234567");
-    yk.reprogram().unwrap();
+    yk.reprogram(&[0xab; 20]).unwrap();
     let calls = std::fs::read_to_string(&log).unwrap();
     assert!(calls.contains(&format!("otp calculate 2 {}", hex::encode([7u8; 32]))));
-    assert!(calls.contains("otp chalresp --generate --force --touch 2"));
+    assert!(calls.contains(&format!("otp chalresp --force --touch 2 {}", hex::encode([0xab; 20]))));
 
     // one test, not two: both set QUORUM_YKMAN and tests run in parallel
     std::env::set_var("QUORUM_YKMAN", "/nonexistent/ykman");

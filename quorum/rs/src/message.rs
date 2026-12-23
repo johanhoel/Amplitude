@@ -160,21 +160,39 @@ pub fn send(tok: &dyn Token, me: &str, r: &Roster, to: &str, online: &BTreeSet<S
     Ok(Outgoing { id, shares, chunks })
 }
 
+/// The first characters of a message id, for error text. Never panics.
+fn tag(id: &str) -> &str {
+    id.get(..8).unwrap_or("?")
+}
+
 /// Check the sender's signature and the epoch. Shared by relays and recipients.
+/// Everything here runs on data from the network, so nothing may panic.
 pub fn check_header(r: &Roster, frozen: bool, hb: &[u8], sig: &[u8]) -> Result<Header> {
     let h: Header = serde_json::from_slice(hb).map_err(|_| Error::Rejected("unreadable header".into()))?;
     if h.group != r.group || h.epoch != r.epoch {
-        return Err(Error::Rejected(format!("msg {}: epoch {}, current is {}", &h.id[..8], h.epoch, r.epoch)));
+        return Err(Error::Rejected(format!("msg {}: epoch {}, current is {}", tag(&h.id), h.epoch, r.epoch)));
     }
     if frozen {
-        return Err(Error::Rejected(format!("msg {}: epoch {} is frozen", &h.id[..8], r.epoch)));
+        return Err(Error::Rejected(format!("msg {}: epoch {} is frozen", tag(&h.id), r.epoch)));
     }
     let sender = r.members.get(&h.from).ok_or_else(|| Error::Rejected("unknown sender".into()))?;
     if !verify(&sender.sign_pub, sig, hb) {
-        return Err(Error::Rejected(format!("msg {}: bad sender signature", &h.id[..8])));
+        return Err(Error::Rejected(format!("msg {}: bad sender signature", tag(&h.id))));
     }
-    if h.threshold != r.threshold {
-        return Err(Error::Rejected("threshold does not match the roster".into()));
+    // Signed by a member, but that member could still be lying: check the shape.
+    let distinct: BTreeSet<&String> = h.relays.iter().collect();
+    let shape_ok = h.threshold == r.threshold
+        && h.id.len() == 24
+        && h.id.bytes().all(|b| b.is_ascii_hexdigit())
+        && r.members.contains_key(&h.to)
+        && h.to != h.from
+        && distinct.len() == h.relays.len()
+        && h.relays.len() >= h.threshold
+        && h.relays.len() < 255
+        && h.relays.iter().all(|x| r.members.contains_key(x) && *x != h.from && *x != h.to)
+        && (2..=16).contains(&h.chunks.len());
+    if !shape_ok {
+        return Err(Error::Rejected(format!("msg {}: malformed header", tag(&h.id))));
     }
     Ok(h)
 }
@@ -185,19 +203,31 @@ pub fn relay(tok: &dyn Token, me: &str, r: &Roster, frozen: bool, s: &ShareOut) 
         return Err(Error::Rejected("not a relay for this message".into()));
     }
     let share = unseal(tok, &s.blob, &s.header, LABEL_SHARE)?;
+    let to = r.members.get(&h.to).ok_or_else(|| Error::Rejected("recipient not in roster".into()))?;
     let aad = [s.header.as_slice(), me.as_bytes()].concat();
-    let blob = seal(&r.members[&h.to].enc_pub, &share, &aad, LABEL_FWD)?;
+    let blob = seal(&to.enc_pub, &share, &aad, LABEL_FWD)?;
     let relay_sig = tok.sign(&[aad.as_slice(), &blob].concat())?;
     Ok(Forwarded { relay: me.into(), header: s.header.clone(), sig: s.sig.clone(), blob, relay_sig })
 }
 
-/// What B holds for one message until it can open it.
+/// Different signed headers seen under one message id (a member may reuse
+/// someone else's id to spoil it); each is tried on its own.
+const MAX_HEADERS: usize = 4;
+/// Chunks waiting for their header. Real messages have at most 16 pieces,
+/// each sent through at most 9 relays.
+const MAX_LOOSE: usize = 160;
+
+struct Candidate {
+    header: Header,
+    shares: BTreeMap<String, (u8, Vec<u8>)>,
+}
+
+/// What B holds for one message id until it can open it.
 #[derive(Default)]
 pub struct Collector {
-    header: Option<Header>,
-    shares: BTreeMap<String, (u8, Vec<u8>)>,
-    chunks: BTreeMap<usize, Vec<u8>>,
+    cands: BTreeMap<String, Candidate>,
     loose: Vec<(usize, Vec<u8>)>,
+    opened_from: Option<String>,
 }
 
 impl Collector {
@@ -208,47 +238,64 @@ impl Collector {
         }
         let m = r.members.get(&f.relay).ok_or_else(|| Error::Rejected("unknown relay".into()))?;
         let aad = [f.header.as_slice(), f.relay.as_bytes()].concat();
-        if !h.relays.contains(&f.relay) || !verify(&m.sign_pub, &f.relay_sig, &[aad.as_slice(), &f.blob].concat()) {
+        let pos = h.relays.iter().position(|x| *x == f.relay);
+        let Some(pos) = pos.filter(|_| verify(&m.sign_pub, &f.relay_sig, &[aad.as_slice(), &f.blob].concat())) else {
             return Err(Error::Rejected(format!("a share claiming to be from {}", f.relay)));
-        }
+        };
         let share = unseal(tok, &f.blob, &aad, LABEL_FWD)?;
-        if share.len() != 33 {
-            return Err(Error::Rejected("share of the wrong length".into()));
+        // The x of each share is fixed by the relay's place in the signed header,
+        // so a relay cannot pick a duplicate or zero x to block the others.
+        if share.len() != 33 || share[0] as usize != pos + 1 {
+            return Err(Error::Rejected(format!("a bad share from {}", f.relay)));
         }
-        self.shares.insert(f.relay.clone(), (share[0], share[1..].to_vec()));
-        self.header = Some(h);
+        let key = sha256_hex(&f.header);
+        if !self.cands.contains_key(&key) && self.cands.len() >= MAX_HEADERS {
+            return Err(Error::Rejected(format!("msg {}: too many headers", tag(&h.id))));
+        }
+        let c = self.cands.entry(key).or_insert_with(|| Candidate { header: h, shares: BTreeMap::new() });
+        c.shares.insert(f.relay.clone(), (share[0], share[1..].to_vec()));
         Ok(())
     }
 
-    /// The sender, once a share (and with it the signed header) has arrived.
+    /// The sender: of the header that opened, else of the first header seen.
     pub fn sender(&self) -> Option<&str> {
-        self.header.as_ref().map(|h| h.from.as_str())
+        self.opened_from.as_deref().or_else(|| self.cands.values().next().map(|c| c.header.from.as_str()))
     }
 
     pub fn add_chunk(&mut self, index: usize, data: Vec<u8>) {
-        self.loose.push((index, data));
+        if self.loose.len() < MAX_LOOSE {
+            self.loose.push((index, data));
+        }
     }
 
     /// Ok(None): not enough yet. Ok(Some(text)): opened.
     pub fn try_open(&mut self, tok: &dyn Token) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>> {
-        let Some(h) = &self.header else { return Ok(None) };
-        for (i, data) in self.loose.drain(..) {
-            if i < h.chunks.len() && sha256_hex(&data) == h.chunks[i] {
-                self.chunks.insert(i, data);
+        for c in self.cands.values() {
+            let h = &c.header;
+            if c.shares.len() < h.threshold {
+                continue;
             }
-        }
-        if self.chunks.len() < h.chunks.len() || self.shares.len() < h.threshold {
-            return Ok(None);
-        }
-        let ct: Vec<u8> = (0..h.chunks.len()).flat_map(|i| self.chunks[&i].clone()).collect();
-        let pair = decap(tok, &hex::decode(&h.pair).map_err(|_| Error::Rejected("bad pair".into()))?, LABEL_PAIR)?;
-        let shares: Vec<(u8, Vec<u8>)> = self.shares.values().cloned().collect();
-        // Every threshold-sized subset, so one lying relay cannot block the message.
-        for subset in combinations(shares.len(), h.threshold) {
-            let pick: Vec<(u8, Vec<u8>)> = subset.iter().map(|&i| shares[i].clone()).collect();
-            let secret = zeroize::Zeroizing::new(shamir::combine(&pick)?);
-            if let Ok(text) = aead_open(&message_key(&secret, &pair, &h.id), &ct, &message_aad(h)) {
-                return Ok(Some(text));
+            let mut chunks: BTreeMap<usize, &[u8]> = BTreeMap::new();
+            for (i, data) in &self.loose {
+                if h.chunks.get(*i).is_some_and(|want| *want == sha256_hex(data)) {
+                    chunks.insert(*i, data);
+                }
+            }
+            if chunks.len() < h.chunks.len() {
+                continue;
+            }
+            let ct: Vec<u8> = chunks.values().flat_map(|d| d.iter().copied()).collect();
+            let Ok(pair_hdr) = hex::decode(&h.pair) else { continue };
+            let Ok(pair) = decap(tok, &pair_hdr, LABEL_PAIR) else { continue };
+            let shares: Vec<(u8, Vec<u8>)> = c.shares.values().cloned().collect();
+            // Every threshold-sized subset, so lying relays cannot block the message.
+            for subset in combinations(shares.len(), h.threshold) {
+                let pick: Vec<(u8, Vec<u8>)> = subset.iter().map(|&i| shares[i].clone()).collect();
+                let Ok(secret) = shamir::combine(&pick).map(zeroize::Zeroizing::new) else { continue };
+                if let Ok(text) = aead_open(&message_key(&secret, &pair, &h.id), &ct, &message_aad(h)) {
+                    self.opened_from = Some(h.from.clone());
+                    return Ok(Some(text));
+                }
             }
         }
         Ok(None)

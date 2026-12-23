@@ -7,22 +7,45 @@
 //! every old copy of the file, including the ones flash memory keeps after
 //! a rewrite, impossible to open: that is what the kill switch and wipe do.
 //!
+//! Quorum chooses every secret it programs into the key, so it can work out
+//! the key's answer to a challenge on its own. A kill then writes the new
+//! vault first and reprograms the key second, with no touch needed in
+//! between, and a crash at any point leaves one file that opens. `init`
+//! checks once, with a touch, that the key answers what Quorum computed.
+//!
 //! Talks to the key through YubiKey Manager (`ykman`), which works on
 //! Windows, macOS and Linux without admin rights.
-//!   one-time setup:  ykman otp chalresp --generate --touch 2
 //! `QUORUM_YKMAN` overrides the program path, `QUORUM_YK_SLOT` the slot.
 
 use std::process::Command;
 use zeroize::Zeroizing;
 
-use crate::crypto::hkdf32;
+use hmac::{Hmac, Mac};
+use rand::{rngs::OsRng, RngCore};
+
 use crate::{Error, Result};
+
+/// A YubiKey slot secret (HMAC-SHA1 keys are 20 bytes).
+pub type Secret = Zeroizing<[u8; 20]>;
+
+pub fn new_secret() -> Secret {
+    let mut s = Zeroizing::new([0u8; 20]);
+    OsRng.fill_bytes(s.as_mut());
+    s
+}
+
+/// What the key answers to `challenge` once it holds `secret`.
+pub fn expected(secret: &[u8; 20], challenge: &[u8; 32]) -> Zeroizing<Vec<u8>> {
+    let mut m = <Hmac<sha1::Sha1> as Mac>::new_from_slice(secret).expect("any key length");
+    m.update(challenge);
+    Zeroizing::new(m.finalize().into_bytes().to_vec())
+}
 
 pub trait SecondFactor {
     /// HMAC response to a challenge. May ask the user to touch the key.
     fn respond(&self, challenge: &[u8; 32]) -> Result<Zeroizing<Vec<u8>>>;
-    /// Put a new random secret in the key. Every old response is gone.
-    fn reprogram(&self) -> Result<()>;
+    /// Put `secret` in the key. Every old response is gone.
+    fn reprogram(&self, secret: &[u8; 20]) -> Result<()>;
 }
 
 pub struct Ykman {
@@ -64,38 +87,45 @@ impl SecondFactor for Ykman {
         Ok(Zeroizing::new(r))
     }
 
-    fn reprogram(&self) -> Result<()> {
-        let mut args = vec!["otp", "chalresp", "--generate", "--force"];
+    fn reprogram(&self, secret: &[u8; 20]) -> Result<()> {
+        let key = Zeroizing::new(hex::encode(secret));
+        let mut args = vec!["otp", "chalresp", "--force"];
         if self.touch {
             args.push("--touch");
         }
         args.push(&self.slot);
-        // ykman prints the generated secret; it is dropped here and never shown.
+        args.push(key.as_str());
         let _ = Zeroizing::new(self.run(&args)?);
         Ok(())
     }
 }
 
-/// A software stand-in with the same behaviour, for tests.
+/// A software stand-in with the same behaviour, for tests. `fail_next`
+/// makes the next reprogram fail, like a key pulled out mid-write.
 pub struct SoftFactor {
-    secret: std::cell::RefCell<Zeroizing<[u8; 32]>>,
+    secret: std::sync::Mutex<Secret>,
+    pub fail_next: std::sync::atomic::AtomicBool,
 }
 
 impl SoftFactor {
     pub fn new(seed: &[u8]) -> SoftFactor {
-        SoftFactor { secret: std::cell::RefCell::new(hkdf32(seed, b"soft-factor")) }
+        let s = crate::crypto::hkdf32(seed, b"soft-factor");
+        let mut k = Zeroizing::new([0u8; 20]);
+        k.copy_from_slice(&s[..20]);
+        SoftFactor { secret: std::sync::Mutex::new(k), fail_next: Default::default() }
     }
 }
 
 impl SecondFactor for SoftFactor {
     fn respond(&self, challenge: &[u8; 32]) -> Result<Zeroizing<Vec<u8>>> {
-        Ok(Zeroizing::new(hkdf32(&[self.secret.borrow().as_slice(), challenge].concat(), b"hmac")[..20].to_vec()))
+        Ok(expected(&self.secret.lock().unwrap(), challenge))
     }
 
-    fn reprogram(&self) -> Result<()> {
-        let mut fresh = [0u8; 32];
-        rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, &mut fresh);
-        *self.secret.borrow_mut() = Zeroizing::new(fresh);
+    fn reprogram(&self, secret: &[u8; 20]) -> Result<()> {
+        if self.fail_next.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            return Err(Error::Token("YubiKey removed while writing".into()));
+        }
+        *self.secret.lock().unwrap() = Zeroizing::new(*secret);
         Ok(())
     }
 }

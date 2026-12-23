@@ -100,7 +100,7 @@ pub fn rekey(old: &Roster, tokens: &mut [(&str, &mut dyn Token)]) -> Result<Rost
             members.push(Member { id: id.to_string(), sign_pub: t.sign_public()?, enc_pub });
         }
     }
-    let mut r = Roster::new(&old.group, old.epoch + 1, old.threshold, members);
+    let mut r = Roster::new(&old.group, old.epoch + 1, old.threshold, members).follows(old);
     let body = r.body();
     for (id, t) in tokens.iter() {
         if t.present() {

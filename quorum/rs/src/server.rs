@@ -26,6 +26,19 @@ pub struct Store {
 }
 
 impl Store {
+    /// For tests: a copy of every waiting frame, as a server keeping copies would have.
+    pub fn copy_all(&self) -> Vec<(Mailbox, Vec<u8>)> {
+        self.boxes.iter().flat_map(|(m, q)| q.iter().map(move |(_, f)| (*m, f.clone()))).collect()
+    }
+
+    /// For tests: serve old frames again, as a malicious server could.
+    pub fn replay(&mut self, frames: Vec<(Mailbox, Vec<u8>)>) {
+        for (m, f) in frames {
+            self.total += 1;
+            self.boxes.entry(m).or_default().push_back((Instant::now(), f));
+        }
+    }
+
     /// For tests: every waiting frame has the same length.
     pub fn all_same_size(&self) -> bool {
         self.boxes.values().flatten().all(|(_, p)| p.len() == MAX_PAYLOAD)

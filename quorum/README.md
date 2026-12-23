@@ -9,10 +9,14 @@ its own token. If fewer than 5 tokens are connected, the group freezes its keys,
 again until every connected token has been given a new key.
 
 There are two versions side by side. `quorum/` (Python, 0.1) is the working model: ten computers in
-one process, folders standing in for USB sticks. `rs/` (Rust, 0.2) is the start of the real app for
-Windows, macOS and later phones. It runs from each member's USB stick and stores everything there
-encrypted behind a start password, and its encryption also holds against future quantum computers.
-Networking, group setup over the wire and hardware-key support are the next steps; see Notes.
+one process, folders standing in for USB sticks. `rs/` (Rust, 0.3) is the real app for Windows and
+macOS. It runs from each member's USB stick, stores everything there encrypted behind a start password
+and an optional YubiKey, talks to the other members only through a mailbox server on Tor, and has a
+kill switch per group and a duress password. Its encryption also holds against future quantum
+computers. Phones, a desktop interface and an external audit are still to come; see Notes.
+
+[docs/how-it-works.md](docs/how-it-works.md) follows one message from setup to reading, with every
+tampering case and the kill switch.
 
 ## Screenshots
 
@@ -21,6 +25,8 @@ Networking, group setup over the wire and hardware-key support are the next step
 | ![Send](docs/screenshots/send.jpg)<br>**Send**: A writes to B. Eight relays each open one share with their token and pass it on; B rebuilds the key | ![Quorum loss](docs/screenshots/quorum-loss.jpg)<br>**Quorum loss**: at 4 of 10 tokens every computer freezes the epoch, and it stays frozen when the tokens come back |
 | ![Rekey](docs/screenshots/rekey.jpg)<br>**Rekey**: every connected token gets a new key, a replayed old packet is dropped, and devices that were away rejoin at the next rekey | ![Collusion](docs/screenshots/collusion.jpg)<br>**Collusion**: five relays pool their shares and the full ciphertext, and still cannot decrypt without B's token |
 | ![Explainer](docs/screenshots/explainer.jpg)<br>**Explainer**: the picture book, page 8 of 13. A 3-minute narrated video tells the same story | ![Stick](docs/screenshots/stick-start.jpg)<br>**Stick**: the Rust app sets up a stick, refuses a wrong start password, unlocks with the right one and locks again |
+| ![Setup](docs/screenshots/setup.jpg)<br>**Setup**: seven members meet, write cards, check one roster fingerprint (also as a QR code), sign and join | ![Message](docs/screenshots/message.jpg)<br>**Message**: A sends to B over the mailbox server; relay C passes its share on without seeing the text; B reads it |
+| ![Kill](docs/screenshots/kill.jpg)<br>**Kill switch**: C kills the group; A and B wipe it on their next sync and keep only a tombstone | ![Duress](docs/screenshots/duress.jpg)<br>**Duress**: D unlocks with the duress password and gets an empty stick; the real password no longer opens anything |
 
 ## Features
 
@@ -40,6 +46,16 @@ Networking, group setup over the wire and hardware-key support are the next step
   (Argon2id, 256 MiB). The file has no header and is padded to 256 KiB steps, so it reads as random bytes.
 - Rust app: every seal combines X25519 and ML-KEM-768 (quantum-safe). Breaking a message
   needs both broken.
+- Rust app: with `--yubikey`, the key that opens `data.bin` also needs the YubiKey's HMAC answer,
+  so a copied file cannot be attacked offline.
+- Rust app: a kill switch per group. One member signs a kill order; every stick that gets it wipes
+  that group, keeps a tombstone, and replaces its file key (and the YubiKey secret), so old copies
+  left in flash memory cannot be opened. Only members of the newest epoch can kill.
+- Rust app: a duress password. Unlocking with it empties the stick and looks like a normal unlock.
+- Rust app: members talk only to a mailbox server reached as a Tor .onion address. Every frame is
+  16 KiB, sealed to its recipient and padded with random bytes.
+- Rust app: a relay that lies about its share, a replayed frame or a malformed header cannot block or
+  repeat a message, or crash the app.
 
 ## Install
 
@@ -67,11 +83,62 @@ three programs as downloads).
 Set up a member's stick once, then start from it each time. On Windows the stick is a drive letter:
 
 ```bash
-quorum init E:\ --name A        # choose the start password; writes E:\data.bin
-quorum start E:\                # asks the start password, then a prompt: help, id, inbox, passwd, lock
+quorum init E:\ --name A [--yubikey]   # choose the start password; writes E:\data.bin
+quorum start E:\ [--yubikey]           # asks the start password, then a prompt; 'help' lists commands
 ```
 
+With `--yubikey`, install [YubiKey Manager](https://www.yubico.com/support/download/yubikey-manager/)
+(`ykman`). `init` puts a new secret in the key's OTP slot 2 (anything there is overwritten) and checks
+it with one touch. Every later unlock needs the same key.
+
 `lock` saves, wipes the keys from memory and quits. A wrong password is refused after a 2-second wait.
+Set a duress password straight after `init` with `duress`.
+
+### The mailbox server
+
+One member (or a cheap always-on machine) runs the drop behind Tor:
+
+```bash
+quorum drop --listen 127.0.0.1:7000
+```
+
+and adds to `torrc`:
+
+```
+HiddenServiceDir /var/lib/tor/quorum/
+HiddenServicePort 7000 127.0.0.1:7000
+```
+
+After restarting Tor, `/var/lib/tor/quorum/hostname` holds the .onion address. Every member needs Tor
+running (the tor service on port 9050, or Tor Browser on 9150).
+
+### Setting up a group (in person)
+
+```
+quorum group-id "board"                         # prints board-xxxxxxxx; use it below
+A> card board-xxxxxxxx card-A.json              # every member, on their own stick
+$ quorum propose roster.json --threshold 5 card-*.json   # one laptop
+A> sign roster.json                             # every member: check the fingerprint, type yes
+A> join roster.json                             # every member
+A> set drop <address>.onion:7000                # every member
+A> connect
+A> send board-xxxxxxxx B the north gate at nine
+B> inbox board-xxxxxxxx
+```
+
+A new epoch after a freeze works the same way with `propose ... --previous <old roster>`. Delete the
+card and roster files afterwards; they hold names and public keys.
+
+### Kill switch, duress, wipe
+
+```
+C> kill board-xxxxxxxx            # type KILL; the group is wiped here and the order goes to everyone
+C> duress                         # set a duress password
+C> wipe                           # type WIPE; destroys the whole stick
+```
+
+For a trial on one machine without Tor, set `QUORUM_ALLOW_DIRECT=1` and use `set drop 127.0.0.1:7000`.
+`python3 tools/live_screenshots.py` runs seven sticks this way and writes the screenshots above.
 
 ### The model (Python)
 
@@ -114,14 +181,21 @@ quorum/
   tests/              22 tests
   rs/src/shamir.rs    Rust: Shamir over GF(256)
   rs/src/crypto.rs    Rust: XChaCha20-Poly1305, HKDF, hybrid X25519 + ML-KEM-768 seal
-  rs/src/token.rs     Rust: the key holder (software now, hardware later)
-  rs/src/roster.rs    Rust: members, epochs, signatures
+  rs/src/token.rs     Rust: the key holder (software keys kept in data.bin)
+  rs/src/roster.rs    Rust: members, epochs, signatures, chained to the previous epoch
   rs/src/group.rs     Rust: freeze below threshold, form_group, rekey
+  rs/src/setup.rs     Rust: cards, propose, sign (once per epoch), join
   rs/src/message.rs   Rust: send, relay, collect, open
-  rs/src/vault.rs     Rust: the encrypted data.bin on the stick
-  rs/src/main.rs      Rust: the quorum program (init, start)
-  rs/tests/           Rust: 22 tests, the Python scenarios plus the vault
-  tools/screenshots.py  regenerates docs/screenshots from the demo
+  rs/src/kill.rs      Rust: signed kill orders
+  rs/src/vault.rs     Rust: the encrypted data.bin, duress slot, crash-safe key rotation
+  rs/src/factor.rs    Rust: YubiKey HMAC-SHA1 through ykman
+  rs/src/wire.rs      Rust: 16 KiB sealed frames
+  rs/src/server.rs    Rust: the mailbox server
+  rs/src/net.rs       Rust: Tor SOCKS5, heartbeats, sync, relaying, kill delivery
+  rs/src/main.rs      Rust: the quorum program
+  rs/tests/           Rust: 50 tests (protocol, vault, network over localhost, ykman)
+  tools/screenshots.py       regenerates the Python screenshots from the demo
+  tools/live_screenshots.py  runs seven sticks and a mailbox server, writes the Rust screenshots
   docs/explainer/     the picture book and video: scenes.py (drawings and words), make.py (PDF + MP4)
 ```
 
@@ -153,6 +227,12 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
 | `3 relays online, a message needs 5` | 7 tokens must be connected to send. |
 | `wrong start password, or the stick's data is damaged` | Retype it. There is no reset: a forgotten start password means the stick's keys and messages are gone, and the member rejoins at the next rekey with a new stick. |
 | `the start password needs at least 12 characters` | Use a longer one. Four or five unrelated words work well. |
+| `... is not an .onion address. Quorum only talks through Tor` | Use the drop's .onion address. For a LAN trial only, set `QUORUM_ALLOW_DIRECT=1`. |
+| `cannot run ykman ... Install YubiKey Manager` | Install it, or set `QUORUM_YKMAN` to its path. |
+| `the YubiKey answered differently than expected` | `init --yubikey` could not confirm the key's HMAC. Nothing was written; try another key or go without `--yubikey`. |
+| `this stick already signed another roster for epoch N` | Two different rosters were proposed for the same epoch. Agree on one; this stick signs only that. |
+| `kill order for old epoch` | The order came from an epoch this stick has moved past. Kill orders must come from a current member. |
+| `the mailbox server is out of reach` after `kill` | The order is kept on the stick and sent at the next sync. |
 | `wrong PIN` / `token is locked` | Unlock the token again; pulling the stick drops its keys from memory. |
 
 ## Notes
@@ -162,19 +242,27 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
   program to start it, and Windows and macOS do not start one straight from memory. A seized stick
   shows that it carries this program and nothing about the member, the group or the messages.
   The program can be renamed to anything.
-- The start password can be attacked offline once someone copies `data.bin`; Argon2id makes each
-  guess cost about a second and 256 MiB. `Vault` already takes a second factor that is mixed into
-  the key (`second` in `vault.rs`); wiring a YubiKey's HMAC challenge into it stops that attack.
-- Not yet done: keeping keys out of the swap file (mlock / VirtualLock), and a duress password.
-- Relays see who writes to whom and when (sender and recipient are in the signed header). They do not see content.
+- Without `--yubikey`, the start password can be attacked offline once someone copies `data.bin`;
+  Argon2id makes each guess cost about a second and 256 MiB. Old copies of the file left in flash
+  memory also still open with the old password. With a YubiKey neither works.
+- YubiKey support is tested against a software stand-in and a fake `ykman`, not real hardware yet.
+  `init --yubikey` checks the real key once before anything depends on it.
+- Not yet done: keeping keys out of the swap file (mlock / VirtualLock), turning off Windows crash
+  dumps, and heartbeats signed on the hardware key.
+- Relays see who writes to whom and when (sender and recipient are in the signed header). They do not
+  see content. The mailbox server sees which mailboxes are used together and when, though Tor hides
+  who the members are.
+- A 10-member group at threshold 5 could split into two halves that each sign a different next
+  epoch; each stick signs only one roster per epoch, and a threshold of 6 rules it out.
+- The Rust file format changed in 0.3 (vault v4 duress slot, roster chaining). Sticks made with 0.2
+  must be set up again.
 - The FileToken keeps keys in a file on the stick, sealed with the PIN. Someone with the stick and the
   PIN has the keys. A smart-card token (YubiKey 5.7+ or Nitrokey 3, which do X25519 and Ed25519 on the
   chip) keeps them from ever leaving the hardware. `token.py` is the interface to replace:
   `present`, `sign`, `dh`, `rotate`.
 - Python cannot reliably wipe memory, so a rotated key can linger in RAM until the process exits.
-- Roadmap, in order: group setup in person (keys exchanged and checked by QR code), transport over
-  Tor onion services with fixed-size packets and cover traffic, relay boxes (an always-on machine
-  per member with its key plugged in), YubiKey / Nitrokey support for the second factor and
-  the Ed25519 and X25519 keys, MLS (RFC 9420) for group chats, a desktop app with a proper
-  interface, then iOS and Android from the same Rust core, then an external audit.
+- Roadmap, in order: remote group setup over the mailbox server (invite code plus a fingerprint check
+  by voice), relay boxes (an always-on machine per member with its key plugged in), Nitrokey and
+  on-chip Ed25519/X25519 keys, MLS (RFC 9420) for group chats, a desktop app with a proper interface,
+  then iOS and Android from the same Rust core, then an external audit.
 - Licence: none chosen yet.

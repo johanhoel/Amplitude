@@ -2,6 +2,29 @@
 
 Newest changes first.
 
+## 2026-12-23 (2)
+
+- Rust app 0.3. Kill switch per group: `kill <group>` signs an order, wipes the group on this stick,
+  and sends the order to every member, whose sticks wipe it on their next sync. Only members of the
+  newest epoch can kill. An order that cannot be sent stays on the stick until it can.
+- Duress password (`duress`): unlocking with it empties the stick and looks like a normal unlock.
+  `wipe` destroys the whole stick.
+- In-person group setup: `card`, `quorum propose` (fingerprint and QR code), `sign`, `join`. A stick
+  signs one roster per epoch, and each roster carries the hash of the one before it.
+- Network: a mailbox server (`quorum drop`) reached only through Tor as a .onion address, 16 KiB
+  sealed and padded frames, signed heartbeats, automatic freeze, a background sync every 15 to 25 s.
+- YubiKey second factor (`--yubikey`, through `ykman`). Kills, wipes and duress unlocks put a new
+  secret in the key, so old copies of `data.bin` in flash memory can no longer be opened. The new file
+  is written before the key is reprogrammed, so pulling the stick or key midway loses nothing.
+- Fixes from a security review: a relay could block a message with a duplicate share x; a crafted
+  header could crash a node; a replayed message showed twice; a second header under the same id could
+  spoil a message; `wipe` failed while online; heartbeats could be dated into the future; a duress
+  password could be found in a copied file without the YubiKey; a duress unlock took two touches.
+- 50 Rust tests. `tools/live_screenshots.py` runs seven real sticks against a local mailbox server.
+- `docs/how-it-works.md`: one message from setup to reading, every tampering case, the kill switch.
+- New screenshots: `setup.jpg`, `message.jpg`, `kill.jpg`, `duress.jpg`. `stick-start.jpg` redone.
+- The file format changed; 0.2 sticks must be set up again.
+
 ## 2026-12-23
 
 - The Rust app starts (`rs/`, version 0.2). It runs from a member's USB stick and keeps everything in

@@ -2,7 +2,9 @@
 //!
 //! A roster is valid when every member in it has signed it. Epoch N+1 must
 //! also be signed by at least `threshold` members of epoch N, with the same
-//! identity keys, so nobody can write an epoch of their own.
+//! identity keys, so nobody can write an epoch of their own. Each roster
+//! names the hash of the one before it, and a stick signs only one roster per
+//! epoch, so a signature cannot be reused on a rival epoch N+1.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -24,6 +26,9 @@ pub struct Roster {
     pub epoch: u64,
     pub threshold: usize,
     pub members: BTreeMap<String, Member>,
+    /// SHA-256 of the previous epoch's body; empty for epoch 1.
+    #[serde(default)]
+    pub previous: String,
     #[serde(default)]
     pub signatures: BTreeMap<String, String>,
 }
@@ -34,6 +39,7 @@ struct Body<'a> {
     epoch: u64,
     threshold: usize,
     members: &'a BTreeMap<String, Member>,
+    previous: &'a str,
 }
 
 impl Roster {
@@ -43,13 +49,20 @@ impl Roster {
             epoch,
             threshold,
             members: members.into_iter().map(|m| (m.id.clone(), m)).collect(),
+            previous: String::new(),
             signatures: BTreeMap::new(),
         }
     }
 
+    /// Chain this roster to the epoch before it.
+    pub fn follows(mut self, prev: &Roster) -> Self {
+        self.previous = sha256_hex(&prev.body());
+        self
+    }
+
     /// The signed bytes: everything but the signatures, in a fixed order.
     pub fn body(&self) -> Vec<u8> {
-        serde_json::to_vec(&Body { group: &self.group, epoch: self.epoch, threshold: self.threshold, members: &self.members })
+        serde_json::to_vec(&Body { group: &self.group, epoch: self.epoch, threshold: self.threshold, members: &self.members, previous: &self.previous })
             .expect("roster serialises")
     }
 
@@ -84,6 +97,9 @@ impl Roster {
         let Some(prev) = previous else { return Ok(()) };
         if self.group != prev.group || self.epoch != prev.epoch + 1 {
             return Err(Error::Roster(format!("epoch {} does not follow {}/{}", self.epoch, prev.group, prev.epoch)));
+        }
+        if self.previous != sha256_hex(&prev.body()) {
+            return Err(Error::Roster(format!("epoch {} names another epoch {} than this stick's", self.epoch, prev.epoch)));
         }
         let carried = self
             .members

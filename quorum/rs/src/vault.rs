@@ -20,10 +20,18 @@
 //! duress slot never held the master key, so the duress password opens
 //! nothing real, not even in an old copy of the file.
 //!
+//! With a YubiKey, the duress key also needs the key's response, so a copied
+//! file cannot be searched offline for a duress password, and a duress unlock
+//! reprograms the key, so old copies of the file die with it.
+//!
 //! Flash memory keeps old copies of rewritten blocks. After a kill or wipe the
 //! master key is replaced and the YubiKey reprogrammed, so old copies need a
 //! YubiKey secret that no longer exists. Without a YubiKey, an old copy and
 //! the start password still open the old contents.
+//!
+//! A rotation writes the new file next to the old one (`data.new`), then
+//! reprograms the key, then renames. Pulling the stick or the key at any
+//! point leaves a file that the key in hand opens; `open` tries both.
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use rand::{rngs::OsRng, RngCore};
@@ -35,7 +43,7 @@ use std::path::{Path, PathBuf};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::crypto::{aead_open, aead_seal, hkdf32, sha256};
-use crate::factor::SecondFactor;
+use crate::factor::{expected, new_secret, SecondFactor, Secret};
 use crate::group::GroupState;
 use crate::kill::KillOrder;
 use crate::roster::Roster;
@@ -43,6 +51,7 @@ use crate::token::SoftKeys;
 use crate::{Error, Result};
 
 pub const FILE: &str = "data.bin";
+const NEXT: &str = "data.new";
 pub const MIN_PASSWORD: usize = 12;
 const PAD: usize = 256 * 1024;
 const SLOT_PT: usize = 64;
@@ -85,9 +94,14 @@ fn k_start(argon: &[u8; 32], resp: &[u8]) -> Zeroizing<[u8; 32]> {
     hkdf32(&Zeroizing::new([argon.as_slice(), resp].concat()), b"quorum/slot0/v3")
 }
 
-fn k_duress(argon: &[u8; 32]) -> Zeroizing<[u8; 32]> {
-    hkdf32(argon, b"quorum/slot1/v3")
+fn k_duress(argon: &[u8; 32], resp: &[u8]) -> Zeroizing<[u8; 32]> {
+    hkdf32(&Zeroizing::new([argon.as_slice(), resp].concat()), b"quorum/slot1/v4")
 }
+
+/// Argon2id of the duress password, kept inside the encrypted body so a kill
+/// can rewrap the duress slot for the YubiKey's new secret.
+#[derive(Serialize, Deserialize, Zeroize, zeroize::ZeroizeOnDrop)]
+pub struct DuressKey(#[serde(with = "hex::serde")] [u8; 32]);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Received {
@@ -105,11 +119,25 @@ pub struct GroupEntry {
     pub state: GroupState,
     pub history: Vec<Roster>,
     pub inbox: Vec<Received>,
+    /// Ids of messages already delivered in the current epoch, so a replayed one is dropped.
+    #[serde(default)]
+    pub delivered: Vec<String>,
+    /// Epoch -> fingerprint of the one roster this stick signed for it.
+    #[serde(default)]
+    pub signed: BTreeMap<u64, String>,
 }
 
 impl GroupEntry {
     pub fn new() -> Self {
-        GroupEntry { keys: SoftKeys::generate(), next_keys: None, state: GroupState::default(), history: vec![], inbox: vec![] }
+        GroupEntry {
+            keys: SoftKeys::generate(),
+            next_keys: None,
+            state: GroupState::default(),
+            history: vec![],
+            inbox: vec![],
+            delivered: vec![],
+            signed: BTreeMap::new(),
+        }
     }
 }
 
@@ -141,11 +169,23 @@ pub struct VaultState {
     /// drop (the mailbox server's .onion:port) and socks (Tor's SOCKS port), kept encrypted with the rest.
     #[serde(default)]
     pub settings: BTreeMap<String, String>,
+    #[serde(default)]
+    pub duress: Option<DuressKey>,
+    /// Kill orders this member signed that have not reached the mailbox server yet.
+    #[serde(default)]
+    pub pending_kills: Vec<(KillOrder, Roster)>,
 }
 
 impl VaultState {
     pub fn new(member: &str) -> Self {
-        VaultState { member: member.into(), groups: BTreeMap::new(), tombstones: BTreeMap::new(), settings: BTreeMap::new() }
+        VaultState {
+            member: member.into(),
+            groups: BTreeMap::new(),
+            tombstones: BTreeMap::new(),
+            settings: BTreeMap::new(),
+            duress: None,
+            pending_kills: vec![],
+        }
     }
 }
 
@@ -219,6 +259,18 @@ fn body_aad(salt: &[u8]) -> Vec<u8> {
     [b"quorum-vault-v3|body".as_slice(), salt].concat()
 }
 
+/// Make a rename survive power loss (Unix; Windows commits renames itself).
+fn sync_dir(file: &Path) {
+    #[cfg(unix)]
+    if let Some(d) = file.parent() {
+        if let Ok(f) = fs::File::open(d) {
+            let _ = f.sync_all();
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = file;
+}
+
 /// Overwrite with random bytes, flush, delete.
 fn shred(path: &Path) -> Result<()> {
     if let Ok(meta) = fs::metadata(path) {
@@ -240,123 +292,184 @@ fn shred(path: &Path) -> Result<()> {
 
 impl Vault {
     /// Write a new vault to an empty stick. Refuses to overwrite one.
+    /// With a YubiKey, its slot is programmed with a new secret and checked
+    /// with one touch: the key must answer exactly what Quorum computes.
     pub fn create(stick: &Path, password: &str, second: Option<&dyn SecondFactor>, kdf: Kdf, state: VaultState) -> Result<Vault> {
         check_password(password)?;
         let path = path_on(stick);
-        if path.exists() {
+        if path.exists() || stick.join(NEXT).exists() {
             return Err(Error::Vault(format!("{} already holds a vault", stick.display())));
         }
         fs::create_dir_all(stick)?;
-        let v = Self::fresh(path, password, second, kdf, state)?;
+        let secret = second.map(|_| new_secret());
+        let v = Self::fresh(path, password, secret.as_ref(), kdf, state)?;
+        if let (Some(f), Some(sec)) = (second, &secret) {
+            f.reprogram(sec)?;
+            if *f.respond(&challenge(&v.salt))? != *expected(sec, &challenge(&v.salt)) {
+                return Err(Error::Token("the YubiKey answered differently than expected. Nothing was written".into()));
+            }
+        }
         v.save()?;
         Ok(v)
     }
 
-    fn fresh(path: PathBuf, password: &str, second: Option<&dyn SecondFactor>, kdf: Kdf, state: VaultState) -> Result<Vault> {
+    /// A new vault in memory. `secret` is what the YubiKey holds (or will).
+    fn fresh(path: PathBuf, password: &str, secret: Option<&Secret>, kdf: Kdf, state: VaultState) -> Result<Vault> {
         let salt = random::<16>();
         let master = Zeroizing::new(random::<32>());
         let argon = kdf.argon(password, &salt)?;
-        let resp = response(second, &salt)?;
+        let resp = secret.map(|s| expected(s, &challenge(&salt))).unwrap_or_default();
         let slots = [wrap(&k_start(&argon, &resp), &master_slot(&master), &salt, 0), random::<SLOT>()];
         Ok(Vault { path, salt, master, argon, slots, state })
     }
 
     pub fn open(stick: &Path, password: &str, second: Option<&dyn SecondFactor>, kdf: Kdf) -> Result<(Vault, Opened)> {
         let path = path_on(stick);
-        let raw = fs::read(&path).map_err(|_| Error::Vault(format!("no vault on {}", stick.display())))?;
-        if raw.len() < HEAD + 24 + 16 {
-            return Err(Error::WrongPassword);
+        let next = stick.join(NEXT);
+        let mut files: Vec<(PathBuf, Vec<u8>)> = Vec::new();
+        for p in [&path, &next] {
+            if let Ok(raw) = fs::read(p) {
+                if raw.len() >= HEAD + 24 + 16 {
+                    files.push((p.clone(), raw));
+                }
+            }
         }
-        let salt: [u8; 16] = raw[..16].try_into().unwrap();
-        let slots: [[u8; SLOT]; 2] = [raw[16..16 + SLOT].try_into().unwrap(), raw[16 + SLOT..HEAD].try_into().unwrap()];
+        if files.is_empty() {
+            return Err(Error::Vault(format!("no Quorum stick at {}", stick.display())));
+        }
+        // Both files (when a rotation was cut short) share the salt.
+        let salt: [u8; 16] = files[0].1[..16].try_into().unwrap();
         let argon = kdf.argon(password, &salt)?;
-        // Ask the YubiKey either way, so a duress unlock looks and feels the same.
+        // One touch, whichever file and whichever password.
         let resp = response(second, &salt)?;
 
-        if let Some(d) = unwrap(&k_duress(&argon), &slots[1], &salt, 1) {
-            let member = String::from_utf8_lossy(&d[2..2 + (d[1] as usize).min(SLOT_PT - 2)]).into_owned();
-            shred(&path)?;
-            let v = Self::fresh(path, password, second, kdf, VaultState::new(&member))?;
-            v.save()?;
-            return Ok((v, Opened::Duress));
+        for (file, raw) in &files {
+            if raw[..16] != salt {
+                continue;
+            }
+            let slots: [[u8; SLOT]; 2] = [raw[16..16 + SLOT].try_into().unwrap(), raw[16 + SLOT..HEAD].try_into().unwrap()];
+            if let Some(d) = unwrap(&k_duress(&argon, &resp), &slots[1], &salt, 1) {
+                let member = String::from_utf8_lossy(&d[2..2 + (d[1] as usize).min(SLOT_PT - 2)]).into_owned();
+                shred(&path)?;
+                shred(&next)?;
+                let secret = second.map(|_| new_secret());
+                if let (Some(f), Some(sec)) = (second, &secret) {
+                    f.reprogram(sec)?;
+                }
+                let v = Self::fresh(path, password, secret.as_ref(), kdf, VaultState::new(&member))?;
+                v.save()?;
+                return Ok((v, Opened::Duress));
+            }
+            let Some(pt) = unwrap(&k_start(&argon, &resp), &slots[0], &salt, 0) else { continue };
+            let master = Zeroizing::new(<[u8; 32]>::try_from(&pt[..32]).unwrap());
+            let Ok(body) = aead_open(&master, &raw[HEAD..], &body_aad(&salt)) else { continue };
+            let len = u32::from_le_bytes(body[..4].try_into().unwrap()) as usize;
+            if 4 + len > body.len() {
+                continue;
+            }
+            let state: VaultState = serde_json::from_slice(&body[4..4 + len])?;
+            // Finish (or drop) a rotation that was cut short.
+            if *file == next {
+                fs::rename(&next, &path)?;
+                sync_dir(&path);
+            } else {
+                shred(&next)?;
+            }
+            return Ok((Vault { path, salt, master, argon, slots, state }, Opened::Normal));
         }
-        let pt = unwrap(&k_start(&argon, &resp), &slots[0], &salt, 0).ok_or(Error::WrongPassword)?;
-        let master = Zeroizing::new(<[u8; 32]>::try_from(&pt[..32]).unwrap());
-        let body = aead_open(&master, &raw[HEAD..], &body_aad(&salt)).map_err(|_| Error::WrongPassword)?;
-        let len = u32::from_le_bytes(body[..4].try_into().unwrap()) as usize;
-        if 4 + len > body.len() {
-            return Err(Error::WrongPassword);
-        }
-        let state: VaultState = serde_json::from_slice(&body[4..4 + len])?;
-        Ok((Vault { path, salt, master, argon, slots, state }, Opened::Normal))
+        Err(Error::WrongPassword)
     }
 
-    /// Encrypt and write atomically: a pulled stick leaves the old file or the new one.
-    pub fn save(&self) -> Result<()> {
+    fn write(&self, dst: &Path, master: &[u8; 32], slots: &[[u8; SLOT]; 2]) -> Result<()> {
         let json = Zeroizing::new(serde_json::to_vec(&self.state)?);
         let total = (4 + json.len()).div_ceil(PAD) * PAD;
         let mut pt = Zeroizing::new(Vec::with_capacity(total));
         pt.extend_from_slice(&(json.len() as u32).to_le_bytes());
         pt.extend_from_slice(&json);
         pt.resize(total, 0);
-        let body = aead_seal(&self.master, &pt, &body_aad(&self.salt));
+        let body = aead_seal(master, &pt, &body_aad(&self.salt));
         let tmp = self.path.with_extension("tmp");
         {
             let mut f = fs::File::create(&tmp)?;
             f.write_all(&self.salt)?;
-            f.write_all(&self.slots[0])?;
-            f.write_all(&self.slots[1])?;
+            f.write_all(&slots[0])?;
+            f.write_all(&slots[1])?;
             f.write_all(&body)?;
             f.sync_all()?;
         }
-        fs::rename(&tmp, &self.path)?;
+        fs::rename(&tmp, dst)?;
+        sync_dir(dst);
         Ok(())
+    }
+
+    /// Encrypt and write: a pulled stick leaves the old file or the new one.
+    pub fn save(&self) -> Result<()> {
+        self.write(&self.path, &self.master, &self.slots)
     }
 
     pub fn change_password(&mut self, new: &str, second: Option<&dyn SecondFactor>, kdf: Kdf) -> Result<()> {
         check_password(new)?;
         let argon = kdf.argon(new, &self.salt)?;
-        if unwrap(&k_duress(&argon), &self.slots[1], &self.salt, 1).is_some() {
+        let resp = response(second, &self.salt)?;
+        if unwrap(&k_duress(&argon, &resp), &self.slots[1], &self.salt, 1).is_some() {
             return Err(Error::Vault("the start password must differ from the duress password".into()));
         }
-        let resp = response(second, &self.salt)?;
         self.slots[0] = wrap(&k_start(&argon, &resp), &master_slot(&self.master), &self.salt, 0);
         self.argon = argon;
         self.save()
     }
 
     /// Set (or replace) the duress password. It must differ from the start password.
-    pub fn set_duress(&mut self, duress: &str, kdf: Kdf) -> Result<()> {
+    pub fn set_duress(&mut self, duress: &str, second: Option<&dyn SecondFactor>, kdf: Kdf) -> Result<()> {
         check_password(duress)?;
         let argon = kdf.argon(duress, &self.salt)?;
         if *argon == *self.argon {
             return Err(Error::Vault("the duress password must differ from the start password".into()));
         }
+        let resp = response(second, &self.salt)?;
         let pt = duress_slot(&self.state.member)?;
-        self.slots[1] = wrap(&k_duress(&argon), &pt, &self.salt, 1);
+        self.slots[1] = wrap(&k_duress(&argon, &resp), &pt, &self.salt, 1);
+        self.state.duress = Some(DuressKey(*argon));
         self.save()
     }
 
     pub fn clear_duress(&mut self) -> Result<()> {
         self.slots[1] = random();
+        self.state.duress = None;
         self.save()
     }
 
     /// New master key; with a YubiKey, also a new YubiKey secret. Returns true
     /// when old copies of the file on the flash chip can no longer be opened.
+    ///
+    /// Order: new file beside the old one, then the key, then the rename. If
+    /// the key cannot be reprogrammed, the new file is removed and nothing
+    /// changes; no touch is needed at any step.
     pub fn rotate(&mut self, second: Option<&dyn SecondFactor>) -> Result<bool> {
-        self.master = Zeroizing::new(random());
-        let erased = match second {
-            Some(f) => {
-                f.reprogram()?;
-                true
+        let master = Zeroizing::new(random::<32>());
+        let secret = second.map(|_| new_secret());
+        let resp = secret.as_ref().map(|s| expected(s, &challenge(&self.salt))).unwrap_or_default();
+        let slot1 = match &self.state.duress {
+            Some(d) => {
+                let pt = duress_slot(&self.state.member)?;
+                wrap(&k_duress(&d.0, &resp), &pt, &self.salt, 1)
             }
-            None => false,
+            None => random(),
         };
-        let resp = response(second, &self.salt)?;
-        self.slots[0] = wrap(&k_start(&self.argon, &resp), &master_slot(&self.master), &self.salt, 0);
-        self.save()?;
-        Ok(erased)
+        let slots = [wrap(&k_start(&self.argon, &resp), &master_slot(&master), &self.salt, 0), slot1];
+        let next = self.path.with_file_name(NEXT);
+        self.write(&next, &master, &slots)?;
+        if let (Some(f), Some(sec)) = (second, &secret) {
+            if let Err(e) = f.reprogram(sec) {
+                let _ = shred(&next);
+                return Err(e);
+            }
+        }
+        fs::rename(&next, &self.path)?;
+        sync_dir(&self.path);
+        self.master = master;
+        self.slots = slots;
+        Ok(second.is_some())
     }
 
     // ---- groups and the kill switch ------------------------------------------
@@ -389,7 +502,10 @@ impl Vault {
         let me = self.state.member.clone();
         let g = self.group(id)?;
         let r = g.state.current()?;
+        let roster = r.clone();
         let order = KillOrder::new(&crate::token::SoftToken::new(g.keys.clone()), &me, r)?;
+        // Kept until it reaches the mailbox server (`Node::flush_kills`).
+        self.state.pending_kills.push((order.clone(), roster));
         self.bury(id, order.epoch, &me, second)?;
         Ok(order)
     }
@@ -412,7 +528,7 @@ impl Vault {
         drop(self);
         shred(&path)?;
         if let Some(f) = second {
-            f.reprogram()?;
+            f.reprogram(&new_secret())?;
         }
         Ok(())
     }

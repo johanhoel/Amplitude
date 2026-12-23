@@ -265,3 +265,80 @@ fn pulled_token_cannot_sign_or_open() {
     assert!(t.sign(b"x").is_err());
     assert!(t.enc_public().is_err());
 }
+
+/// A relay that opens its share honestly, then forwards a doctored one.
+fn lying_forward(n: &Net, s: &quorum::message::ShareOut, b: &str, doctor: impl Fn(&mut Vec<u8>)) -> quorum::message::Forwarded {
+    let tr = &n.tokens[&s.relay];
+    let r = n.state[&s.relay].roster.as_ref().unwrap();
+    let mut share = quorum::crypto::unseal(tr, &s.blob, &s.header, b"quorum/share/v2").unwrap().to_vec();
+    doctor(&mut share);
+    let aad = [s.header.as_slice(), s.relay.as_bytes()].concat();
+    let blob = quorum::crypto::seal(&r.members[b].enc_pub, &share, &aad, b"quorum/fwd/v2").unwrap();
+    let relay_sig = tr.sign(&[aad.as_slice(), &blob].concat()).unwrap();
+    quorum::message::Forwarded { relay: s.relay.clone(), header: s.header.clone(), sig: s.sig.clone(), blob, relay_sig }
+}
+
+#[test]
+fn lying_relays_cannot_block_a_message() {
+    let n = Net::new();
+    let out = n.send("A", "B", "still arrives").unwrap();
+    let (tb, rb) = (&n.tokens["B"], n.state["B"].roster.as_ref().unwrap());
+    let mut c = Collector::default();
+    for (i, s) in out.shares.iter().enumerate() {
+        let f = match i {
+            0 => lying_forward(&n, s, "B", |sh| sh[0] = 0),        // x = 0 used to abort every attempt
+            1 => lying_forward(&n, s, "B", |sh| sh[0] = 3),        // a duplicate x
+            2 => lying_forward(&n, s, "B", |sh| sh[1] ^= 0xff),    // a wrong y: caught by trying subsets
+            _ => relay(&n.tokens[&s.relay], &s.relay, n.state[&s.relay].roster.as_ref().unwrap(), false, s).unwrap(),
+        };
+        let r = c.add_share(tb, "B", rb, false, &f);
+        assert_eq!(r.is_err(), i < 2, "share {i}");
+    }
+    for ch in &out.chunks {
+        c.add_chunk(ch.index, ch.data.clone());
+    }
+    assert_eq!(c.try_open(tb).unwrap().unwrap().as_slice(), b"still arrives");
+}
+
+#[test]
+fn crafted_headers_are_refused_without_a_crash() {
+    let n = Net::new();
+    let r = n.state["C"].roster.as_ref().unwrap();
+    let out = n.send("A", "B", "x").unwrap();
+    let real: serde_json::Value = serde_json::from_slice(&out.shares[0].header).unwrap();
+    let cases = [
+        serde_json::json!({"v":2,"group":"test","epoch":99,"id":"","from":"A","to":"B","threshold":5,"relays":[],"pair":"","chunks":[]}),
+        serde_json::json!({"v":2,"group":"test","epoch":1,"id":"é","from":"A","to":"B","threshold":5,"relays":[],"pair":"","chunks":[]}),
+        { let mut h = real.clone(); h["to"] = "Nobody".into(); h },
+        { let mut h = real.clone(); h["relays"] = serde_json::json!(["C","C","C","C","C"]); h },
+        { let mut h = real.clone(); h["chunks"] = serde_json::json!([]); h },
+    ];
+    for h in cases {
+        let hb = serde_json::to_vec(&h).unwrap();
+        let sig = n.tokens["A"].sign(&hb).unwrap(); // even signed by a real member
+        assert!(quorum::message::check_header(r, false, &hb, &sig).is_err(), "{h}");
+    }
+}
+
+#[test]
+fn a_second_header_under_the_same_id_cannot_spoil_the_message() {
+    let n = Net::new();
+    let real = n.send("A", "B", "the real one").unwrap();
+    let rival = n.send("C", "B", "a spoiler").unwrap();
+    let (tb, rb) = (&n.tokens["B"], n.state["B"].roster.as_ref().unwrap());
+    let mut c = Collector::default();
+    // Two signed headers in one collector, as when a member reuses another's id:
+    // each is tried on its own, and the rival's shares do not mix with A's.
+    for out in [&rival, &real] {
+        for s in &out.shares {
+            if let Ok(f) = relay(&n.tokens[&s.relay], &s.relay, n.state[&s.relay].roster.as_ref().unwrap(), false, s) {
+                let _ = c.add_share(tb, "B", rb, false, &f);
+            }
+        }
+    }
+    for ch in &real.chunks {
+        c.add_chunk(ch.index, ch.data.clone());
+    }
+    assert_eq!(c.try_open(tb).unwrap().unwrap().as_slice(), b"the real one");
+    assert_eq!(c.sender(), Some("A"));
+}

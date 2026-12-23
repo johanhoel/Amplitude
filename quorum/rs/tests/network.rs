@@ -40,7 +40,7 @@ impl World {
         let cards: Vec<_> = sticks.iter().map(|p| make_card(&mut open(p), &group).unwrap()).collect();
         let mut r = propose(&cards, threshold, None).unwrap();
         for p in &sticks {
-            sign(&open(p), &mut r).unwrap();
+            sign(&mut open(p), &mut r).unwrap();
         }
         for p in &sticks {
             join(&mut open(p), &r).unwrap();
@@ -145,4 +145,23 @@ fn plain_addresses_are_refused_without_the_lan_switch() {
     std::env::remove_var("QUORUM_ALLOW_DIRECT");
     assert!(Endpoint::parse("192.0.2.10:7000", None).is_err());
     assert!(matches!(Endpoint::parse("abcdefghijklmnopqrstuvwxyz234567abcdefghijklmnopqrstuvwx.onion:7000", None), Ok(Endpoint::Tor { .. })));
+}
+
+#[test]
+fn a_replayed_message_is_not_shown_twice() {
+    let mut w = World::new(7, 5);
+    let all: Vec<usize> = (0..7).collect();
+    w.heartbeats(&all);
+    w.sync(&all);
+    let g = w.group.clone();
+    let a = open(&w.sticks[0]);
+    w.nodes[0].send(&a, &g, "B", "only once").unwrap();
+    w.sync(&[2, 3, 4, 5, 6]); // relays forward to B
+    let copies = w.store.lock().unwrap().copy_all();
+    let first = w.sync(&[1]);
+    w.store.lock().unwrap().replay(copies);
+    let second = w.sync(&[1]);
+    let count = |ev: &[(usize, Event)]| ev.iter().filter(|(_, e)| matches!(e, Event::Message { .. })).count();
+    assert_eq!((count(&first), count(&second)), (1, 0));
+    assert_eq!(open(&w.sticks[1]).group(&g).unwrap().inbox.len(), 1);
 }

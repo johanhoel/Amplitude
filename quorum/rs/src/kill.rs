@@ -43,14 +43,18 @@ impl KillOrder {
         Ok(KillOrder { group: r.group.clone(), epoch: r.epoch, from: me.into(), nonce, sig: hex::encode(sig) })
     }
 
-    /// Valid if signed by a member of that epoch, or, when the receiver has not
-    /// seen that epoch yet, by a member of its newest one with the same identity key.
+    /// Valid only if signed by a member of the newest epoch this stick knows,
+    /// for that epoch or a later one. A member who was left out at a rekey,
+    /// or whose old keys were seized, can no longer kill the group.
     pub fn verify(&self, history: &[Roster]) -> Result<()> {
         let r = history
             .iter()
-            .find(|r| r.group == self.group && r.epoch == self.epoch)
-            .or_else(|| history.iter().filter(|r| r.group == self.group).max_by_key(|r| r.epoch))
+            .filter(|r| r.group == self.group)
+            .max_by_key(|r| r.epoch)
             .ok_or_else(|| Error::Rejected(format!("kill order for unknown group {}", self.group)))?;
+        if self.epoch < r.epoch {
+            return Err(Error::Rejected(format!("kill order for old epoch {} (current {})", self.epoch, r.epoch)));
+        }
         let m = r
             .members
             .get(&self.from)

@@ -42,6 +42,9 @@ pub enum Wire {
     Chunk { id: String, to: String, index: usize, data: String },
     ChunkFwd { id: String, index: usize, data: String },
     Kill(KillOrder),
+    /// A frame that means nothing, sent to a message's recipient so the
+    /// server sees every online member but the sender receive one.
+    Pad,
 }
 
 pub fn mailbox(group: &str, epoch: u64, enc: &EncPublic) -> Mailbox {

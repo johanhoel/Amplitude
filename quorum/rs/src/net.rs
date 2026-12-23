@@ -28,6 +28,12 @@ pub const ALIVE_FOR: Duration = Duration::from_secs(180);
 pub const WARMUP: Duration = Duration::from_secs(240);
 pub const MAX_TEXT: usize = 2000;
 const MAX_PENDING: usize = 1000;
+/// A half-delivered message is dropped after this long.
+const PENDING_FOR: Duration = Duration::from_secs(3600);
+/// Message ids remembered per group, so a replayed message is not shown twice.
+const MAX_DELIVERED: usize = 10_000;
+/// How far ahead of this clock a heartbeat's time may be.
+const CLOCK_SKEW: u64 = 30;
 
 #[derive(Clone, Debug)]
 pub enum Endpoint {
@@ -161,7 +167,7 @@ pub struct Node {
     pub factor: Option<Box<dyn crate::factor::SecondFactor + Send>>,
     started: Instant,
     seen: HashMap<(String, String), u64>,
-    collectors: HashMap<String, Collector>,
+    collectors: HashMap<String, (Instant, Collector)>,
 }
 
 impl Node {
@@ -192,9 +198,11 @@ impl Node {
     }
 
     /// Tell every other member of every group that this member is here.
+    /// One connection per group, so the server cannot link a member's groups
+    /// by connection. A full or failing mailbox does not stop the others.
     pub fn heartbeat(&mut self, v: &Vault) -> Result<()> {
-        let mut c = Conn::open(&self.endpoint)?;
         let me = v.state.member.clone();
+        let (mut sent, mut last_err) = (0, None);
         for (gid, g) in &v.state.groups {
             let Some(r) = &g.state.roster else { continue };
             if !r.members.contains_key(&me) {
@@ -203,11 +211,45 @@ impl Node {
             let at = now();
             let sig = SoftToken::new(g.keys.clone()).sign(&alive_body(gid, r.epoch, &me, at))?;
             let w = Wire::Alive { group: gid.clone(), epoch: r.epoch, from: me.clone(), at, sig: hex::encode(sig) };
+            let mut c = match Conn::open(&self.endpoint) {
+                Ok(c) => c,
+                Err(e) => {
+                    last_err = Some(e);
+                    continue;
+                }
+            };
             for m in r.members.keys().filter(|m| **m != me) {
-                self.put_to(&mut c, r, m, &w)?;
+                match self.put_to(&mut c, r, m, &w) {
+                    Ok(()) => sent += 1,
+                    Err(e) => last_err = Some(e),
+                }
+            }
+            let _ = c.cover();
+        }
+        match last_err {
+            Some(e) if sent == 0 => Err(e),
+            _ => Ok(()),
+        }
+    }
+
+    /// Send every kill order this member signed that has not reached the
+    /// server yet. Called by `sync`, so an order made offline goes out later.
+    pub fn flush_kills(&mut self, v: &mut Vault) -> Result<usize> {
+        if v.state.pending_kills.is_empty() {
+            return Ok(0);
+        }
+        let me = v.state.member.clone();
+        let mut left = Vec::new();
+        let mut sent = 0;
+        for (order, roster) in std::mem::take(&mut v.state.pending_kills) {
+            match self.broadcast_kill(&order, &roster, &me) {
+                Ok(()) => sent += 1,
+                Err(_) => left.push((order, roster)),
             }
         }
-        c.cover()
+        v.state.pending_kills = left;
+        v.save()?;
+        Ok(sent)
     }
 
     pub fn send(&mut self, v: &Vault, group: &str, to: &str, text: &str) -> Result<String> {
@@ -228,6 +270,7 @@ impl Node {
             let w = Wire::Chunk { id: ch.id.clone(), to: ch.to.clone(), index: ch.index, data: hex::encode(&ch.data) };
             self.put_to(&mut c, r, &ch.relay, &w)?;
         }
+        self.put_to(&mut c, r, to, &Wire::Pad)?;
         Ok(out.id)
     }
 
@@ -243,7 +286,8 @@ impl Node {
     /// Fetch and handle everything waiting in this member's mailboxes.
     pub fn sync(&mut self, v: &mut Vault) -> Result<Vec<Event>> {
         let mut events = Vec::new();
-        let mut c = Conn::open(&self.endpoint)?;
+        let _ = self.flush_kills(v);
+        self.collectors.retain(|_, (born, _)| born.elapsed() < PENDING_FOR);
         let me = v.state.member.clone();
         let gids: Vec<String> = v.state.groups.keys().cloned().collect();
         let mut dirty = false;
@@ -253,6 +297,8 @@ impl Node {
             let Some(m) = r.members.get(&me) else { continue };
             let mb = wire::mailbox(&gid, r.epoch, &m.enc_pub);
             let tok = SoftToken::new(g.keys.clone());
+            // One connection per group, as in heartbeat.
+            let mut c = Conn::open(&self.endpoint)?;
             for _ in 0..500 {
                 let Some(p) = c.get(&mb)? else { break };
                 let w = match wire::unpack(&tok, &p) {
@@ -275,6 +321,7 @@ impl Node {
                     Err(e) => events.push(Event::Rejected(e.to_string())),
                 }
             }
+            let _ = c.cover();
             // The quorum rule: too few members heard from, after warming up, freezes the epoch.
             if self.started.elapsed() >= WARMUP {
                 let online = self.online(v, &gid);
@@ -286,7 +333,6 @@ impl Node {
                 }
             }
         }
-        c.cover()?;
         if dirty {
             v.save()?;
         }
@@ -303,7 +349,8 @@ impl Node {
                 if group != gid || epoch != r.epoch || !verify(&m.sign_pub, &unhex(&sig)?, &alive_body(&group, epoch, &from, at)) {
                     return Err(Error::Rejected(format!("bad heartbeat from {from}")));
                 }
-                if now().abs_diff(at) > 600 {
+                let t = now();
+                if at > t + CLOCK_SKEW || t - at > ALIVE_FOR.as_secs() {
                     return Err(Error::Rejected(format!("stale heartbeat from {from}")));
                 }
                 let e = self.seen.entry((group, from)).or_insert(0);
@@ -334,17 +381,21 @@ impl Node {
             Wire::Fwd { relay, header, sig, blob, relay_sig } => {
                 let f = Forwarded { relay, header: unhex(&header)?, sig: unhex(&sig)?, blob: unhex(&blob)?, relay_sig: unhex(&relay_sig)? };
                 let h = message::check_header(r, frozen, &f.header, &f.sig)?;
-                let col = self.collectors.entry(h.id.clone()).or_default();
-                col.add_share(tok, &me, r, frozen, &f)?;
-                self.try_open(v, gid, tok, &h.id, &h.from, r.epoch)
+                if v.group(gid)?.delivered.contains(&h.id) {
+                    return Ok(None); // a replay
+                }
+                self.collector(&h.id)?.add_share(tok, &me, r, frozen, &f)?;
+                self.try_open(v, gid, tok, &h.id, r.epoch)
             }
             Wire::ChunkFwd { id, index, data } => {
-                if self.collectors.len() >= MAX_PENDING && !self.collectors.contains_key(&id) {
-                    return Err(Error::Rejected("too many half-delivered messages".into()));
+                if v.group(gid)?.delivered.contains(&id) {
+                    return Ok(None);
                 }
-                self.collectors.entry(id.clone()).or_default().add_chunk(index, unhex(&data)?);
-                self.try_open(v, gid, tok, &id, "", r.epoch)
+                let data = unhex(&data)?;
+                self.collector(&id)?.add_chunk(index, data);
+                self.try_open(v, gid, tok, &id, r.epoch)
             }
+            Wire::Pad => Ok(None),
             Wire::Kill(order) => {
                 let by = order.from.clone();
                 if v.apply_kill(&order, self.factor.as_deref().map(|f| f as &dyn crate::factor::SecondFactor))? {
@@ -357,15 +408,25 @@ impl Node {
         }
     }
 
-    fn try_open(&mut self, v: &mut Vault, gid: &str, tok: &SoftToken, id: &str, from: &str, epoch: u64) -> Result<Option<Event>> {
-        let Some(col) = self.collectors.get_mut(id) else { return Ok(None) };
-        let Some(sender) = col.sender().map(str::to_string).or_else(|| (!from.is_empty()).then(|| from.to_string())) else {
-            return Ok(None);
-        };
+    fn collector(&mut self, id: &str) -> Result<&mut Collector> {
+        if self.collectors.len() >= MAX_PENDING && !self.collectors.contains_key(id) {
+            return Err(Error::Rejected("too many half-delivered messages".into()));
+        }
+        Ok(&mut self.collectors.entry(id.to_string()).or_insert_with(|| (Instant::now(), Collector::default())).1)
+    }
+
+    fn try_open(&mut self, v: &mut Vault, gid: &str, tok: &SoftToken, id: &str, epoch: u64) -> Result<Option<Event>> {
+        let Some((_, col)) = self.collectors.get_mut(id) else { return Ok(None) };
         let Some(text) = col.try_open(tok)? else { return Ok(None) };
+        let Some(sender) = col.sender().map(str::to_string) else { return Ok(None) };
         self.collectors.remove(id);
         let text = String::from_utf8_lossy(&text).into_owned();
-        v.group_mut(gid)?.inbox.push(Received { from: sender.clone(), epoch, text: text.clone() });
+        let g = v.group_mut(gid)?;
+        g.delivered.push(id.to_string());
+        if g.delivered.len() > MAX_DELIVERED {
+            g.delivered.remove(0);
+        }
+        g.inbox.push(Received { from: sender.clone(), epoch, text: text.clone() });
         Ok(Some(Event::Message { group: gid.into(), from: sender, text }))
     }
 }

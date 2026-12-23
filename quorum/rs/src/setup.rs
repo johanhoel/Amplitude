@@ -94,12 +94,15 @@ pub fn propose(cards: &[Card], threshold: usize, previous: Option<&Roster>) -> R
             return Err(Error::Roster(format!("two cards for {}", c.member)));
         }
     }
-    let r = Roster::new(
+    let mut r = Roster::new(
         &first.group,
         epoch,
         threshold,
         cards.iter().map(|c| Member { id: c.member.clone(), sign_pub: c.sign_pub.clone(), enc_pub: c.enc_pub.clone() }),
     );
+    if let Some(p) = previous {
+        r = r.follows(p);
+    }
     if !(1 < threshold && threshold <= r.members.len() && r.members.len() <= crate::MAX_MEMBERS) {
         return Err(Error::Roster(format!("{} members, threshold {threshold}", r.members.len())));
     }
@@ -113,7 +116,9 @@ fn keys_for<'a>(v: &'a Vault, r: &Roster) -> Result<&'a SoftKeys> {
 
 /// Sign the roster with this member's key for the group, after checking that
 /// it lists this member with the keys from this stick's card.
-pub fn sign(v: &Vault, r: &mut Roster) -> Result<()> {
+/// Sign a proposed roster. A stick signs one roster per epoch: asked to sign
+/// a different one for the same epoch, it refuses.
+pub fn sign(v: &mut Vault, r: &mut Roster) -> Result<()> {
     if v.is_dead(&r.group) {
         return Err(Error::Vault(format!("{} was killed", r.group)));
     }
@@ -128,8 +133,21 @@ pub fn sign(v: &Vault, r: &mut Roster) -> Result<()> {
             return Err(Error::Roster(format!("roster is epoch {}, this stick is at {}", r.epoch, cur.epoch)));
         }
     }
+    let fp = crate::crypto::sha256_hex(&r.body());
+    let me = me.clone();
+    let g = v.group_mut(&r.group)?;
+    match g.signed.get(&r.epoch) {
+        Some(done) if *done != fp => {
+            return Err(Error::Roster(format!("this stick already signed another roster for epoch {}", r.epoch)));
+        }
+        Some(_) => {}
+        None => {
+            g.signed.insert(r.epoch, fp);
+            v.save()?;
+        }
+    }
     let sig = t.sign(&r.body())?;
-    r.add_signature(me, &sig);
+    r.add_signature(&me, &sig);
     Ok(())
 }
 
