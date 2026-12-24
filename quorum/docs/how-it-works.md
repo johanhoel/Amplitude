@@ -34,10 +34,18 @@ through Tor.
 Every member has, per group:
 
 - An identity key (Ed25519) for signing. It stays the same across epochs.
-- An encryption key pair made of two halves: X25519 and ML-KEM-768. Anything
+- An encryption key pair made of two halves: X25519 and ML-KEM-1024. Anything
   sealed to a member uses both halves (`crypto.rs`, `seal`), so breaking it
-  needs both broken. ML-KEM-768 is the part that holds against a future
-  quantum computer. These keys are replaced at every rekey.
+  needs both broken. ML-KEM-1024 is the part that holds against a future
+  quantum computer. This roster key is replaced at every rekey.
+- Rotating encryption keys, of the same two halves: a new pair every 24 hours
+  (see "Rotating keys" below).
+
+Every symmetric encryption, from the stick file to a single share, runs two
+ciphers with keys drawn apart by HKDF: AES-256-GCM-SIV inside,
+XChaCha20-Poly1305 outside (`crypto.rs`, `aead_seal`). Reading anything needs
+both broken. The two share no design: one is a block cipher with a polynomial
+MAC, the other a stream cipher built from add, rotate and xor.
 
 Groups do not share keys, so two groups on the same stick cannot be linked
 by their keys.
@@ -77,14 +85,42 @@ Checks that hold from here on:
 
 `connect` starts a background loop. Every 15 to 25 seconds it:
 
-- sends a signed heartbeat ("A is here, epoch 1, at time T") to every other
-  member of every group;
+- sends a signed heartbeat ("A is here, epoch 1, at time T, my current key is
+  number 4 and reads ...") to every other member of every group;
 - fetches everything waiting in this member's mailboxes and handles it;
 - sends any kill order that could not be sent earlier.
 
 A member counts as online for 180 seconds after its last valid heartbeat. A
 heartbeat with a time more than 30 seconds in the future is refused, so
 nobody can pre-sign "I am here" for later.
+
+### Rotating keys
+
+The roster fixes one encryption key per member for the whole epoch, which
+can last months. If that key were the only one, a stick seized in June would
+open every recording of that member's traffic since the epoch began.
+
+So after it has read its mailboxes, each stick makes a fresh key pair once a
+day (`vault.rs`, `rotate_keys`). The heartbeat announces it, with a number
+that only goes up, under the member's signature. Everyone encrypts to the
+newest key they have heard from that member: the outer frame, a relay's
+share, the share forwarded to the recipient, and the pair. A key with a lower
+number than one already heard is ignored, so a replayed heartbeat cannot
+bring back an old key.
+
+A retired private key is kept for 72 hours, for frames still on their way,
+then destroyed. The roster's own encryption key goes the same way 72 hours
+after the first rotating key replaces it. A stick seized today holds the keys
+of the last three days and nothing older: recordings from before that stay
+closed even with the stick and its start password.
+
+Each seal carries a 4-byte tag, a hash of its one-time X25519 key and the key
+it was made for. The recipient uses it to pick the right one of its few keys.
+The tag is different for every seal, so the server cannot see when a key
+changes.
+
+Mailbox ids come from the identity key, not the encryption key, so a mailbox
+stays the same through rotations.
 
 ## 3. A writes to B
 
@@ -94,11 +130,11 @@ nobody can pre-sign "I am here" for later.
    The relays are every online member except A and B. With all seven online
    that is C, D, E, F and G. At least 5 relays are needed.
 2. It draws a random 32-byte secret S.
-3. It runs the X25519 + ML-KEM-768 encapsulation to B's encryption key. That
+3. It runs the X25519 + ML-KEM-1024 encapsulation to B's newest key. That
    gives a second secret P, which only B's key can recover, and a short
    ciphertext of it ("pair") for B.
-4. The message key is HKDF(S | P). The text is encrypted with
-   XChaCha20-Poly1305 under that key. The group, epoch, message id, sender and
+4. The message key is HKDF(S | P). The text is encrypted with the two
+   ciphers under that key. The group, epoch, message id, sender and
    recipient are bound to the ciphertext as associated data.
 5. The ciphertext is cut into 2 to 8 pieces of random length.
 6. A header is built: group, epoch, a random 12-byte message id, from A, to B,
@@ -116,7 +152,7 @@ nobody can pre-sign "I am here" for later.
     every frame on the wire is the same size. One padding frame goes to B as
     well, so the server sees every online member except the sender get mail.
 
-A mailbox id is SHA-256(group, epoch, the member's X25519 key). The server
+A mailbox id is SHA-256(group, epoch, the member's identity key). The server
 sees opaque 32-byte mailbox ids and 16 KiB blobs.
 
 ## 4. The relays
@@ -164,7 +200,8 @@ recover.
 | Who tries | What they do | What stops it |
 |---|---|---|
 | Anyone on the network | Watch traffic | Tor hides who connects to the drop. Frames are sealed and all the same size. |
-| The mailbox server | Read a frame | Every frame is sealed to one member's key (X25519 + ML-KEM-768). |
+| The mailbox server | Read a frame | Every frame is sealed to one member's key (X25519 + ML-KEM-1024) and encrypted with two ciphers. |
+| The mailbox server | Keep every frame and wait for a stick to be seized | The keys those frames were sealed to are destroyed three days after rotation. |
 | The mailbox server | Change a frame | The seal is authenticated; a changed frame does not open and is dropped. |
 | The mailbox server | Serve an old frame again | B remembers delivered message ids; a replay is dropped. |
 | The mailbox server | Drop frames | Messages are delayed or lost. It cannot fake anything. Each piece travels through several relays. |
@@ -178,7 +215,8 @@ recover.
 | A member | Reuse another message's id | Each signed header is kept apart and tried on its own. |
 | Anyone | Flood B with half messages | At most 1000 open messages, each dropped after an hour, at most 160 loose pieces each. |
 | Anyone | Send in an old epoch | Refused: only the current epoch is accepted. |
-| Someone who stole a stick | Open it | Needs the start password (Argon2id, 256 MiB per guess) and, if used, the YubiKey. |
+| Someone who stole a stick | Open it | Needs the start password (Argon2id, 1 GiB per guess) and, if used, the YubiKey. |
+| Someone who stole a stick and its password | Read old recordings | Only the last three days: older rotating keys and the roster key are gone. |
 | Someone with a copy of `data.bin` | Guess passwords offline | With a YubiKey, impossible without the key. Without one, each guess costs Argon2id. |
 | Someone forcing a member to unlock | Get the real data | The member types the duress password. The stick is emptied and opens as an ordinary empty stick. With a YubiKey, the key is reprogrammed too, so old copies of the file die. |
 
@@ -301,7 +339,16 @@ reveals nothing. `relay-boxes.md` has the details.
   out.
 - Heartbeats are signed with keys in `data.bin`, not on the YubiKey, so a
   running app counts as online whether the YubiKey is plugged in or not.
-- Keys can end up in the swap file; memory locking is not done yet.
+- Keys can end up in the swap file; memory locking is not done yet. Running
+  from Tails (`pilot/tails.md`) avoids this: Tails has no swap and wipes
+  memory at shutdown.
+- Rotating keys are destroyed only while Quorum runs. A stick that sat in a
+  drawer for a month still holds the keys from its last three days of use
+  until it next connects.
+- A member who has been away for more than three days may encrypt to a key
+  the recipient has already destroyed, if no newer heartbeat reached them.
+  That message is lost and nobody is told. Their first sync normally brings
+  the newer key, as heartbeats wait in the mailbox.
 - Card and roster files written at setup are not encrypted. They hold names
   and public keys; delete them after `join`.
 - The YubiKey support is tested against a software stand-in. `init --yubikey`

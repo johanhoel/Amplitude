@@ -45,11 +45,18 @@ jobs:
         working-directory: quorum/rs
         shell: bash
         run: |
-          cargo build --release
           mkdir -p dist
           case "$RUNNER_OS" in
-            Windows) cp target/release/quorum.exe dist/ ;;
-            *) cp target/release/quorum dist/ ;;
+            Windows)
+              cargo build --release
+              cp target/release/quorum.exe dist/ ;;
+            *)
+              # Static (musl), so it runs on any Linux: Tails, Debian, Raspberry Pi OS.
+              t="$(uname -m)-unknown-linux-musl"
+              sudo apt-get install -y -q musl-tools
+              rustup target add "$t"
+              cargo build --release --target "$t"
+              cp "target/$t/release/quorum" dist/ ;;
           esac
       - uses: actions/upload-artifact@v4
         with:

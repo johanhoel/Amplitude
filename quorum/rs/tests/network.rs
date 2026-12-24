@@ -135,6 +135,8 @@ fn the_server_sees_only_uniform_frames() {
     let a = open(&w.sticks[0]);
     w.nodes[0].send(&a, &g, "B", "short").unwrap();
     w.nodes[0].send(&a, &g, "C", &"a much longer message ".repeat(60)).unwrap();
+    // the longest message allowed still fits a frame
+    w.nodes[0].send(&a, &g, "D", &"x".repeat(quorum::net::MAX_TEXT)).unwrap();
     assert!(w.store.lock().unwrap().frames_in > 40);
     // every stored payload has the same length, whatever was inside
     assert!(w.store.lock().unwrap().all_same_size());
@@ -164,4 +166,77 @@ fn a_replayed_message_is_not_shown_twice() {
     let count = |ev: &[(usize, Event)]| ev.iter().filter(|(_, e)| matches!(e, Event::Message { .. })).count();
     assert_eq!((count(&first), count(&second)), (1, 0));
     assert_eq!(open(&w.sticks[1]).group(&g).unwrap().inbox.len(), 1);
+}
+
+fn messages(ev: &[(usize, Event)], who: usize) -> Vec<String> {
+    ev.iter()
+        .filter_map(|(i, e)| match e {
+            Event::Message { text, .. } if *i == who => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn rotated_keys_close_old_recordings() {
+    let mut w = World::new(6, 4);
+    let all: Vec<usize> = (0..6).collect();
+    w.heartbeats(&all);
+    w.sync(&all); // everyone makes rotating key 1
+    w.heartbeats(&all); // and announces it
+    w.sync(&all);
+    let g = w.group.clone();
+    assert_eq!(open(&w.sticks[1]).group(&g).unwrap().ring.seq, 1);
+    let b_key = open(&w.sticks[1]).group(&g).unwrap().token();
+    assert_eq!(open(&w.sticks[0]).group(&g).unwrap().ring.peers["B"].0, 1);
+
+    let a = open(&w.sticks[0]);
+    w.nodes[0].send(&a, &g, "B", "before the rotation").unwrap();
+    w.sync(&[2, 3, 4, 5]);
+    // what someone recording B's mailbox would hold
+    let recording = w.store.lock().unwrap().copy_all();
+    assert!(!recording.is_empty());
+    assert!(recording.iter().all(|(_, f)| quorum::wire::unpack(&b_key, f).is_ok()));
+    assert_eq!(messages(&w.sync(&[1]), 1), vec!["before the rotation".to_string()]);
+
+    // B rotates with no grace: key 1 and the roster key are destroyed
+    w.nodes[1].rotate_every = 0;
+    w.nodes[1].key_grace = 0;
+    w.sync(&[1]);
+    let b = open(&w.sticks[1]);
+    assert!(b.group(&g).unwrap().ring.roster_gone);
+    let now_key = b.group(&g).unwrap().token();
+    // the stick, seized now, opens none of the recorded frames
+    assert!(recording.iter().all(|(_, f)| quorum::wire::unpack(&now_key, f).is_err()));
+    w.store.lock().unwrap().replay(recording);
+    let ev = w.sync(&[1]);
+    assert!(messages(&ev, 1).is_empty());
+    assert!(ev.iter().any(|(_, e)| matches!(e, Event::Rejected(s) if s.contains("no longer has"))));
+}
+
+#[test]
+fn a_message_sealed_to_the_previous_key_still_arrives() {
+    let mut w = World::new(6, 4);
+    let all: Vec<usize> = (0..6).collect();
+    w.heartbeats(&all);
+    w.sync(&all);
+    w.heartbeats(&all);
+    w.sync(&all);
+    let g = w.group.clone();
+    // B moves on to newer keys; nobody has heard about them yet
+    w.nodes[1].rotate_every = 0;
+    w.sync(&[1]);
+    w.nodes[1].rotate_every = quorum::net::ROTATE_EVERY;
+    assert!(open(&w.sticks[1]).group(&g).unwrap().ring.seq > 1);
+    assert_eq!(open(&w.sticks[0]).group(&g).unwrap().ring.peers["B"].0, 1);
+
+    let a = open(&w.sticks[0]);
+    w.nodes[0].send(&a, &g, "B", "to the old key").unwrap();
+    assert_eq!(messages(&w.sync(&all), 1), vec!["to the old key".to_string()]);
+
+    // the next heartbeat tells the others about B's newest key
+    w.heartbeats(&[1]);
+    w.sync(&all);
+    let seq = open(&w.sticks[1]).group(&g).unwrap().ring.seq;
+    assert_eq!(open(&w.sticks[0]).group(&g).unwrap().ring.peers["B"].0, seq);
 }

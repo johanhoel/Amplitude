@@ -42,12 +42,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::crypto::{aead_open, aead_seal, hkdf32, sha256};
+use crate::crypto::{aead_open, aead_seal, hkdf32, sha256, AEAD_OVERHEAD};
 use crate::factor::{expected, new_secret, SecondFactor, Secret};
 use crate::group::GroupState;
 use crate::kill::KillOrder;
 use crate::roster::Roster;
-use crate::token::SoftKeys;
+use crate::crypto::EncPublic;
+use crate::token::{EncKeys, SoftKeys, SoftToken};
 use crate::{Error, Result};
 
 pub const FILE: &str = "data.bin";
@@ -55,7 +56,7 @@ const NEXT: &str = "data.new";
 pub const MIN_PASSWORD: usize = 12;
 const PAD: usize = 256 * 1024;
 const SLOT_PT: usize = 64;
-const SLOT: usize = 24 + SLOT_PT + 16;
+const SLOT: usize = SLOT_PT + AEAD_OVERHEAD;
 const HEAD: usize = 16 + 2 * SLOT;
 
 /// Argon2id cost. `STRONG` is what the app uses; tests use `FAST`.
@@ -66,7 +67,7 @@ pub struct Kdf {
 }
 
 impl Kdf {
-    pub const STRONG: Kdf = Kdf { mem_kib: 256 * 1024, passes: 3 };
+    pub const STRONG: Kdf = Kdf { mem_kib: 1024 * 1024, passes: 3 };
     pub const FAST: Kdf = Kdf { mem_kib: 1024, passes: 1 };
 
     fn argon(&self, password: &str, salt: &[u8]) -> Result<Zeroizing<[u8; 32]>> {
@@ -125,6 +126,33 @@ pub struct GroupEntry {
     /// Epoch -> fingerprint of the one roster this stick signed for it.
     #[serde(default)]
     pub signed: BTreeMap<u64, String>,
+    /// Rotating encryption keys for this epoch: forward secrecy.
+    #[serde(default)]
+    pub ring: Ring,
+}
+
+/// The rotating keys of one group for one epoch.
+///
+/// The roster fixes one encryption key per member for the whole epoch. On
+/// top of it each member makes a fresh key pair every day and announces it in
+/// its signed heartbeats; the others encrypt to the newest key they have
+/// heard. Old private keys are kept for a grace period, for packets already
+/// on their way, and then destroyed, the roster key included. A stick seized
+/// later holds no key that opens a recording of older traffic.
+#[derive(Default, Serialize, Deserialize)]
+pub struct Ring {
+    /// Number of the current rotating key; 0 means none yet.
+    pub seq: u64,
+    /// Unix time the current key was made.
+    pub since: u64,
+    /// (retired at, keys), oldest first. The current key has retired at 0.
+    pub keys: Vec<(u64, EncKeys)>,
+    /// When the roster key stopped being used (0: still in use).
+    pub roster_retired: u64,
+    /// The roster's encryption key has been overwritten.
+    pub roster_gone: bool,
+    /// Newest key heard from each other member: (seq, key).
+    pub peers: BTreeMap<String, (u64, EncPublic)>,
 }
 
 impl GroupEntry {
@@ -137,7 +165,54 @@ impl GroupEntry {
             inbox: vec![],
             delivered: vec![],
             signed: BTreeMap::new(),
+            ring: Ring::default(),
         }
+    }
+
+    /// This member's keys, rotating ones included.
+    pub fn token(&self) -> SoftToken {
+        SoftToken::with_session(self.keys.clone(), self.ring.keys.iter().map(|(_, k)| k.clone()).collect(), self.ring.roster_gone)
+    }
+
+    /// The roster with each member's encryption key replaced by the newest
+    /// one heard from them: what to encrypt to. Mailbox ids still come from
+    /// the roster itself.
+    pub fn sealing_roster(&self) -> Option<Roster> {
+        let mut r = self.state.roster.clone()?;
+        for (m, (_, k)) in &self.ring.peers {
+            if let Some(e) = r.members.get_mut(m) {
+                e.enc_pub = k.clone();
+            }
+        }
+        Some(r)
+    }
+
+    /// Make a new rotating key if the current one is older than `every`
+    /// seconds, and destroy keys retired more than `grace` seconds ago.
+    /// Returns true if anything changed.
+    pub fn rotate_keys(&mut self, now: u64, every: u64, grace: u64) -> bool {
+        let mut changed = false;
+        if self.ring.seq == 0 || now.saturating_sub(self.ring.since) >= every {
+            for (retired, _) in self.ring.keys.iter_mut().filter(|(r, _)| *r == 0) {
+                *retired = now;
+            }
+            if self.ring.roster_retired == 0 {
+                self.ring.roster_retired = now;
+            }
+            self.ring.keys.push((0, EncKeys::generate()));
+            self.ring.seq += 1;
+            self.ring.since = now;
+            changed = true;
+        }
+        let before = self.ring.keys.len();
+        self.ring.keys.retain(|(r, _)| *r == 0 || now.saturating_sub(*r) < grace);
+        changed |= self.ring.keys.len() != before;
+        if !self.ring.roster_gone && self.ring.roster_retired != 0 && now.saturating_sub(self.ring.roster_retired) >= grace {
+            self.keys.destroy_encryption_keys();
+            self.ring.roster_gone = true;
+            changed = true;
+        }
+        changed
     }
 }
 
@@ -234,7 +309,7 @@ fn random<const N: usize>() -> [u8; N] {
 }
 
 fn slot_aad(salt: &[u8], i: u8) -> Vec<u8> {
-    [b"quorum-vault-v3|slot".as_slice(), salt, &[i]].concat()
+    [b"quorum-vault-v5|slot".as_slice(), salt, &[i]].concat()
 }
 
 fn wrap(kek: &[u8; 32], pt: &[u8; SLOT_PT], salt: &[u8], i: u8) -> [u8; SLOT] {
@@ -264,7 +339,7 @@ fn duress_slot(member: &str) -> Result<Zeroizing<[u8; SLOT_PT]>> {
 }
 
 fn body_aad(salt: &[u8]) -> Vec<u8> {
-    [b"quorum-vault-v3|body".as_slice(), salt].concat()
+    [b"quorum-vault-v5|body".as_slice(), salt].concat()
 }
 
 /// Make a rename survive power loss (Unix; Windows commits renames itself).
@@ -337,7 +412,7 @@ impl Vault {
         let mut files: Vec<(PathBuf, Vec<u8>)> = Vec::new();
         for p in [&path, &next] {
             if let Ok(raw) = fs::read(p) {
-                if raw.len() >= HEAD + 24 + 16 {
+                if raw.len() >= HEAD + AEAD_OVERHEAD {
                     files.push((p.clone(), raw));
                 }
             }
@@ -510,7 +585,8 @@ impl Vault {
         let me = self.state.member.clone();
         let g = self.group(id)?;
         let r = g.state.current()?;
-        let roster = r.clone();
+        // Sealed to the newest keys heard; the roster keys may be destroyed.
+        let roster = g.sealing_roster().unwrap_or_else(|| r.clone());
         let order = KillOrder::new(&crate::token::SoftToken::new(g.keys.clone()), &me, r)?;
         // Kept until it reaches the mailbox server (`Node::flush_kills`).
         self.state.pending_kills.push((order.clone(), roster));

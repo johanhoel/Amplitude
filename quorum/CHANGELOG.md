@@ -2,6 +2,23 @@
 
 Newest changes first.
 
+## 2026-12-24
+
+- Rust app 0.5. Forward secrecy: every stick makes a new encryption key pair each day and announces
+  it in its signed heartbeats; the others encrypt to the newest key heard. Retired keys and the roster
+  key are destroyed after 72 hours, so a seized stick and its password open only the last three days
+  of recorded traffic. Each seal carries a 4-byte tag, different every time, that tells the recipient
+  which key to use without telling the server when keys change.
+- Stronger margins: ML-KEM-1024 instead of ML-KEM-768, every symmetric encryption runs
+  AES-256-GCM-SIV inside XChaCha20-Poly1305 with separate keys, and the start password costs
+  Argon2id 1 GiB (was 256 MiB). Mailbox ids now come from the identity key.
+- The file and wire formats changed: sticks from 0.4 must be set up again, and a group must all run 0.5.
+- Linux programs are now static (musl), so they run on Tails, Debian 12 and Raspberry Pi OS.
+  New `pilot/tails.md`: running Quorum from Tails, with or without a YubiKey.
+- `id <group>` shows the rotating key, when old keys and the roster key are destroyed, and the key
+  number heard from each member.
+- 58 Rust tests. New screenshot: `keys.jpg`; the other live screenshots were taken again with 0.5.
+
 ## 2026-12-23 (3)
 
 - Rust app 0.4. Remote group setup: `invite <name> <members> <threshold>` prints one line (mailbox

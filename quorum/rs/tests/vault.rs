@@ -57,7 +57,7 @@ fn nothing_readable_on_the_stick() {
     for needle in ["Member-Alpha", "Bravo", "secret-plan-xyz", "board-1234", "x25519", "\"inbox\""] {
         assert!(!raw.windows(needle.len()).any(|w| w == needle.as_bytes()), "found {needle}");
     }
-    assert_eq!((raw.len() - 16 - 2 * 104 - 24 - 16) % (256 * 1024), 0);
+    assert_eq!((raw.len() - 16 - 2 * (64 + 68) - 68) % (256 * 1024), 0);
     let names: Vec<_> = std::fs::read_dir(d.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert_eq!(names, vec![std::ffi::OsString::from("data.bin")]);
 }

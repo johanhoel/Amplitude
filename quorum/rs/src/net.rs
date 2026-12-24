@@ -13,11 +13,12 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use rand::{rngs::OsRng, RngCore};
 
-use crate::crypto::verify;
+use crate::crypto::{verify, EncPublic};
 use crate::kill::KillOrder;
 use crate::message::{self, Collector, Forwarded, ShareOut};
 use crate::roster::Roster;
 use crate::token::{SoftToken, Token};
+use crate::vault::GroupEntry;
 use crate::vault::{Received, Vault};
 use crate::wire::{self, read_len, request, Mailbox, Wire, FRAME, OP_COVER, OP_GET, OP_PUT, RESP_HEAD, ST_OK};
 use crate::{Error, Result};
@@ -148,9 +149,14 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-fn alive_body(group: &str, epoch: u64, from: &str, at: u64) -> Vec<u8> {
-    format!("quorum/alive/v1|{group}|{epoch}|{from}|{at}").into_bytes()
+fn alive_body(group: &str, epoch: u64, from: &str, at: u64, seq: u64, key: &EncPublic) -> Vec<u8> {
+    let k = crate::crypto::sha256_hex(&key.binding());
+    format!("quorum/alive/v2|{group}|{epoch}|{from}|{at}|{seq}|{k}").into_bytes()
 }
+
+/// Rotating keys: a new one every day, old ones destroyed three days after.
+pub const ROTATE_EVERY: u64 = 24 * 3600;
+pub const KEY_GRACE: u64 = 72 * 3600;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
@@ -168,11 +174,22 @@ pub struct Node {
     started: Instant,
     seen: HashMap<(String, String), u64>,
     collectors: HashMap<String, (Instant, Collector)>,
+    /// Seconds between rotating keys, and how long a retired key is kept.
+    pub rotate_every: u64,
+    pub key_grace: u64,
 }
 
 impl Node {
     pub fn new(endpoint: Endpoint) -> Node {
-        Node { endpoint, factor: None, started: Instant::now(), seen: HashMap::new(), collectors: HashMap::new() }
+        Node {
+            endpoint,
+            factor: None,
+            started: Instant::now(),
+            seen: HashMap::new(),
+            collectors: HashMap::new(),
+            rotate_every: ROTATE_EVERY,
+            key_grace: KEY_GRACE,
+        }
     }
 
     /// For tests: pretend the node has been listening long enough to judge the quorum.
@@ -204,13 +221,16 @@ impl Node {
         let me = v.state.member.clone();
         let (mut sent, mut last_err) = (0, None);
         for (gid, g) in &v.state.groups {
-            let Some(r) = &g.state.roster else { continue };
+            let Some(r) = g.sealing_roster() else { continue };
+            let r = &r;
             if !r.members.contains_key(&me) {
                 continue;
             }
             let at = now();
-            let sig = SoftToken::new(g.keys.clone()).sign(&alive_body(gid, r.epoch, &me, at))?;
-            let w = Wire::Alive { group: gid.clone(), epoch: r.epoch, from: me.clone(), at, sig: hex::encode(sig) };
+            let tok = g.token();
+            let (seq, key) = (g.ring.seq, tok.enc_public()?);
+            let sig = tok.sign(&alive_body(gid, r.epoch, &me, at, seq, &key))?;
+            let w = Wire::Alive { group: gid.clone(), epoch: r.epoch, from: me.clone(), at, seq, key, sig: hex::encode(sig) };
             let mut c = match Conn::open(&self.endpoint) {
                 Ok(c) => c,
                 Err(e) => {
@@ -258,8 +278,9 @@ impl Node {
         }
         let me = v.state.member.clone();
         let g = v.group(group)?;
-        let r = g.state.check_can_send(&me)?;
-        let tok = SoftToken::new(g.keys.clone());
+        g.state.check_can_send(&me)?;
+        let r = &sealing(g)?;
+        let tok = g.token();
         let out = message::send(&tok, &me, r, to, &self.online(v, group), text.as_bytes())?;
         let mut c = Conn::open(&self.endpoint)?;
         for s in &out.shares {
@@ -295,8 +316,8 @@ impl Node {
             let Some(g) = v.state.groups.get(&gid) else { continue };
             let Some(r) = g.state.roster.clone() else { continue };
             let Some(m) = r.members.get(&me) else { continue };
-            let mb = wire::mailbox(&gid, r.epoch, &m.enc_pub);
-            let tok = SoftToken::new(g.keys.clone());
+            let mb = wire::mailbox(&gid, r.epoch, &m.sign_pub);
+            let tok = g.token();
             // One connection per group, as in heartbeat.
             let mut c = Conn::open(&self.endpoint)?;
             for _ in 0..500 {
@@ -317,11 +338,20 @@ impl Node {
                             break;
                         }
                     }
-                    Ok(None) => {}
+                    // A heartbeat may have brought a newer key to remember.
+                    Ok(None) => dirty = true,
                     Err(e) => events.push(Event::Rejected(e.to_string())),
                 }
             }
             let _ = c.cover();
+            // After the mailbox is read, so packets sealed to the old key that
+            // were waiting in it have been opened first.
+            let (every, grace) = (self.rotate_every, self.key_grace);
+            if let Some(g) = v.state.groups.get_mut(&gid) {
+                if g.state.roster.as_ref().is_some_and(|r| r.members.contains_key(&me)) && g.rotate_keys(now(), every, grace) {
+                    dirty = true;
+                }
+            }
             // The quorum rule: too few members heard from, after warming up, freezes the epoch.
             if self.started.elapsed() >= WARMUP {
                 let online = self.online(v, &gid);
@@ -344,13 +374,26 @@ impl Node {
         let frozen = v.group(gid)?.state.frozen;
         let unhex = |s: &str| hex::decode(s).map_err(|_| Error::Rejected("bad hex".into()));
         match w {
-            Wire::Alive { group, epoch, from, at, sig } => {
+            Wire::Alive { group, epoch, from, at, seq, key, sig } => {
                 let m = r.members.get(&from).ok_or_else(|| Error::Rejected("heartbeat from a non-member".into()))?;
-                if group != gid || epoch != r.epoch || !verify(&m.sign_pub, &unhex(&sig)?, &alive_body(&group, epoch, &from, at)) {
+                if from == me
+                    || group != gid
+                    || epoch != r.epoch
+                    || !verify(&m.sign_pub, &unhex(&sig)?, &alive_body(&group, epoch, &from, at, seq, &key))
+                {
                     return Err(Error::Rejected(format!("bad heartbeat from {from}")));
                 }
                 let t = now();
-                if at > t + CLOCK_SKEW || t - at > ALIVE_FOR.as_secs() {
+                if at > t + CLOCK_SKEW {
+                    return Err(Error::Rejected(format!("heartbeat from {from} dated in the future")));
+                }
+                // A newer rotating key counts even from an old heartbeat: the
+                // number only goes up, so a replay cannot bring back an old key.
+                let ring = &mut v.group_mut(gid)?.ring;
+                if seq > ring.peers.get(&from).map_or(0, |p| p.0) {
+                    ring.peers.insert(from.clone(), (seq, key));
+                }
+                if t - at > ALIVE_FOR.as_secs() {
                     return Err(Error::Rejected(format!("stale heartbeat from {from}")));
                 }
                 let e = self.seen.entry((group, from)).or_insert(0);
@@ -359,6 +402,8 @@ impl Node {
             }
             Wire::Share { relay, header, sig, blob } => {
                 let s = ShareOut { relay, header: unhex(&header)?, sig: unhex(&sig)?, blob: unhex(&blob)? };
+                let sr = sealing(v.group(gid)?)?;
+                let r = &sr;
                 let f = message::relay(tok, &me, r, frozen, &s)?;
                 let h = message::check_header(r, frozen, &f.header, &f.sig)?;
                 let w = Wire::Fwd {
@@ -375,6 +420,7 @@ impl Node {
                 if !r.members.contains_key(&to) {
                     return Err(Error::Rejected("chunk for a non-member".into()));
                 }
+                let r = &sealing(v.group(gid)?)?;
                 self.put_to(c, r, &to, &Wire::ChunkFwd { id, index, data })?;
                 Ok(None)
             }
@@ -429,6 +475,10 @@ impl Node {
         g.inbox.push(Received { from: sender.clone(), epoch, text: text.clone() });
         Ok(Some(Event::Message { group: gid.into(), from: sender, text }))
     }
+}
+
+fn sealing(g: &GroupEntry) -> Result<Roster> {
+    g.sealing_roster().ok_or_else(|| Error::Send("the group has no roster yet".into()))
 }
 
 /// Members of each group this stick knows, for display.

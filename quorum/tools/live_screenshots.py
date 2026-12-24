@@ -174,6 +174,17 @@ def main() -> None:
         render([("A: sends to B", a.clean()), ("C: a relay (opens one share, sees no text)", sc["C"].clean()),
                 ("B: reads it", b.clean())], SHOTS / "message.jpg", 3)
 
+        # Rotating keys: the first sync made key 1 on every stick; the next heartbeats announce it.
+        time.sleep(26)
+        for s in sc.values():
+            s.cmd("sync")
+        a.cut()
+        a.cmd(f"id {gid}")
+        b.cut()
+        b.cmd(f"id {gid}")
+        render([("A: its keys, and the rotating keys heard from the others", a.clean()),
+                ("B: the same group", b.clean())], SHOTS / "keys.jpg", 2)
+
         # Kill switch: C wipes the group; the others receive the order on their next sync.
         c = sc["C"]
         c.cut()

@@ -185,6 +185,7 @@ pub fn join(v: &mut Vault, r: &Roster) -> Result<()> {
     if let Some(k) = new_keys {
         g.keys = k; // the old encryption keys are dropped and zeroized here
         g.next_keys = None;
+        g.ring = crate::vault::Ring::default(); // rotating keys belong to one epoch
     }
     v.save()
 }

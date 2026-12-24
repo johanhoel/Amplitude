@@ -35,6 +35,9 @@ Never put message text, passwords or invite lines in this file.
 | U8 | Stick pulled | Pull the stick while connected | App errors out; stick opens fine after | |
 | U9 | YubiKey pulled | Pull the key, then `start` | Refused without the key | |
 | U10 | Ease | Rate 1 to 5 each Friday | | |
+| U11 | Key rotation | Keep sending over several days | Messages still arrive after each daily key change | |
+| U12 | Back after a weekend | One member stays offline Friday to Monday, then sends | Arrives; note any `no longer has` errors | |
+| U13 | Tails | One member uses `tails.md` for a week | Same results as on their usual computer | |
 
 ## Last day (in this order; it ends the pilot group)
 

@@ -10,11 +10,12 @@ using Signal for anything real.
 |---|---|
 | `windows/quorum.exe` | Members on Windows 10 and 11 (x64) |
 | `quorum-macos` (separate download) | Members on macOS (Intel and Apple silicon). Built in its own CI job, as GitHub's Mac machines are often busy; see `MACOS.txt` |
-| `linux-x64/quorum` | A PC or VPS as server or relay box |
+| `linux-x64/quorum` | A PC or VPS as server or relay box, and members on Tails or any 64-bit Linux |
 | `linux-arm64/quorum` | A Raspberry Pi 4 or 5 (64-bit OS) as server or relay box |
 | `server-setup.sh` | One command sets up the mailbox server behind Tor |
 | `relay-box-setup.sh` | One command sets up a relay box, with SSH over Tor for unlocking |
 | `member-quickstart.md` | The page to send every member |
+| `tails.md` | Running Quorum from Tails, so malware on the computer sees nothing |
 | `test-plan.md` | What to try, what should happen, and a column for results |
 | `how-it-works.md` | One message from start to end, tampering, the kill switch |
 | `relay-boxes.md` | Why relay boxes, what they can and cannot do, where to put them |
@@ -32,10 +33,11 @@ using Signal for anything real.
 |---|---|---|---|
 | YubiKey 5 (NFC or C) | 7 | about €55 | about €385 |
 | USB stick, 16 GB or more | 10 | about €8 | about €80 |
-| Raspberry Pi 5 kit (board, case, power, 32 GB card) | 2 | about €110 | about €220 |
-| Small VPS, 1 month (third box, or the server) | 1 | about €5 | about €5 |
+| Raspberry Pi 5 kit, 4 GB (board, case, power, 32 GB card) | 2 | about €110 | about €220 |
+| Small VPS with 2 GB memory, 1 month (third box, or the server) | 1 | about €5 | about €5 |
 | | | | about €690 |
 
+Unlocking a stick costs 1 GiB of memory, so boxes need at least 2 GB.
 Prices are rough retail estimates, not quotes. Without YubiKeys the pilot
 still works, with a weaker stick (see `how-it-works.md`).
 

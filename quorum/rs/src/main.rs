@@ -43,7 +43,7 @@ const HELP: &str = "\
   sign <roster-file>          check and sign a proposed roster
   join <roster-file>          install a fully signed roster
   inbox <group>               received messages
-  id <group>                  this member's public keys in a group
+  id <group>                  this member's keys in a group, and the rotating keys heard from others
   kill <group> [order-file]   KILL SWITCH: wipe the group here and send the order to every member
   apply-kill <order-file>     a kill order from another member: wipe that group
   duress                      set a duress password (opening with it empties the stick)
@@ -576,7 +576,29 @@ fn command(app: &mut App, w: &[&str], line: &str) -> Result<(), Error> {
             let sp = t.sign_public()?;
             println!("  identity  Ed25519    {}...  (fingerprint {})", &hex::encode(&sp)[..32], short(&sp));
             println!("  encrypt   X25519     {}...", &hex::encode(&e.x25519)[..32]);
-            println!("            ML-KEM-768 {} bytes, fingerprint {}", e.mlkem.len(), short(&e.mlkem));
+            println!("            ML-KEM-1024 {} bytes, fingerprint {}", e.mlkem.len(), short(&e.mlkem));
+            let ring = &v.group(group)?.ring;
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            let hours = |t: u64| (t + quorum::net::KEY_GRACE).saturating_sub(now).div_ceil(3600);
+            if ring.seq == 0 {
+                println!("  rotating  none yet: the first is made at the next sync");
+            } else {
+                let cur = v.group(group)?.token().enc_public()?;
+                println!("  rotating  key {}, {} min old, fingerprint {}", ring.seq, now.saturating_sub(ring.since) / 60, short(&cur.mlkem));
+                let old: Vec<String> = ring.keys.iter().filter(|(r, _)| *r != 0).map(|(r, _)| format!("{} h", hours(*r))).collect();
+                if !old.is_empty() {
+                    println!("  older     {} kept for packets on their way, destroyed in {}", old.len(), old.join(", "));
+                }
+            }
+            match (ring.roster_gone, ring.roster_retired) {
+                (true, _) => println!("  roster    encryption key destroyed"),
+                (false, 0) => println!("  roster    encryption key in use"),
+                (false, t) => println!("  roster    encryption key destroyed in {} h", hours(t)),
+            }
+            if !ring.peers.is_empty() {
+                let heard: Vec<String> = ring.peers.iter().map(|(m, (n, _))| format!("{m} key {n}")).collect();
+                println!("  heard     {}", heard.join(", "));
+            }
         }
         ["apply-kill", file] => {
             let order: KillOrder = read_json(Path::new(file))?;

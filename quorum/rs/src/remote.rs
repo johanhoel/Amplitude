@@ -45,7 +45,7 @@ use crate::{Error, Result};
 pub const INVITE_FOR: u64 = 7 * 24 * 3600;
 const SECRET: usize = 20;
 /// Per frame: length (4) | nonce (24) | [ message id (8) | part (1) | parts (1) | data ] | tag (16)
-const PART: usize = MAX_PAYLOAD - 4 - 24 - 16 - 10;
+const PART: usize = MAX_PAYLOAD - 4 - crate::crypto::AEAD_OVERHEAD - 10;
 const B32: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 fn now() -> u64 {

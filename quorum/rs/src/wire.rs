@@ -6,7 +6,8 @@
 //! heartbeat, a kill order or cover traffic.
 //!
 //! Mailbox ids are derived from the group, the epoch and the recipient's
-//! encryption key, so they change at every rekey and mean nothing to the server.
+//! identity key, so they change at every rekey and mean nothing to the server.
+//! They stay put when a member's rotating encryption key changes.
 
 use rand::{rngs::OsRng, RngCore};
 use serde::{Deserialize, Serialize};
@@ -36,7 +37,8 @@ pub type Mailbox = [u8; 32];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Wire {
-    Alive { group: String, epoch: u64, from: String, at: u64, sig: String },
+    /// "I am here", plus the sender's current rotating key and its number.
+    Alive { group: String, epoch: u64, from: String, at: u64, seq: u64, key: EncPublic, sig: String },
     Share { relay: String, header: String, sig: String, blob: String },
     Fwd { relay: String, header: String, sig: String, blob: String, relay_sig: String },
     Chunk { id: String, to: String, index: usize, data: String },
@@ -47,13 +49,13 @@ pub enum Wire {
     Pad,
 }
 
-pub fn mailbox(group: &str, epoch: u64, enc: &EncPublic) -> Mailbox {
-    sha256(&[b"quorum/mailbox/v1|".as_slice(), group.as_bytes(), b"|", &epoch.to_le_bytes(), &enc.x25519].concat())
+pub fn mailbox(group: &str, epoch: u64, sign_pub: &[u8]) -> Mailbox {
+    sha256(&[b"quorum/mailbox/v2|".as_slice(), group.as_bytes(), b"|", &epoch.to_le_bytes(), sign_pub].concat())
 }
 
 pub fn mailbox_of(r: &Roster, member: &str) -> Result<Mailbox> {
     let m = r.members.get(member).ok_or_else(|| Error::Send(format!("{member} is not in {} epoch {}", r.group, r.epoch)))?;
-    Ok(mailbox(&r.group, r.epoch, &m.enc_pub))
+    Ok(mailbox(&r.group, r.epoch, &m.sign_pub))
 }
 
 /// Seal a Wire message to `to` and pad it to the frame payload size.

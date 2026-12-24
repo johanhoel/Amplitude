@@ -9,6 +9,10 @@ were given, a YubiKey if you have one, and the invite line from the host
 Install Tor Browser from torproject.org, start it, press Connect and leave it
 open while you use Quorum. Quorum talks only through it.
 
+If you have a spare USB stick and a PC (not an Apple silicon Mac), consider
+running Quorum from Tails instead: `tails.md` in the kit. Tails comes with
+Tor, so skip this step.
+
 ## 2. Put the program on the stick
 
 Copy from the kit to the stick:

@@ -9,16 +9,17 @@ its own token. If fewer than 5 tokens are connected, the group freezes its keys,
 again until every connected token has been given a new key.
 
 There are two versions side by side. `quorum/` (Python, 0.1) is the working model: ten computers in
-one process, folders standing in for USB sticks. `rs/` (Rust, 0.4) is the real app for Windows and
-macOS. It runs from each member's USB stick, stores everything there encrypted behind a start password
+one process, folders standing in for USB sticks. `rs/` (Rust, 0.5) is the real app for Windows,
+macOS and Linux (Tails included). It runs from each member's USB stick, stores everything there encrypted behind a start password
 and an optional YubiKey, talks to the other members only through a mailbox server on Tor, and has a
 kill switch per group and a duress password. Groups can be set up in person or remotely, and relay
 boxes (always-on machines) keep a group able to send when most laptops are closed. Its encryption also holds against future quantum
-computers. Phones, a desktop interface and an external audit are still to come; see Notes.
+computers, and encryption keys rotate daily, so a stick seized later cannot open older recordings. Phones, a desktop interface and an external audit are still to come; see Notes.
 
 [docs/how-it-works.md](docs/how-it-works.md) follows one message from setup to reading, with every
 tampering case and the kill switch. [docs/relay-boxes.md](docs/relay-boxes.md) covers relay boxes,
-and [pilot/](pilot/README.md) is a kit for a two-week trial.
+[pilot/](pilot/README.md) is a kit for a two-week trial, and [pilot/tails.md](pilot/tails.md) runs
+the app from Tails.
 
 ## Screenshots
 
@@ -29,7 +30,7 @@ and [pilot/](pilot/README.md) is a kit for a two-week trial.
 | ![Explainer](docs/screenshots/explainer.jpg)<br>**Explainer**: the picture book, page 8 of 13. A 3-minute narrated video tells the same story | ![Stick](docs/screenshots/stick-start.jpg)<br>**Stick**: the Rust app sets up a stick, refuses a wrong start password, unlocks with the right one and locks again |
 | ![Setup](docs/screenshots/setup.jpg)<br>**Setup**: seven members meet, write cards, check one roster fingerprint (also as a QR code), sign and join | ![Message](docs/screenshots/message.jpg)<br>**Message**: A sends to B over the mailbox server; relay C passes its share on without seeing the text; B reads it |
 | ![Kill](docs/screenshots/kill.jpg)<br>**Kill switch**: C kills the group; A and B wipe it on their next sync and keep only a tombstone | ![Duress](docs/screenshots/duress.jpg)<br>**Duress**: D unlocks with the duress password and gets an empty stick; the real password no longer opens anything |
-| ![Remote](docs/screenshots/remote.jpg)<br>**Remote setup and a relay box**: A invites, B accepts, both check the same fingerprint; the unattended box passes a share on to B | |
+| ![Remote](docs/screenshots/remote.jpg)<br>**Remote setup and a relay box**: A invites, B accepts, both check the same fingerprint; the unattended box passes a share on to B | ![Keys](docs/screenshots/keys.jpg)<br>**Rotating keys**: `id` shows each stick's current rotating key, when the roster key will be destroyed, and the key number heard from every other member |
 
 ## Features
 
@@ -45,10 +46,15 @@ and [pilot/](pilot/README.md) is a kit for a two-week trial.
 - A new roster is valid only if 5 members of the previous one sign it.
 - Packets from an old epoch, replays and tampered chunks are dropped.
 - Rust app: everything it stores (member name, private keys, roster, messages) is in one file on the
-  stick, `data.bin`, encrypted with XChaCha20-Poly1305 under a key from the start password
-  (Argon2id, 256 MiB). The file has no header and is padded to 256 KiB steps, so it reads as random bytes.
-- Rust app: every seal combines X25519 and ML-KEM-768 (quantum-safe). Breaking a message
+  stick, `data.bin`, encrypted under a key from the start password (Argon2id, 1 GiB, 3 passes).
+  The file has no header and is padded to 256 KiB steps, so it reads as random bytes.
+- Rust app: every seal combines X25519 and ML-KEM-1024 (quantum-safe). Breaking a message
   needs both broken.
+- Rust app: every symmetric encryption runs two unrelated ciphers, AES-256-GCM-SIV inside
+  XChaCha20-Poly1305, with separate keys. Reading anything needs both broken.
+- Rust app: forward secrecy. Each stick makes a new encryption key every 24 hours and announces it in
+  its signed heartbeats; the others encrypt to it. Old keys, and the roster key, are destroyed after
+  72 hours, so a stick seized with its password opens only the last three days of recorded traffic.
 - Rust app: with `--yubikey`, the key that opens `data.bin` also needs the YubiKey's HMAC answer,
   so a copied file cannot be attacked offline.
 - Rust app: a kill switch per group. One member signs a kill order; every stick that gets it wipes
@@ -213,22 +219,22 @@ quorum/
   quorum/demo.py      the scenario
   tests/              22 tests
   rs/src/shamir.rs    Rust: Shamir over GF(256)
-  rs/src/crypto.rs    Rust: XChaCha20-Poly1305, HKDF, hybrid X25519 + ML-KEM-768 seal
+  rs/src/crypto.rs    Rust: AES-256-GCM-SIV inside XChaCha20-Poly1305, HKDF, hybrid X25519 + ML-KEM-1024 seal
   rs/src/token.rs     Rust: the key holder (software keys kept in data.bin)
   rs/src/roster.rs    Rust: members, epochs, signatures, chained to the previous epoch
   rs/src/group.rs     Rust: freeze below threshold, form_group, rekey
   rs/src/setup.rs     Rust: cards, propose, sign (once per epoch), join
   rs/src/message.rs   Rust: send, relay, collect, open
   rs/src/kill.rs      Rust: signed kill orders
-  rs/src/vault.rs     Rust: the encrypted data.bin, duress slot, crash-safe key rotation
+  rs/src/vault.rs     Rust: the encrypted data.bin, duress slot, crash-safe file key rotation, daily key ring
   rs/src/factor.rs    Rust: YubiKey HMAC-SHA1 through ykman
   rs/src/wire.rs      Rust: 16 KiB sealed frames
   rs/src/server.rs    Rust: the mailbox server
   rs/src/net.rs       Rust: Tor SOCKS5, heartbeats, sync, relaying, kill delivery
   rs/src/remote.rs    Rust: invite, accept, setup over the mailbox server
   rs/src/main.rs      Rust: the quorum program
-  rs/tests/           Rust: 56 tests (protocol, vault, network and remote setup over localhost, ykman)
-  pilot/              the pilot kit: server and relay box setup scripts, member quickstart, test plan
+  rs/tests/           Rust: 58 tests (protocol, vault, network and remote setup over localhost, ykman)
+  pilot/              the pilot kit: server and relay box setup scripts, member quickstart, test plan, Tails guide
   tools/screenshots.py       regenerates the Python screenshots from the demo
   tools/live_screenshots.py  runs seven sticks and a mailbox server, writes the Rust screenshots
   docs/explainer/     the picture book and video: scenes.py (drawings and words), make.py (PDF + MP4)
@@ -272,6 +278,9 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
 | `the invite for ... has expired` | Invites last 7 days. `setup-cancel <group>` and invite again. |
 | `... relay boxes for threshold ...` | A roster needs fewer relay boxes than its threshold. |
 | `... is a relay box and cannot receive messages` | Send to a person; boxes only relay. |
+| `sealed to a key this stick no longer has` | The frame was sealed to a rotating key destroyed more than 72 hours ago: a recording served again, or a sender away for days. Nothing to do; ask the sender to resend. |
+| Unlocking takes several seconds or runs out of memory | The start password costs 1 GiB of memory. Close other programs; a relay box needs a Raspberry Pi with at least 2 GB. |
+| `the SOCKS proxy refused` on Tails | `set socks 127.0.0.1:9050`; Tor Browser elsewhere uses 9150. See `pilot/tails.md`. |
 | `wrong PIN` / `token is locked` | Unlock the token again; pulling the stick drops its keys from memory. |
 
 ## Notes
@@ -282,7 +291,7 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
   shows that it carries this program and nothing about the member, the group or the messages.
   The program can be renamed to anything.
 - Without `--yubikey`, the start password can be attacked offline once someone copies `data.bin`;
-  Argon2id makes each guess cost about a second and 256 MiB. Old copies of the file left in flash
+  Argon2id makes each guess cost 2 to 3 seconds and 1 GiB. Old copies of the file left in flash
   memory also still open with the old password. With a YubiKey neither works.
 - YubiKey support is tested against a software stand-in and a fake `ykman`, not real hardware yet.
   `init --yubikey` checks the real key once before anything depends on it.
@@ -293,6 +302,8 @@ so sending takes 7 connected tokens. With 5 or 6 connected the group stays unfro
   who the members are.
 - A 10-member group at threshold 5 could split into two halves that each sign a different next
   epoch; each stick signs only one roster per epoch, and a threshold of 6 rules it out.
+- The Rust file and wire formats changed in 0.5 (ML-KEM-1024, two ciphers, rotating keys). Sticks
+  made with 0.4 or earlier must be set up again, and every member of a group needs 0.5.
 - Rosters gained member roles in 0.4; 0.3 sticks open fine, and their groups keep working.
 - The Rust file format changed in 0.3 (vault v4 duress slot, roster chaining). Sticks made with 0.2
   must be set up again.
