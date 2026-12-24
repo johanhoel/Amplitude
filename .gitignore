@@ -10,3 +10,6 @@ __pycache__/
 
 # Screenshots written by panels/tests/smoke.py
 panels/tests/out/
+
+# Rust build output
+quorum/rs/target/
